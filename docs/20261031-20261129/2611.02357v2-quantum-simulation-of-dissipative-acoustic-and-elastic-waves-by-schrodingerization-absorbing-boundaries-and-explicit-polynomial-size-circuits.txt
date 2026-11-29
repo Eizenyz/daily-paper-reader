@@ -1,0 +1,1526 @@
+Title: Quantum simulation of dissipative acoustic and elastic waves by Schrödingerization: absorbing boundaries and explicit polynomial-size circuits
+
+URL Source: https://arxiv.org/pdf/2611.02357v2
+
+Published Time: Fri, 13 Nov 2026 02:02:20 GMT
+
+Number of Pages: 44
+
+Markdown Content:
+# Quantum simulation of dissipative acoustic and elastic waves by Schrödingerization: absorbing boundaries and explicit polynomial-size circuits 
+
+Hoang Anh Nguyen a, ∗, Ali Tura b
+
+> aSchool of Earth, Space and Planets, Colorado School of Mines, Golden, Colorado 80401, USA
+> bSchool of Minerals and Subsurface Energy, Colorado School of Mines, Golden, Colorado 80401, USA
+
+Abstract 
+
+Explicit quantum circuits for the acoustic and elastic wave equations, obtained by Hamiltonian simulation of their first-order forms, conserve energy and therefore describe closed domains: an outgoing wave reflects off the edge of the computational region or, with periodic boundaries, wraps around and re-enters from the opposite side. We open the domain with the simplest physical absorber, a graded sponge layer in which every wave field is damped at a rate that grows towards the outer edge, and implement the resulting dissipative dynamics on a quantum simulator by Schrödingerization, which turns a non-unitary linear evolution into a family of unitary ones by means of a single auxiliary variable. We derive the whole chain from the partial differential equation to the quantum circuit. An independent finite-difference solver confirms that damping all wave fields absorbs far better than the velocity-only damping mask. The damping step factorizes exactly into polynomially many multi-controlled phase gates. We demonstrate that gate-level simulations on up to 25 qubits agree with the classical solutions of the damped wave equations. 
+
+Keywords: Quantum algorithms for partial differential equations, Schrödingerization, Absorbing boundary layers, Acoustic wave equations, Elastic wave equations, Hamiltonian simulation, Quantum circuits    
+
+> ∗Corresponding author
+> Email address: hoanganh_nguyen@mines.edu (Hoang Anh Nguyen )arXiv:2611.02357v2 [physics.comp-ph] 11 Nov 2026
+
+1. Introduction 
+
+Quantum algorithms for partial differential equations (PDEs) follow two broad routes. Linear-system and ordinary differential equation (ODE) solvers treat a semi-discrete PDE as a large linear problem [1, 2, 3]; Hamiltonian simulation, where it applies, evolves the discretized field directly as the state of a quantum register [4, 5] and is the most economical route for time-dependent problems. For waves it applies naturally: written in first-order form with suitably scaled variables, the acoustic and the elastic wave equations conserve an energy that is a Euclidean norm, so their semi-discrete generators, the matrices that drive the time evolution, are anti-Hermitian, ∂tψ = −iHψ
+
+with H = H†, in which ψ is the vector of the discretized wave fields and H
+
+the Hamiltonian matrix [6, 7, 8]. Sato et al. [9] turned this observation into explicit circuits: the finite-difference operators decompose into a number of ladder-operator strings that is linear in the number of qubits, each string is exponentiated by a Bell-basis change and a single multi-controlled rotation, and the Trotterized [10] evolution of the wave equation costs a polynomial number of elementary gates per step. Energy conservation is also a limitation. A unitary evolution on a finite grid cannot let energy leave the computational region. With reflecting bound-aries (e.g. Dirichlet or Neumann) every outgoing wave reflects off the edge; with periodic boundaries, the common choice in quantum PDE algorithms because the difference operators then become circulant and are diagonalized by the (quantum) Fourier transform [6, 11], it leaves through one side and re-enters through the opposite one. Either way it returns to the area of interest. Classical wave simulation in acoustics and electromagnetics removes these reflections either by local absorbing boundary conditions [12, 13] or by surrounding the region with an absorbing layer, and the oldest and simplest such layer is the sponge [14, 15]. The same construction appears in quantum dynamics as a complex absorbing potential. Damping is dissipation, and the evolution is no longer unitary. Schrödingerization [16, 17] is a general device for simulating non-unitary linear dynamics, ˙z = Az , by unitary evolution; the linear combination of Hamiltonian simulation [18] is an alternative, and analog approaches with bosonic modes have been proposed for nonlinear dissipative equations [19]. Here z(t) is the state vector, the dot denotes the time derivative, and A is 2a general (non-Hermitian) matrix, so the evolution eAt is not unitary and cannot be run directly on a quantum computer. One adds a single auxiliary real variable p, applies the warped phase transformation w(t, p ) = e−pz(t),and Fourier transforms in p; the result is a family of Hamiltonian systems of Schrödinger form, one per Fourier mode, which a quantum computer simulates in parallel on an extra register of a few qubits that holds the discretized p
+
+variable. The solution is read off by measuring that register. The method has been applied to the heat, convection, Fokker–Planck and Black–Scholes equations [17], to quantum dynamics with artificial boundary conditions [20], to elastic waves on periodic domains [11], and has been compiled into explicit circuits for several PDEs [21, 22]. The solution at the final time T is recovered from the values of w(T, p ) at a chosen point p = p∗, and this recovery is valid only if p∗ ≥ λ+max (H1) T [23]. Here H1 = ( A + A†)/2 is the Hermitian part of A and λ+max (H1) is its largest eigenvalue, or zero if all eigenvalues are negative; a positive eigenvalue therefore forces a large p∗ and makes the recovery expensive. In this paper we combine three ingredients, explicit wave circuits, the sponge layer, and Schrödingerization, for the acoustic and the elastic wave equations. The sponge turns out to be the case in which every step of the Schrödingerization pipeline is clean and can be analyzed sharply: its Hermitian part is H1 = −Σ, where the diagonal matrix Σ holds the local damping rates, so H1 is diagonal and negative semidefinite, the recovery threshold vanishes, the auxiliary dynamics is a pure left-transport with speeds equal to the local damping rates, and the dissipative factor of every Trotter step is a diagonal unitary. A companion paper [24] gives explicit circuits for the acoustic wave equation with a convolutional perfectly matched layer and uses the sponge as a reference absorber, with the damping step compiled as a generic diagonal gate. The exact analysis of the Schrödingerized sponge, the polynomial-size damping circuit and the elastic case are new here. The paper makes four contributions. First, we derive the path from the PDE to a dissipative Hamiltonian system (Secs. 2–3): the energy-symmetrized first-order forms of the acoustic and the isotropic elastic equations in one, two and three dimensions, including the closed-form material square root for the elastic case, the staggered forward/backward finite-difference pairing and the boundary conditions that the truncated difference operators imply, and the sponge generator A = −iH − Σ of the damped system ˙ψ = Aψ. We show that the sponge is reflectionless for any profile in the one-dimensional continuum and dissipative in every dimension (Lemma 1), and we verify with 3an independent classical solver that damping all wave fields absorbs far better than the common velocity-only mask. Second, we show that the Schrödingerization of the sponge can be analyzed in closed form (Sec. 4). For continuous p, recovery is exact on all of p ≥ 0
+
+(Proposition 1). The p dynamics has a finite domain of dependence, so truncating the p axis periodically at |p| < p max is exact for pmax ≥ p∗ + ¯ σT ,where ¯σ is the largest damping rate (Proposition 2). The success probability is κg ∥ψ(T )∥2/∥ψ0∥2 in closed form, with a constant κg ≈ 0.4 set by the initial profile in p (Proposition 3), so that the only loss beyond this constant is the energy the sponge has absorbed. Post-selecting one or two qubits of the p register leaves the system register in ψ(T )/∥ψ(T )∥.Third, we construct a polynomial-size damping circuit (Sec. 5.4). The damping factor of each time step τ , eiτ Dη ⊗Σ, where Dη is the diagonal matrix of Fourier frequencies of the p variable, factorizes exactly into commuting multi-controlled phase gates whose number is polynomial in the number of qubits n (Theorem 1). It replaces a generic diagonal unitary that costs 2n − 2
+
+controlled-NOT (CNOT) gates, so that the complete Trotter step, wave part and damping part, is polynomial. Fourth, we carry out end-to-end gate-level simulations (Sec. 6) of absorbed acoustic and elastic waves on 17–25 qubits, including runs whose time loop contains only elementary gates and multi-controlled phases. They reproduce the classical solutions of the damped wave equations with relative errors of 
+
+5 × 10 −4–1.7 × 10 −2 in the energy norm. 
+
+2. Wave equations as Hamiltonian systems 
+
+This section rewrites the acoustic and the elastic wave equations as 
+
+i ∂ tψ = Hψ with Hermitian H, first in the continuum and then on a grid that a register of qubits can hold. Nothing here is dissipative. 
+
+2.1. Acoustic waves 
+
+Consider the scalar wave equation in d = 1 , 2 or 3 dimensions with a speed c, which we take constant for simplicity, 
+
+∂2 
+
+> t
+
+u = c2∆u. (1) 4It is second order in time and not of Schrödinger form. Introduce the velocity 
+
+v = ∂tu and the scaled gradient q = ( q1, . . . , q d) with qa = ic ∂ au. Then 
+
+i ∂ tv = c
+
+> d
+
+X
+
+> a=1
+
+∂aqa, i ∂ tqa = −c ∂ av, (2) since i∂ tv = ic 2∆u = c P 
+
+> a
+
+∂a(ic∂ au) and i∂ tqa = i · ic ∂ a∂tu = −c ∂ av. With 
+
+ψ = [ v; q1; . . . ; qd] this is 
+
+i ∂ tψ = Hψ, H =
+
+
+
+0 c∂ 1 · · · c∂ d
+
+−c∂ 1 0 · · · 0
+
+... . . .
+
+−c∂ d 0 · · · 0
+
+ . (3) Because ∂† 
+
+> a
+
+= −∂a in L2 (for decaying or suitably closed boundary data), the lower-left blocks are the adjoints of the upper-right ones and H is Hermitian. The conserved quantity is the acoustic energy ∥ψ∥2 = ∥∂tu∥2 + c2∥∇ u∥2.Hermiticity comes from this energy conservation, not from the factor i: in the real fields v and r = c∇u the generator is already real antisymmetric, so that 
+
+H is Hermitian. Writing q = ir is a unitary change of variables that only makes H real; a dissipative generator, by contrast, cannot be made Hermitian by inserting factors of i [17]. Let each axis carry N = 2 n nodes xj = jh , j = 0 , . . . , N − 1. The forward and backward differences are 
+
+(Df u)j = uj+1 − uj
+
+h , (Dbu)j = uj − uj−1
+
+h , (4) with the ghost values uN = u−1 = 0 that the finite register imposes. As matrices, Df = ( S − I)/h and Db = ( I − S†)/h , where S is the non-periodic shift S |j + 1 ⟩ = |j⟩, so that 
+
+(Df )† = −Db (5) holds exactly, not just up to boundary terms. This identity is the discrete version of ∂† = −∂ and is all that is needed for a Hermitian discrete H.Put v on the nodes and qa on the half-cells xj−1/2 of axis a, and discretize 
+
+qa = ic Db
+
+> a
+
+u (a backward difference: it lives between xj−1 and xj ). Replacing 
+
+c∂ a by cDf 
+
+> a
+
+in the first row of Eq. (3) forces, by Eq. (5), the backward 5difference −c∂ a → (cDf
+
+> a
+
+)† = −cDb 
+
+> a
+
+in the adjoint rows, so 
+
+H =
+
+> d
+
+X
+
+> a=1
+
+
+
+|0⟩⟨ a| ⊗ cDf 
+
+> a
+
++ |a⟩⟨ 0| ⊗ (cDf
+
+> a
+
+)†
+
+
+
+, (6) where |b⟩⟨ b′| acts on the block label ( b = 0 for v, b = a for qa) and Df 
+
+> a
+
+is Df
+
+on axis a tensored with identities. Eliminating q gives ∂2 
+
+> t
+
+u = c2 P 
+
+> a
+
+Df
+
+> a
+
+Db
+
+> a
+
+u,and Df Db is the standard three-point Laplacian (uj+1 − 2uj + uj−1)/h 2; the staggered pair therefore reproduces the classical second-order scheme. The truncation of the shift at the ends of the register is a boundary condition. The first row of Df Db reads (−2u0 + u1)/h 2: a Dirichlet condition 
+
+u−1 = 0 one node outside the left edge. The last row reads (uN −2 − uN −1)/h 2:the flux (Dbu)N is set to zero, a Neumann condition at xN −1/2. These are the mixed conditions of Sato et al. [9]. Either way the edge is a perfect reflector: no energy leaves. Closing the shift periodically instead (adding the wrap-around term |N − 1⟩⟨ 0| to S) also gives a Hermitian H, but then a wave leaving through one edge re-enters through the opposite one; again no energy leaves. This is the problem the sponge solves. We do not use central differences: on a non-periodic grid the central difference decouples even and odd nodes, whereas the forward/backward pair couples them. The fields are stacked in blocks, one per field, and the number of blocks must be a power of two, so it is padded with zero blocks where needed. In 
+
+d = 1 the state ψ = [ v; q] has two blocks of Nx values and occupies nx + 1 
+
+qubits. In d = 2 the three fields are padded to four blocks, ψ = [ v; qx; qy; 0],of NxNy values each, on nx + ny + 2 qubits; the two block-label qubits are the most significant and the x index is more significant than y. In d = 3 the four fields [v; qx; qy; qz ] fill the two label qubits exactly, without padding, and ψ occupies nx + ny + nz + 2 qubits. 
+
+2.2. Elastic waves 
+
+Isotropic elastodynamics in velocity–stress form reads 
+
+ρ ∂ tv = ∇· σ, ∂tσ = C : ε(v), (7) with particle velocity v, symmetric stress σ, strain rate ε(v) = ( ∇v +∇vT)/2,density ρ and isotropic stiffness C with Lamé parameters λ, μ . The P and S speeds are cp = p(λ + 2 μ)/ρ and cs = pμ/ρ . This is the form in which seismic wavefields are computed classically [25, 26, 27]. 6We present the two-dimensional case, which is the one we simulate, in detail; one and three dimensions follow at the end of this subsection. Collect the stress in the √2-weighted Voigt vector; in two dimensions 
+
+˜σ = ( σxx , σ yy , √2 σxy )T. Then ∂t ˜σ = ˜CEv with 
+
+˜C =
+
+
+
+λ + 2 μ λ 0
+
+λ λ + 2 μ 00 0 2μ
+
+ , E =
+
+
+
+∂x 00 ∂y
+
+∂y/√2 ∂x/√2
+
+ , (8) and ∇· σ = ET ˜σ, where ET is the transpose of the operator matrix (not its adjoint). The √2 weight is what makes the shear row of E and the divergence share one operator: ET = −E†.Scale ˜v = √ρ v and s = ˜C−1/2 ˜σ, where ˜C1/2 is the symmetric positive square root. Then 
+
+∂ts = G˜v, ∂t ˜v = −G†s, G = 1
+
+√ρ ˜C1/2E, (9) because ∂ts = ˜C−1/2 ˜CEv = ˜C1/2E˜v/√ρ and ∂t ˜v = ET ˜σ/√ρ =
+
+−E† ˜C1/2s/√ρ = −G†s. The energy 12 (ρ|v|2 + σ : C−1 : σ) becomes  
+
+> 12
+
+(|˜v|2 + |s|2), a Euclidean norm, and with ψ = [˜ v; s]
+
+i ∂ tψ = Hψ, H = i
+
+ 0 −G†
+
+G 0
+
+
+
+(10) is Hermitian. The construction is the elastic analogue of Eq. (3) and follows Jin and Zhang [11] up to a constant change of variables. The normal block of ˜C is λ11 T + 2 μI, whose eigenvectors are 1 and its orthogonal complement. Hence, with Π = 11 T/k the projector onto 1 in the 
+
+k normal components ( k = 2 in two, k = 3 in three dimensions), 
+
+˜C1/2 =
+
+√kλ + 2 μ Π + √2μ (I − Π) 00 √2μ I
+
+
+
+. (11) In two dimensions this is the matrix with diagonal (s1 + s2)/2, off-diagonal 
+
+(s1 − s2)/2 in the normal block, s1 = p2( λ + μ), s2 = √2μ, and shear entry 
+
+s2. Each normal row of ˜C1/2/√ρ has Euclidean norm exactly cp, and the shear row enters G with weight √2μ/ √2ρ = cs. The root is real whenever 
+
+˜C is positive semidefinite ( λ ≥ − 2μ/k ); our implementation assumes λ ≥ 0
+
+7(cp ≥ √2 cs). On the grid each ∂ in E becomes a forward or a backward difference, and the adjoint rows of Eq. (10) then contain the opposite member automatically through Eq. (5). Every assignment gives a Hermitian H. We take the classical staggered one: backward differences for the normal (diagonal) strain rates and forward differences for the shear, 
+
+E −→ 
+
+
+
+Db 
+
+> x
+
+00 Db
+
+> y
+
+Df
+
+> y
+
+/√2 Df
+
+> x
+
+/√2
+
+ . (12) It corresponds to the staggered positions [25]: ˜vx at (i+12 , j ), ˜vy at (i, j +12 ),
+
+sxx , s yy at the nodes, and sxy at (i+12 , j +12 ). With E replaced by Eq. (12), G
+
+becomes a 3 × 2 array of blocks Gab (stress a, velocity b), and the discrete elastic Hamiltonian, the counterpart of Eq. (6), is 
+
+H = i
+
+> 3
+
+X
+
+> a=1 2
+
+X
+
+> b=1
+
+
+
+|a + 1 ⟩⟨ b − 1| ⊗ Gab − | b − 1⟩⟨ a + 1 | ⊗ G†
+
+> ab
+
+
+
+, (13) where |b′⟩⟨ b′′ | acts on the block label ( 0, 1 for ˜vx, ˜vy and 2, 3, 4 for sxx , s yy , s xy ). The truncated differences close the domain exactly as in the acoustic case (ghost values zero beyond the register), so every edge again reflects totally and no energy leaves. In one dimension, for waves that depend on x only, the velocity–stress system splits into a P pair (vx, σ xx ) with speed cp and an S pair (vy, σ xy ) with speed cs (and a second S pair (vz , σ xz ) in three-component motion). Each pair is a copy of the one-dimensional acoustic system: with ˜v = √ρ v and 
+
+s = σ/ (√ρ c ), ∂t ˜v = c ∂ xs and ∂ts = c ∂ x ˜v, i.e. Eq. (2) with q = is . Discretely the pairing of Eq. (12) is restricted to ∂x. In three dimensions the Voigt vector is ˜σ = ( σxx , σ yy , σ zz , √2σyz , √2σxz , √2σxy ), ˜C1/2 is Eq. (11) with k = 3 , and 
+
+E has the rows (∂x, 0, 0) , (0 , ∂ y, 0) , (0 , 0, ∂ z ), (0 , ∂ z , ∂ y)/√2, (∂z , 0, ∂ x)/√2,
+
+(∂y, ∂ x, 0) /√2, discretized with backward differences in the three normal rows and forward differences in the three shear rows, the staggered grid of Graves [26]. Nothing else in the derivation depends on the dimension. In one dimension the P–SV system fills four blocks without padding, 
+
+[˜ vx; ˜ vy; sxx ; sxy ] on nx + 2 qubits. In two dimensions the five fields 
+
+[˜ vx; ˜ vy; sxx ; syy ; sxy ] are padded to eight blocks: nx + ny + 3 qubits. In three dimensions the nine fields are padded to sixteen blocks: nx + ny + nz + 4 
+
+8Table 1: Register sizes of the encodings ( Na = 2 na grid points per axis). The Schrödingerized simulation adds np qubits for the auxiliary variable ( np = 9 –11 in our gate-level runs) and, optionally, one flag ancilla for the structured damping circuit. 
+
+medium fields blocks system qubits acoustic 1D v, q 2 nx + 1 
+
+acoustic 2D v, q x, q y 4 nx + ny + 2 
+
+acoustic 3D v, q x, q y, q z 4 nx + ny + nz + 2 
+
+elastic 1D ˜vx,y , sxx,xy 4 nx + 2 
+
+elastic 2D ˜vx,y , sxx,yy,xy 8 nx + ny + 3 
+
+elastic 3D ˜vx,y,z , 6 stresses 16 nx + ny + nz + 4 
+
+qubits. 
+
+2.3. Summary of the encodings 
+
+Table 1 collects the register sizes. In every case the undamped semi-discrete dynamics is ˙ψ = −iHψ with H Hermitian and block off-diagonal between the “velocity” and the “gradient/stress” fields. The acoustic H of Eq. (6) is real symmetric (the factor i sits in the field q); the elastic H of Eq. (10) is iA0 with A0 real antisymmetric. 
+
+3. The sponge layer: a dissipative generator 
+
+3.1. Continuum 
+
+Surround the region of interest by layers of thickness L on every side and damp all wave fields there at a local rate σ(x) ≥ 0:
+
+∂tψ = −iHψ − Σ(x) ψ, σ(x) = 
+
+> d
+
+X
+
+> a=1
+
+σa(xa), (14) where Σ(x) multiplies each component of ψ by σ(x) and σa vanishes outside the two layers normal to axis a. In a corner region the rates of the two (or three) layers add. Written out in physical variables, the damped acoustic system for the real fields v = ∂tu and r = c∇u (= −iq) reads 
+
+∂tv = c ∇· r − σ(x) v, ∂tr = c ∇v − σ(x) r, (15) 9i.e. the undamped first-order system of Eq. (2) with a friction term on each field. Where σ = 0 it is again the wave equation, Eq. (1); inside the layer 
+
+r is no longer the gradient of a single potential, so the first-order system, not Eq. (1), is the model. For the elastic system, in the scaled variables of Eq. (9), 
+
+∂ts = G˜v − σ(x) s, ∂t ˜v = −G†s − σ(x) ˜ v, (16) so particle velocity and stresses are damped at the same local rate. 
+
+Remark 1. Second-order codes usually add the sponge as a single friction term, utt + γ(x) ut = c2∆u, which in first-order form damps v alone: ∂tv =
+
+c∇· r − γv , ∂tr = c∇v. Eq. (15) damps both fields. For constant σ, applying 
+
+(∂t + σ) twice gives 
+
+vtt + 2 σv t + σ2v = c2∆v, (17) whose solution is e−σt times the undamped wave: the pulse is attenuated without changing shape. The mask with γ = 2 σ has the same friction term but lacks σ2v. It is then a telegraph equation whose solutions spread, and with a graded γ(x) its characteristic families couple even in one dimension, so the mask reflects where Eq. (15) does not. It also leaves the gradient field undamped, so a slowly decaying remnant stays behind. Both versions have a diagonal, negative semidefinite Hermitian part and fit the quantum algorithm equally well; we compare them numerically below, for the acoustic and the elastic system (where the mask damps the velocities only). Equation (14) is the sponge of Israeli and Orszag [14] applied to the first-order system, and a complex absorbing potential for the Schrödinger form i∂ tψ = ( H − iΣ)ψ. The energy is no longer conserved: 
+
+ddt ∥ψ∥2 = 2 Re ⟨ψ, (−iH − Σ)ψ⟩ = −2 ⟨ψ, Σψ⟩ ≤ 0, (18) because ⟨ψ, −iHψ⟩ is purely imaginary. Energy leaves only where σ > 0, at the rate 2σ times the local energy density. In d = 1 write the real fields v = ∂tu and r = c ∂ xu = −iq . Equation (14) reads ∂tv = c ∂ xr − σv , ∂tr = c ∂ xv − σr , and the characteristic variables 
+
+a± = v ± r obey 
+
+(∂t ∓ c ∂ x + σ(x)) a± = 0 . (19) The two families stay decoupled for any σ(x): a wave entering the layer is attenuated along its characteristic and never generates a reflected wave. The 10 only reflection is the one from the outer edge, after which the wave crosses the layer a second time. Along a characteristic dx = c dt , so a wave that traverses the layer and returns is attenuated by exp( −2 R L 
+
+> 0
+
+σ dx/c ). For the polynomial profile 
+
+σa(xa) = σmax 
+
+δ(xa)
+
+L
+
+m
+
+, (20) with δ the depth into the layer, this round-trip attenuation is 
+
+R0 = exp[ −2σmax L/ (( m + 1) c)] , i.e. the amplitude 
+
+σ0 = (m + 1) c ln(1 /R 0)2L (21) delivers a prescribed round-trip attenuation R0, the standard design rule for graded absorbing layers [28]. We use m = 2 and R0 = 10 −3, take σ0 as the reference amplitude and vary σmax /σ 0.For d ≥ 2 the decoupling fails at oblique incidence: an obliquely incident wave carries a tangential gradient that is damped together with the normal one, and the layer reflects. The reflection is small when the profile varies slowly on the scale of a wavelength and grows with the steepness of the profile. A weak layer, in turn, lets the wave cross it, reflect off the outer edge and come back. This trade-off is the well-known limitation of sponges [14, 29]. The sponge is attractive here for a different reason: its dissipation is local and diagonal, and this makes the quantum algorithm clean. 
+
+3.2. Discretization 
+
+On the grid each field is damped with the profile sampled at its own position. In one dimension Σ = diag( σ(xj ), σ (xj−1/2)) for [v; q]. For the acoustic system in two dimensions, 
+
+Σ = diag  Σ(v), Σ(qx), Σ(qy ), 0, (22) where each block is diagonal, with entries σ(v) 
+
+> ij
+
+= σx(xi) + σy(yj ), σ(qx) 
+
+> ij
+
+=
+
+σx(xi−1/2) + σy(yj ) and σ(qy ) 
+
+> ij
+
+= σx(xi) + σy(yj−1/2); the padding block is not damped. In three dimensions σ = σx + σy + σz with the analogous staggered sampling. For the elastic system we damp the five physical blocks with the nodal sum σx(xi) + σy(yj ) and leave the three padding blocks undamped. The semi-discrete sponge system is 
+
+˙ψ = Aψ, A = −iH − Σ. (23) 11 Every non-unitary linear system can be split into a Hermitian and an anti-Hermitian part, A = H1 +iH2 with H1 = ( A+A†)/2 and H2 = ( A−A†)/(2 i),both Hermitian. For the sponge the split is immediate: 
+
+H1 = −Σ, H2 = −H. (24) 
+
+Lemma 1 (Dissipativity) . For the acoustic and elastic sponge generators of Eq. (23) , in one, two or three dimensions and for any nonnegative profiles, 
+
+H1 = −Σ is diagonal and negative semidefinite. Consequently ∥eAt∥ ≤ 1 for all t ≥ 0, ddt ∥ψ∥2 = −2⟨ψ, Σψ⟩, and λ+max (H1) := max(0 , λ max (H1)) = 0 .Proof. Σ is diagonal with entries σ ≥ 0, so −Σ ⪯ 0. The energy identity is Eq. (18) with the discrete H, which is Hermitian by Eq. (5). It gives 
+
+∥eAtψ0∥ ≤ ∥ ψ0∥.Lemma 1 is the structural fact behind Schrödingerization of the sponge: 
+
+λ+max (H1) is the quantity that controls the Schrödingerization recovery [23], and for the sponge it vanishes. The largest damping rate 
+
+¯σ = max Σ = ∥H1∥ (25) (¯σ = d σ max , attained in the corners) will set the speed of the auxiliary dynamics. 
+
+3.3. Classical validation 
+
+We damp both v and r [Eqs. (15) and (16)]. Before turning to the quantum algorithm we verify, with purely classical computations, that this is a good absorber: first against the alternatives (damping v only, no damping) with an independent finite-difference code, then as a function of the layer parameters. Unless stated otherwise, h = 1 , c = 1 (acoustic), and cp = 1 , cs = 1 /√3,
+
+ρ = 1 (elastic). 
+
+3.3.1. Damping v and r versus v only 
+
+We solve Eq. (15) with a standard staggered-grid leapfrog finite-difference scheme, written independently of the qubit-encoding code (time step ∆t =0.4h/c , semi-implicit damping, 100 × 100 interior, 20 -node layers, σmax = σ0,Gaussian pulse of width 3h). We compare damping both v and r [Eq. (15)] with damping v only (Remark 1, γ = 2 σ) and with no damping, each against an absorber-free reference on a three times larger grid (Fig. 1 and Table 2). 12 Table 2: Classical finite-difference comparison of absorbers (Fig. 1): maximum reflected amplitude in the interior window over t ≤ 160 (relative to the initial pulse) and energy left in the domain at t = 160 . Elastic: r stands for the stresses [Eq. (16)]. 
+
+damping max reflection energy left acoustic damped v and r, Eq. (15) 2.8 × 10 −2 2.7 × 10 −4
+
+damped v only 1.5 × 10 −1 3.2 × 10 −2
+
+no damping (rigid walls) 6.0 × 10 −1 1.0
+
+elastic damped v and r, Eq. (16) 4.7 × 10 −2 2.9 × 10 −3
+
+damped v only 1.7 × 10 −1 4.6 × 10 −2
+
+no damping (rigid walls) 4.6 × 10 −1 1.0
+
+Damping v and r absorbs the outgoing ring between t = 70 and t = 100 
+
+and leaves a faint residual; damping v only reflects 5.5 times more and keeps 3% of the energy in the domain; without damping nothing leaves. The elastic counterpart, solved with an independent Virieux staggered-grid leapfrog scheme ( cp = 1 , cs = 1 /√3, same layer and pulse, initial velocity 
+
+(˜ vx, ˜vy) ∝ (1 , 0.5) ), behaves the same way [Eq. (16) damps velocities and stresses]: damping velocities only reflects 3.5 times more and leaves 16 times more energy, and the energy curve shows the P and then the slower S wave leaving the domain (Fig. 1, bottom right). An amplitude scan gives the same optimum, σmax ≈ σ0/2, and the same 3 × 10 −2 reflection level as Fig. 2, which is computed with the qubit-encoded operator and matrix exponentials: the two codes agree on the physics of the layer. 
+
+3.3.2. Layer width and amplitude 
+
+We next measure the reflection as a function of layer width and damping amplitude, on the discrete system of Eq. (23) itself (the operator that the quantum algorithm simulates). A 32 × 32 sponge-terminated run is compared with the same initial pulse (Gaussian, width 1.5, ∥ψ0∥ = 1 ) evolved on a 
+
+128 × 128 grid without any absorber. The comparison is made on the interior window (layers excluded) up to T = 40 , before the large grid’s own edge reflections can return. The windowed difference is the spurious reflection from the sponge. Figure 2 shows its maximum over T ∈ { 10 , 20 , 30 , 40 } as a function of the amplitude σmax /σ 0 [Eq. (21)] for layer widths nL = 4 , 8, 12 .13 damped                 
+
+> v and  r
+> t= 40 t= 70 t= 100
+> damped
+> v only
+> no damping
+> t= 40 t= 100 t= 150
+> 025 50 75 100 125 150
+
+t      
+
+> 10 −4
+> 10 −2
+> 10 0
+> energy  E(t)/E(0) (c) acoustic 025 50 75 100 125 150
+
+t
+
+> (d) elastic
+
+(a) acoustic, v (b) elastic, ˜ vx       
+
+> damped vand rdamped vonly no damping
+
+Figure 1: Independent classical (leapfrog finite-difference) solutions of the damped wave equations. Rows: damped v and r [Eqs. (15) and (16); for the elastic system “ r” stands for the stresses]; damped v only, the mask utt + γu t = c2∆u with γ = 2 σ; no damping. Left: acoustic v at t = 40 , 70 , 100 . Right: elastic ˜vx (Virieux scheme, cp = 1 , cs = 1 /√3,
+
+ρ = 1 , so ˜vx = vx) at t = 40 , 100 , 150 , later because the slower S front needs longer to cross the layer. Colour clipped at 25% of the peak of each system; dashed lines: layer edges. Bottom: energy remaining in the domain; the elastic curve drops in two stages as the P and then the S wave leave. 
+
+14 1/4 1/2 1 2 4                  
+
+> σmax /σ 0
+> 0.03 0.05 0.10.20.3
+> max. windowed error  (a) acoustic nL= 4
+> nL= 8
+> nL= 12 1/41/2124
+> σmax /σ 0
+> (b) elastic Figure 2: Spurious reflection of the sponge layer on a 32 ×32 grid: maximum windowed error against a fourfold enlarged absorber-free reference, versus the damping amplitude relative to the one-dimensional design value σ0of Eq. (21), for layer widths nL= 4 ,8,12 .
+
+The acoustic sponge shows the classic trade-off: a weak layer ( σmax = σ0/4)lets the pulse cross it, reflect off the outer edge and return (energy left at 
+
+T = 40 : 3–4 × 10 −3); a strong layer reflects off its own gradient. The optimum lies at σmax ≈ σ0/2, with reflected amplitudes 6.3 × 10 −2, 3.9 × 10 −2 and 
+
+2.8 × 10 −2 for nL = 4 , 8, 12 . Widening the layer helps steadily, as expected for a gradient-limited absorber; at the optimum 9 × 10 −5–8 × 10 −4 of the energy remains in the domain at T = 40 . (The grid is fixed, so the comparison window shrinks from 24 × 24 to 8 × 8 nodes as nL grows from 4 to 12; the three widths are not measured on the same window.) The elastic sponge reflects more ( 9.9 × 10 −2, 6.7 × 10 −2 and 4.0 × 10 −2 at its best amplitude for 
+
+nL = 4 , 8, 12 ) and prefers weaker damping (for nL = 4 , 8 the best value is the weakest amplitude scanned, so the optimum is not bracketed), presumably because the slower S waves see a steeper layer in units of their own wavelength. These percent-level reflections are the price of the simplest dissipative absorber. What the sponge buys is the clean quantum structure. Wider layers are cheap on a quantum register: doubling nL at fixed interior costs at most one qubit per axis. 
+
+4. Schrödingerization of the sponge 
+
+We now turn the dissipative system ˙ψ = Aψ, A = H1 + iH2 = −Σ − iH,into a unitary evolution. The construction is that of Jin et al. [16, 17]; we derive it step by step and specialize every statement to the sponge, for which 15 it becomes particularly transparent. 
+
+4.1. The warped phase transformation 
+
+Introduce an auxiliary variable p ∈ R and, for p > 0,
+
+w(t, p ) = e−p ψ(t). (26) Differentiating, ∂tw = e−pAψ = H1e−pψ + iH2w, and e−pψ = −∂pw. Hence 
+
+∂tw = −H1 ∂pw + iH2 w sponge 
+
+= Σ ∂pw − iH w . (27) The damping, a zeroth-order term in ψ, has become a first-order transport term in p, with the diagonal matrix Σ as the velocity. The anti-Hermitian part −iH is untouched. Equation (27) is posed on all of R with the initial data 
+
+w(0 , p ) = g(p) ψ0, g(p) = e−p for p ≥ 0, (28) where g on p < 0 is a free choice to be made for numerical convenience. The solution is a function of (t, p ) with values in the state space of ψ; the original solution is read off on p ≥ 0.
+
+Example 1 (One damped mode) . Let ψ have a single component (one complex amplitude), with A = −σ − iω (σ ≥ 0). Equation (27) is ∂tw =
+
+σ∂ pw − iω w, whose solution is w(t, p ) = e−iωt g(p + σt )ψ0: the initial profile is transported rigidly to the left at speed σ while it oscillates. For p ≥ 0
+
+the argument p + σt is nonnegative, so w(t, p ) = e−iωt e−p−σt ψ0 = e−pψ(t),exactly the warped solution. Damping is encoded as a shift: the profile that sits at p at time t started at p + σt , where its height was smaller by e−σt . The value of g on p < 0 never reaches p ≥ 0.For the full system Σ and H do not commute, so there is no rigid shift, but the two conclusions of Example 1 survive. 
+
+Proposition 1 (Exact recovery on the half-line) . Let H1 = −Σ ⪯ 0 and let 
+
+w solve Eqs. (27) –(28) with any g ∈ L2 that equals e−p on p ≥ 0. Then for every t ≥ 0,
+
+w(t, p ) = e−pψ(t) for all p ≥ 0. (29) 
+
+In particular ψ(t) = ep∗
+
+w(t, p ∗) for every p∗ ≥ 0, ψ(t) = R ∞ 
+
+> 0
+
+w(t, p ) dp , and 
+
+Z ∞
+
+> 0
+
+∥w(t, p )∥2 dp = 12 ∥ψ(t)∥2. (30) 16 Proof. e−pψ(t) solves Eq. (27) on all of R (the computation above did not use p > 0). The difference e(t, p ) = w − e−pψ(t) therefore solves Eq. (27) with initial data (g(p) − e−p)ψ0, which vanishes on p ≥ 0. For a ≥ 0,
+
+ddt 
+
+Z ∞
+
+> a
+
+∥e∥2dp = 2 Re 
+
+Z ∞
+
+> a
+
+⟨e, Σ∂pe⟩dp 
+
+= −⟨ e, Σe ⟩ p=a ≤ 0,
+
+because Σ is Hermitian, ⟨e, −iHe ⟩ is imaginary, and Σ ⪰ 0. The integral vanishes at t = 0 and is nonnegative, so it vanishes for all t. The remaining statements follow from R ∞ 
+
+> 0
+
+e−pdp = 1 and R ∞ 
+
+> 0
+
+e−2pdp = 12 .For a general generator the same argument requires the boundary term 
+
++⟨e, H1e⟩| p=a to be nonpositive, which fails when H1 has positive eigenval-ues; recovery is then valid only for p∗ ≥ λ+max (H1) t [23]. The sponge has 
+
+λ+max (H1) = 0 (Lemma 1), so any p∗ ≥ 0 works at every time. 
+
+4.2. Characteristics and the domain of dependence 
+
+Equation (27) is a symmetric hyperbolic system in p with characteristic speeds equal to minus the eigenvalues of Σ: all information moves to the left (or stands still), at most at speed ¯σ = max Σ. The value of w at (t, p ) is therefore determined by the initial data on [p, p + ¯ σt ]. This has a practical consequence for the truncation of the p axis. 
+
+Proposition 2 (Domain of dependence) . Let Eq. (27) be posed on the periodic interval [−pmax , p max ) with initial data g(p)ψ0, g = e−p on [0 , p max ). If 
+
+¯σt ≤ pmax , then w(t, p ) = e−pψ(t) for all p ∈ [0 , p max − ¯σt ]. In particular, recovery at the slice p∗ is exact as long as 
+
+pmax ≥ p∗ + ¯ σ T. (31) 
+
+Proof. Let e = w −e−pψ(t) on the arc (0 , p max ), where both terms are smooth solutions; e(0 , ·) = 0 there. With b(t) = pmax − ¯σt and 0 ≤ a < b (t),
+
+ddt 
+
+Z b(t)
+
+> a
+
+∥e∥2dp = −⟨ e, Σe ⟩ a − e, (¯ σ − Σ)e b(t) ≤ 0,
+
+since Σ ⪰ 0 and ¯σI − Σ ⪰ 0; the second term collects the flux +⟨e, Σe ⟩
+
+through the right end and the shrinking of the interval, b′(t)∥e∥2 = −¯σ∥e∥2.Hence e ≡ 0 on [a, b (t)] .17 Beyond the time Tdep = ( pmax − p∗)/¯σ the slice p∗ starts to receive data that entered through the periodic seam at pmax , i.e. the values g(p − 2pmax ) on the negative side instead of e−p. A component that has been damped at rate 
+
+¯σ for the whole time is then contaminated at the level ep∗
+
+g(p∗ + ¯ σT − 2pmax ) ≈
+
+e2p∗+¯ σT −2pmax relative to ∥ψ0∥ (for g = e−| p| on the negative side). The bound of Eq. (31) uses the worst rate ¯σ, attained only in the corners of the layer. A wave spends only a short time there before it is absorbed, and in practice the contamination sets in later. Because pmax enters the qubit count only through log 2(pmax /∆p), Eq. (31) costs log 2(¯ σT ) qubits. 
+
+Remark 2. Choosing g(p) = e−α|p| with α > 1 on p < 0, as in Jin et al. [17], here joined to e−p by a cubic Hermite piece, makes the seam data smaller and delays the contamination; a C1 junction is still required for accuracy. On the 8 × 8 acoustic sponge with pmax = 8 , α = 4 lowers the error at T = 8 
+
+from 9.2 × 10 −4 to 6.2 × 10 −5 (absolute, relative to ∥ψ0∥) but does not move the time at which the corner content has wrapped once around the periodic interval. 
+
+4.3. Fourier transform in p: a family of Hamiltonians 
+
+Transport in p is diagonalized by the Fourier transform. With ˆw(t, η ) = R w(t, p )e−iηp dp the derivative ∂p becomes multiplication by iη , and Eq. (27) becomes 
+
+i ∂ t ˆw = ( ηH1 − H2) ˆ w =  H − η Σ ˆw. (32) For every real η the operator H(η) = H − ηΣ is Hermitian: each Fourier mode of the warped variable is an ordinary Schrödinger equation in which the damping has turned into a real potential −ησ (x), a potential barrier for η < 0
+
+and a well for η > 0. The non-unitary sponge dynamics is the superposition of these unitary dynamics, weighted by ˆg(η) and recombined by the inverse Fourier transform: 
+
+w(T, p ) = 12π
+
+Z
+
+ˆg(η) eiηp e−iT (H−ηΣ)ψ0 dη. (33) This is the content of Schrödingerization in one line, and it is exactly what a quantum computer can do: prepare ˆg(η) on an auxiliary register, apply the 
+
+η-controlled Hamiltonian evolution, and Fourier transform back. 18 4.4. Discretization in p
+
+Take Np = 2 np points pj = −pmax +j ∆p, j = 0 , . . . , N p−1, ∆p = 2 pmax /N p,with periodic boundary conditions. The discrete Fourier frequencies are 
+
+ηk = 2π ¯kNp∆p = πpmax 
+
+¯k, ¯k ∈
+
+n
+
+−Np
+
+2 , . . . , Np
+
+2 − 1
+
+o
+
+, (34) where ¯k ≡ k (mod Np) is the signed (two’s-complement) reading of the index 
+
+k. Let F be the unitary discrete Fourier transform, Fkj = N −1/2 
+
+> p
+
+e−2πijk/N p .The Fourier spectral derivative is ∂p → i P with 
+
+P = F†DηF, Dη = diag( η0, . . . , η Np−1), (35) the discrete momentum operator of Jin et al. [17]. [The factor e−2πijk/N p =
+
+e−iη k (pj +pmax ) differs from e−iη k pj by a k-dependent phase, which cancels in 
+
+F†DηF.] Stack Ψ(t) = P 
+
+> j
+
+|j⟩ ⊗ w(t, p j ) with the p index most significant. Equa-tion (27) becomes 
+
+dΨ
+
+dt = −i H Ψ, H = I ⊗ H − P ⊗ Σ, (36) a Hamiltonian system on np + nsys qubits, and in the Fourier basis, ˆΨ =(F ⊗ I)Ψ,
+
+ˆH = ( F ⊗ I)H(F† ⊗ I) = I ⊗ H − Dη ⊗ Σ = M
+
+> k
+
+H(ηk). (37) In the language of the general recipe, ˆH = Dη ⊗ H1 − I ⊗ H2. The Np Fourier modes decouple; each evolves under H(ηk) of Eq. (32), and ˆΨ(T ) = e−iT ˆH ˆΨ(0) 
+
+exactly. The spectral discretization converges at a rate set by the smoothness of 
+
+w in p, which is that of g. The kink of e−| p| at p = 0 limits it to O(∆ p). We use the C1 profile of Jin et al. [23, Remark 4.5], 
+
+g(p) = 
+
+
+
+e−p, p ≥ 0,c3p3 + c2p2 − p + 1 , −1 < p < 0,ep, p ≤ − 1,
+
+(38) 19 with c3 = −3 + 3 /e and c2 = −5 + 4 /e , whose cubic piece matches value and slope at p = 0 and p = −1. It restores O(∆ p2) while keeping g = e−p on p ≥ 0,so Propositions 1–2 apply unchanged. With np = 9 –11 and ∆p ≈ 0.03 –0.07 
+
+the p discretization contributes relative errors of 10 −6–10 −4 in our runs. 
+
+4.5. The quantum algorithm 
+
+Qiskit’s quantum Fourier transform acts as 
+
+QFT |j⟩ = N −1/2
+
+> p
+
+X
+
+> k
+
+e+2 πijk/N p |k⟩ ,
+
+i.e. QFT = F†. The Schrödingerized sponge simulation is: 1. Prepare the product state |Ψ0⟩ = |g⟩ ⊗ | ψ0⟩ with |g⟩ ∝ P 
+
+> j
+
+g(pj ) |j⟩ on the p register and |ψ0⟩ = ψ0/∥ψ0∥ on the system register. 2. Apply QFT † = F to the p register: amplitudes become ˆgk/∥g∥, the η
+
+basis. 3. Evolve with e−iT ˆH, ˆH = I ⊗ H − Dη ⊗ Σ: a Hamiltonian simulation controlled by the p register. 4. Apply QFT = F† to the p register: back to the p basis. The amplitude of |j⟩ ⊗ | s⟩ is now ws(T, p j )/∥Ψ0∥.5. Measure (part of) the p register and keep the outcomes with pj ≥ 0.Steps 2–4 implement (F† ⊗ I)e−iT ˆH(F ⊗ I) = e−iT H, the exact solution of Eq. (36). 
+
+4.6. Measurement and success probability 
+
+For the sponge every p ≥ 0 slice carries the same normalized state (Propo-sition 1), so there is no need to select a single slice. The half-line pj ≥ 0 is exactly the set j ≥ Np/2, i.e. the outcome 1 of the most significant p qubit. 
+
+Proposition 3 (One-qubit post-selection) . Let J be a set of grid indices with 
+
+pj ≥ 0 on which w(T, p j ) = e−pj ψ(T ). Measuring whether j ∈ J succeeds with probability 
+
+Pr[ J] = κJ
+
+∥ψ(T )∥2
+
+∥ψ0∥2 , κJ =
+
+P 
+
+> j∈J
+
+e−2pj
+
+P 
+
+> j
+
+g(pj )2 , (39) 
+
+and on success the system register is left in the pure state ψ(T )/∥ψ(T )∥,unentangled with the p register. We write κg for κJ with J = {pj ≥ 0}.
+
+20 Proof. On success the joint state is proportional to P 
+
+> j∈J
+
+|j⟩ ⊗ e−pj ψ(T ) = 
+
+ P  
+
+> j∈J
+
+e−pj |j⟩ ⊗ ψ(T ), a product. Its squared norm divided by ∥Ψ0∥2 =
+
+P 
+
+> j
+
+g(pj )2∥ψ0∥2 is Eq. (39). For J = {pj ≥ 0} and ∆p → 0, pmax → ∞ , κg → 12 / R g2 dp = 0 .395 for the profile of Eq. (38) ( 12 for e−| p|); on our grids κg = 0 .408 –0.424 , the excess being the O(∆ p) of the left-endpoint sum. The ratio ∥ψ(T )∥2/∥ψ0∥2 is the fraction of the initial energy that the sponge has not absorbed. Apart from the fixed factor κg, which is set by the initial profile in p, the success probability is therefore determined by the physics and not by the algorithm. The only loss is the energy that the sponge has removed from the domain. Amplitude amplification [30] reduces the number of repetitions to O ∥ψ0∥/∥ψ(T )∥.The measured frequency also estimates ∥ψ(T )∥2, the remaining energy, which the normalized output state cannot provide. When the domain-of-dependence condition of Eq. (31) is not met with margin, the top of the p ≥ 0 window is the first to be contaminated through the periodic seam. Measuring the two most significant p qubits and accepting the outcome 10 selects p ∈ [0 , p max /2) , which halves the exposure at a negligible loss of probability, since e−2p is concentrated near p = 0 . Section 6.1 shows that this two-qubit post-selection keeps the output state within 4 × 10 −7
+
+infidelity in a regime where the one-qubit version reaches 10 −1.
+
+5. Explicit circuits 
+
+Step 3 of the algorithm, e−iT ˆH with ˆH = I ⊗ H − Dη ⊗ Σ, is the only nontrivial one. We Trotterize it [10, 31] into a wave part, e−iτ I⊗H, which acts on the system register alone, and a damping part, e+iτ Dη ⊗Σ, which is diagonal on the whole register. We compile both into elementary gates. 
+
+5.1. Difference operators as qubit strings 
+
+We use the single-qubit operators σ01 = |0⟩⟨ 1|, σ10 = |1⟩⟨ 0| and the projectors σ00 = |0⟩⟨ 0|, σ11 = |1⟩⟨ 1|; in a tensor product of such operators (a string) the leftmost factor acts on the most significant qubit. The non-periodic shift on n qubits is a sum of n ladder strings [9], 
+
+S =
+
+> n
+
+X
+
+> k=1
+
+I⊗(n−k) ⊗ σ01 ⊗ σ⊗(k−1) 10 , (40) 21 (a) 
+
+> nsys
+> np
+
+. . . . . . 
+
+sys |ψ0⟩
+
+e+i τ  
+
+> 2Dη⊗Σ
+
+W(τ )
+
+e+iτ Dη ⊗Σ
+
+W(τ )
+
+e+i τ  
+
+> 2Dη⊗Σ
+
+p |g⟩ QFT † QFT 
+
+(b) 
+
+q0 (σ10 )
+
+q1 (σ01 )
+
+q2 (I)
+
+q3 (I)
+
+q4 (σ00 )
+
+q5 (σ01 , piv .) P (ϕ) H Rz (2 |ζ|τ ) H P (−ϕ)
+
+Figure 3: Explicit circuits. (a) The Schrödingerized sponge pipeline: product-state preparation, QFT † on the p register, Strang steps alternating the wave circuit W(τ ) ≈
+
+e−iτ H (system register only) with the damping phases e+iτ Dη ⊗Σ, closing QFT , and post-selection of the most significant one or two p qubits. (b) One factor of W(τ ): the Bell-basis evolution e−iτ (ζQ +¯ζQ †) of the term Q = σ01 ⊗ σ00 ⊗ I ⊗ I ⊗ σ01 ⊗ σ10 (ϕ = arg ζ) of the 2D acoustic Hamiltonian on a 4 × 4 grid ( q5, q 4: block label; q3, q 2: x; q1, q 0: y). CNOTs rotate the ladder qubits to the Bell basis, and the single multi-controlled Rz carries the block projector σ00 (q4) as an open-circle 0-control. W(τ ) is the palindromic product of 
+
+4nx + 4 such factors, each at half step. 
+
+22 the kth string implementing the carry |j + 1 ⟩ → | j⟩ in which the lowest k − 1
+
+bits of j + 1 are zero (e.g. I ⊗ I ⊗ σ01 , I ⊗ σ01 ⊗ σ10 and σ01 ⊗ σ10 ⊗ σ10 for 
+
+n = 3 ). Hence Df = ( S − I)/h and Db = ( I − S†)/h are sums of n + 1 strings each, and the coupling of block b to block b′ in H is |b⟩⟨ b′| = N 
+
+> i
+
+σbib′ 
+
+> i
+
+, one factor per label qubit, tensored with the spatial string. For the 2D acoustic system the couplings are |00 ⟩⟨ 01 | = σ00 ⊗ σ01 and |00 ⟩⟨ 10 | = σ01 ⊗ σ00 with their Hermitian partners. Counting strings per spatial direction gives the term counts acoustic: 2 P
+
+> a
+
+(na + 1) ,
+
+elastic: 2 νd
+
+P
+
+> a
+
+(na + 1) , (41) where νd is the number of velocity–stress couplings per direction ( ν1 = 2 for P–SV, ν2 = 3 , ν3 = 5 ; e.g. in 2D the x couplings are sxx ↔ ˜vx, syy ↔ ˜vx and 
+
+sxy ↔ ˜vy). For 2D elastic this is 6nx + 6 ny + 12 = 6 nsys − 6, which we confirm numerically. All counts are linear in the number of qubits. Appendix B gives the derivation. 
+
+5.2. Bell-basis term evolution with projectors 
+
+Each Hermitian pair ζQ + ¯ζQ †, with Q a string over {I, σ 01 , σ 10 , σ 00 , σ 11 }
+
+that contains at least one ladder operator, couples exactly two basis states inside every subspace selected by its projectors and identities. A ladder of CNOTs from a pivot qubit rotates the pair into a Bell basis in which the term is |ζ| Z on the pivot, conditioned on the other ladder qubits. The evolution is then one multi-controlled Rz (2 |ζ|τ ) between phase gates P (± arg ζ) and Hadamards, and the CNOT ladder is undone afterwards [9]. Block projectors 
+
+σ00 and σ11 enter as plain 0- and 1-controls of that rotation, which confines the rotation to the selected block pair. Figure 3(b) shows the compiled term 
+
+Q = σ01 ⊗ σ00 ⊗ I ⊗ I ⊗ σ01 ⊗ σ10 of the 2D acoustic Hamiltonian. This projector rule is what makes separated multi-field systems compilable: the block couplings of Eqs. (6) and (13) are exactly such strings. The rule is exact: a first-order product of the term exponentials differs from e−iτ H only by the Trotter error, O(τ 2) per step. The product is symmetrized (palindromic order of the terms), giving a second-order approximation W(τ ) = e−iτ H + O(τ 3) at twice the gate count. 
+
+5.3. Trotterization 
+
+With τ = T /n t the outer Strang splitting [32] reads 
+
+e−iτ ˆH ≈ e+i τ  
+
+> 2Dη⊗Σ
+
+ I ⊗ W(τ ) e+i τ  
+
+> 2Dη⊗Σ
+
+, (42) 23 and consecutive half-steps of damping merge, so nt steps cost nt wave circuits and nt + 1 damping factors [Fig. 3(a)]. The local error is O(τ 3) with constants given by the nested commutators of the two parts [33], [Dη ⊗ Σ, [Dη ⊗ Σ, I ⊗
+
+H]] = D2 
+
+> η
+
+⊗ [Σ, [Σ, H]] and [I ⊗ H, [I ⊗ H, Dη ⊗ Σ]] = Dη ⊗ [H, [H, Σ]] . The basic commutator has entries 
+
+[Σ, H]rs = ( σr − σs) Hrs , (43) which are nonzero only between neighbouring grid values whose damping rates differ, i.e. inside the graded layer. There |σr − σs| ≲ m σ max /n L, so 
+
+∥[Σ, H]∥ ≲ ∥H∥ mσ max /n L: the splitting error is controlled by the gradient 
+
+σmax /n L of the profile, and a wider, gentler layer is also easier to Trotterize. The commutators also carry powers of Dη, whose norm π/ ∆p grows with the 
+
+p resolution; the high-|η| modes, however, carry little amplitude, because ˆg(η)
+
+decays as |η|−3 for the C1 profile. The measured error constants are modest. For the 2D acoustic sponge ( 8 × 8, 17 qubits, T = 10 , np = 9 ) the error falls as 4.1 × 10 −2 → 1.0 × 10 −2 → 2.7 × 10 −3 for nt = 50 /100 /200 , with fitted orders −0.97 (first-order splitting) and −2.01 (Strang). For a 4 × 4 elastic sponge ( cs = 0 .5, np = 5 ) they are −1.003 / − 2.001 .
+
+5.4. A polynomial-size damping circuit 
+
+The damping factor U(τ ) = e+iτ Dη ⊗Σ is diagonal, with entries eiτ η k σs on 
+
+|k⟩ ⊗ | s⟩. A generic diagonal unitary on n = np + nsys qubits compiles into 
+
+Θ(2 n) gates [34]; with Qiskit’s synthesis we measure exactly 2n − 2 CNOTs at every size tested ( n = 6 , . . . , 14 and n = 15 , 17 , 19 , 21 ). This is exponential in the number of qubits, and at 17–26 qubits it exceeds the wave step by two to four orders of magnitude. The structure of η and of Σ removes this cost. First, η is linear in the p bits. Writing the index as k = Pnp−1 
+
+> b=0
+
+2bkb, its two’s-complement reading in Eq. (34) is 
+
+¯k =
+
+> np−2
+
+X
+
+> b=0
+
+2bkb − 2np−1knp−1 =: X
+
+> b
+
+χb kb,ηk = πpmax 
+
+X
+
+> b
+
+χbkb.
+
+(44) 24 Therefore 
+
+U(τ ) = Y
+
+> b
+
+h
+
+|0⟩⟨ 0|b ⊗ I + |1⟩⟨ 1|b ⊗ eiτ (π/p max )χbΣ
+
+i
+
+: (45) 
+
+np commuting factors, each a system-register diagonal controlled by a single 
+
+p qubit. Second, Σ is a sum of one-dimensional profiles. By Eq. (22), on every block Σ is a sum P 
+
+> a
+
+fa(ia) of profiles that each depend on one coordinate index. Hence eiθ Σ factorizes over blocks and axes. Third, each profile is a low-degree polynomial on dyadic strips. The polynomial profile of Eq. (20) sampled at xj = ( j + stagger )h is a polynomial of degree m in the index j on each layer. When nL is a power of two, each layer is a dyadic interval: the left layer j < n L is the set where the high 
+
+na − log 2 nL bits of j are all 0, and the right layer is the set where they are all 1 (up to one node for staggered sampling). A polynomial of degree m in 
+
+j = P 
+
+> c
+
+2cjc is, because j2 
+
+> c
+
+= jc, a multilinear polynomial of degree at most m
+
+in the bits: 
+
+f (j) = X
+
+> |S|≤ m
+
+aS
+
+Y
+
+> c∈S
+
+jc,aS = X
+
+> R⊆S
+
+(−1) |S|−| R|f
+
+X 
+
+> c∈R
+
+2c
+
+
+
+,
+
+(46) the coefficients being the Möbius transform of the values. For example, on the left strip of a nL = 4 , m = 2 layer, (4 − j)2 = 16 − 7j0 − 12 j1 + 4 j0j1.Single nodes where the sampled profile deviates from the polynomial (the clipping at the outer edge and the extra node j = nL of a staggered field) are pieces of their own. An adaptive bisection finds the decomposition of an arbitrary profile into dyadic pieces on which Eq. (46) is exact. 
+
+Theorem 1 (Structured damping circuit) . Let Σ = P 
+
+> β
+
+|β⟩⟨ β| ⊗ P 
+
+> a
+
+f (β) 
+
+> a
+
+with each one-dimensional profile a sum of K dyadic pieces of size 2q on which it is a polynomial of degree ≤ m. Then 
+
+e+iτ Dη ⊗Σ =
+
+> np−1
+
+Y
+
+> b=0
+
+Y
+
+> β,a
+
+Y
+
+> ℓ
+
+Y
+
+> |S|≤ m
+
+Cℓ,β,S Pkb
+
+
+
+τ π χ b
+
+pmax 
+
+a(ℓ)
+
+> S
+
+ (47) 25 exactly, where ℓ runs over the dyadic pieces and Cℓ,β,S Pkb (θ) is a phase eiθ 
+
+on p qubit b, controlled by the block-label bits of β, the fixed high bits of the dyadic piece ℓ (as 0- or 1-controls), and the bits in S. All factors commute. The number of gates is at most np #{(β, a )} K P
+
+> r≤m
+
+ qr
+
+ = O(np K q m), each with at most nlab + na controls. With one clean flag ancilla that holds the piece predicate (computed and uncomputed by two multi-controlled NOTs per piece), every phase has at most m + 1 controls. Appendix C details the construction. Proof. The phase on |k⟩ ⊗ | s⟩ is 
+
+τ η kσs = τ πpmax 
+
+X
+
+> b
+
+χbkb
+
+X
+
+> β,a,ℓ
+
+⊮β,ℓ (s) X
+
+> S
+
+a(ℓ)
+
+> S
+
+Y
+
+> c∈S
+
+jc,
+
+a sum of products of bits. The exponential of a sum of commuting diagonal terms is the product of their exponentials, and eiθx 1··· xr is the phase gate on one of the bits controlled by the others. For a layer whose width is a fixed fraction of the grid, K = O(1) pieces per profile and q = na − O(1) , so the damping circuit has O(np nma ) phase gates, polylogarithmic in the number of grid points. For m = 2 and ancilla-free synthesis of the multi-controlled phases (quadratic in the control count) this is O(np n2 
+
+> a
+
+n2sys ) CNOTs; with the flag ancilla it is O(np n2 
+
+> a
+
++ Kn 2sys ). The construction is exact for any profile and any stagger; only the gate count depends on the structure. Combined with the O(n2) wave step, the complete Trotter step of the Schrödingerized sponge is polynomial in the number of qubits. We verify Eq. (47) against the dense diagonal to 10 −10 in operator norm for acoustic and elastic sponges, with and without the flag ancilla, and end to end in the gate-level runs. 
+
+5.5. State preparation and total cost 
+
+The initial state is a product, |g⟩⊗| ψ0⟩. The profile state |g⟩ lives on the np-qubit p register, whose size does not depend on the grid. A generic preparation costs O(2 np ) gates, a constant with respect to the spatial resolution. For the kinked profile e−| p| it is O(np): on each half of the p grid e−| pj | is the exponential of a linear function of j, hence a product over the bits, and one rotation of the most significant qubit followed by controlled single-qubit rotations prepares it. The initial wavefield ψ0 is problem-specific; smooth separable data such as our Gaussian pulses are efficiently preparable [35]. In our demonstrations we load the product state by exact state preparation. 26 −5 0 5
+
+p
+
+> 0.00 0.25 0.50 0.75 1.00
+> ‖w(t, p )‖
+
+(a) t 
+
+> 02.557.510
+> 510
+
+T
+
+> 10 −3
+> 10 −2
+> 10 −1
+> success probability
+
+(b)   
+
+> acoustic elastic
+> 010 20
+
+T
+
+> 10 −8
+> 10 −5
+> 10 −2
+> 10 1
+> recovery error
+
+(c)   
+
+> σmax = 1
+> σmax = 2
+
+Figure 4: The warped variable. (a) ∥w(t, p )∥ for the 8 × 8 acoustic sponge (lines) and 
+
+e−p∥ψ(t)∥ (dots): the two agree on p ≥ 0 (Proposition 1; up to t ≤ Tdep on the whole window), while the absorbed part is transported to p < 0. (b) Probability that the most significant p qubit reads 1 (p ≥ 0), from the exactly evolved Schrödingerized state (symbols) and from Eq. (39) (lines), acoustic and elastic 8 × 8 sponges; it decays with the energy remaining in the domain. (c) Absolute recovery error ∥zrec − ψ(T )∥/∥ψ0∥ versus T at fixed pmax = 8 , np = 9 , for σmax = 1 and 2 (corner rate ¯σ = 2 σmax ). Dotted lines: the domain-of-dependence time Tdep = ( pmax − p∗)/¯σ of Proposition 2, up to which the error is at the p-discretization floor. 
+
+With nt = T /τ steps and second-order splitting, τ = O p ε/ (C2T ) for a target splitting error ε, and the total gate count is 
+
+Gtotal = O
+
+T 3/2
+
+√ε
+
+Gwave (nsys ) + Gdamp (np, n sys )
+
++ 2 GQFT (np),
+
+(48) both bracketed terms polynomial in nsys , times O(∥ψ0∥/∥ψ(T )∥) repetitions for the post-selection. For the 2D acoustic system the wave step fits Gwave (n) = 16 .7n2 − 112 .7n + 293 elementary operations in the {CX, u} basis. The commutator constant C2 depends on ∆p through Dη, a dependence we have only measured, not bounded. 
+
+6. Numerical results 
+
+All runs use h = 1 , the C1 profile of Eq. (38), Gaussian initial pulses, 
+
+c = 1 for the acoustic system and cp = 1 , cs = 1 /√3, ρ = 1 for the elastic one. Statevector simulations use Qiskit 1.4.5 and Aer 0.16.4 [36]. 27 (a) quantum circuit  
+
+> = 0
+
+t = 0    
+
+> = 7 .7×10 −3
+
+t = 8    
+
+> = 1 .7×10 −2
+
+t = 16    
+
+> = 1 .4×10 −2
+
+t = 24          
+
+> (b) classical PDE
+> E= 1 E= 0 .97 E= 0 .13 E= 0 .0013 −1
+> −12
+> 0
+> 12
+> 1
+> v/v ref
+
+Figure 5: Gate-level absorbed acoustic wave: 32 × 32 grid, 21 qubits (12 system + 9
+
+p), up to 240 second-order Trotter steps. Top: field recovered from the quantum circuit at t = 0 , 8, 16 , 24 (dashed: layer strips). Bottom: classical solution of the damped PDE (finite differences in space, exact in time). ϵ: relative error of the recovered field; 
+
+E = ∥ψ(t)∥2/∥ψ0∥2: energy remaining in the domain. This run is also shown in Ref. [24]. (a) quantum circuit  
+
+> = 0
+
+t = 0    
+
+> = 1 .0×10 −3
+
+t = 8    
+
+> = 2 .0×10 −3
+
+t = 16    
+
+> = 2 .4×10 −3
+
+t = 24    
+
+> = 3 .2×10 −3
+
+t = 32    
+
+> = 3 .7×10 −3
+
+t = 40             
+
+> (b) classical PDE
+> E= 1 E= 1 E= 0 .54 E= 0 .21 E= 0 .042 E= 0 .0057
+> −1
+> −12
+> 0
+> 12
+> 1
+> ˜vx/˜vref
+
+Figure 6: Gate-level absorbed elastic wave: 32 × 32 grid, 25 qubits (13 system + 11 p + 1flag), structured damping circuit, snapshots of one 1280-step run. (a) ˜vx recovered from the quantum circuit; (b) the classical solution of the damped PDE (finite differences in space, exact in time), on one colour scale; dashed lines mark the layers. ϵ and E as in Fig. 5. 
+
+28 6.1. The warped variable in p space 
+
+Figure 4(a) shows ∥w(t, p )∥ for the 8×8 acoustic sponge ( nL = 2 , σmax = 1 ,
+
+np = 10 , pmax = 16 ), computed by exact per-mode evolution of Eq. (37). On p ≥ 0 it coincides with e−p∥ψ(t)∥ (dots), as Proposition 1 requires; the domain-of-dependence time is Tdep = (16 − p∗)/2 ≈ 7.95 , so at t = 10 the top of the window has begun to receive seam data. The mass that has left the physical solution has been transported to p < 0, and the profile on 
+
+p < 0 moves left as the sponge absorbs; this is the multi-mode version of Example 1 and the analogue of Fig. 5 of Jin et al. [17]. The recovered field has relative errors of 7 × 10 −6, 2.2 × 10 −5 and 8.6 × 10 −5 at t = 2 .5, 5, 7.5, the 
+
+p-discretization error alone, and 2.0 × 10 −4 at t = 10 , where the slice near 
+
+p = 0 is still uncontaminated. Figure 4(b) compares the probability of the outcome “most significant p
+
+qubit = 1 ” with Eq. (39). At T = 0 both equal κg = 0 .408 . For T = 2 .5–7.5
+
+they agree to all printed digits ( 0.276 , 0.0623 , 7.14 × 10 −3 acoustic; 0.297 ,
+
+0.0843 , 0.0239 elastic) while the remaining energy falls by two orders of magnitude. At T = 10 they separate by 15% (acoustic) and 2.5% (elastic): the top of the p ≥ 0 window has started to receive seam data. The post-selected system state has infidelity ≤ 6.7 × 10 −6 with ψ(T )/∥ψ(T )∥ up to 
+
+T = 7 .5, and 0.13 (acoustic) and 0.025 (elastic) at T = 10 . The two-qubit post-selection p ∈ [0 , p max /2) keeps the infidelity at 3.8 × 10 −7 (acoustic) and 
+
+2.4 × 10 −8 (elastic) at T = 10 . It should be the default. Figure 4(c) fixes pmax = 8 and increases T . Up to the domain-of-dependence time Tdep of Proposition 2 ( 4.0 and 2.0 for σmax = 1 and 2) the absolute error stays at the discretization floor ( ≤ 8 × 10 −6 and ≤ 2.5 × 10 −6
+
+of ∥ψ0∥). It remains small somewhat beyond Tdep (2.5 × 10 −5 at T = 6 for 
+
+σmax = 1 ), because only the energy that actually sits in the corners of the layer moves at the worst-case speed ¯σ. It then grows and saturates at ∼ 0.3∥ψ0∥
+
+once the absorbed mass has wrapped around. On this tiny grid much of the energy sits in the layer at all times, the least favourable case. On larger grids the rule of Eq. (31) is very conservative: a wave that has crossed the layer and returned has accumulated a shift of only about ln(1 /R 0) σmax /σ 0 ≈ 7 in 
+
+p (the attenuation exponent), not ¯σT . The 32 × 32 acoustic run below uses 
+
+pmax = 18 although p∗ + ¯ σT ≈ 62 , and it recovers to 1.7 × 10 −2.
+
+6.2. One-dimensional gate-level run 
+
+The one-dimensional gate-level run uses a 64-node grid ( nx = 6 , 7 system qubits, Gaussian pulse of width 2.5h) with np = 9 , pmax = 16 , nL = 8 ,29 σmax = σ0, the structured damping circuit with one flag ancilla (17 qubits, 3798 CNOTs per step for the damping) and τ = 0 .05 . The recovered state matches eAT ψ0 to 1.1 × 10 −3, 2.2 × 10 −3 and 5.1 × 10 −3 at T = 10 , 20 and 
+
+30 (200–600 steps); by T = 30 the pulse has entered the layers and 85% of its energy has been absorbed. 
+
+6.3. Gate-level simulations 
+
+Figure 5 shows the gate-level Schrödingerized sponge on a 32 × 32 grid (12 system + 9 p qubits, nL = 8 , σmax = σ0, Gaussian pulse of width 1.5h,
+
+pmax = 18 , τ = 0 .1, up to 240 Strang steps). The wave part is the Bell-basis circuit (983 native simulator operations, or 1343 in the {CX, u} basis, per step); the damping part in this run is a dense diagonal gate. The recovered field matches the exact eAT ψ0 to 7.7 × 10 −3, 1.7 × 10 −2 and 1.4 × 10 −2 at 
+
+T = 8 , 16 , 24 , while the energy in the domain falls from 0.97 to 1.25 × 10 −3.The outgoing ring is absorbed in the layer with no visible reflection. Figure 6 shows the gate-level elastic sponge on a 32 × 32 grid (13 system 
+
++ 11 p qubits + 1 flag, nL = 6 , σmax = 0 .5, Gaussian pulse of width 2h,
+
+pmax = 40 , ∆p = 0 .039 , τ = 0 .05 ), the largest run in this paper: a single time march of 1280 Strang steps to T = 64 , with the damping compiled by the structured circuit of Theorem 1 (8448 CNOTs per step) and snapshots taken every 160 steps. The P and S fronts separate, enter the layers and leave; the quantum and classical fields are indistinguishable at plotting resolution. The relative errors are 1.0 × 10 −3, 2.0 × 10 −3, 2.4 × 10 −3, 3.2 × 10 −3 and 
+
+3.7 × 10 −3 at T = 8 , 16 , 24 , 32 , 40 , and stay at 3.6–3.9 × 10 −3 up to T = 64 ,while the energy in the domain falls to 7.2 × 10 −4. The error does not grow once the wave has left: the late-time Trotter error is carried by an ever smaller field. The two-qubit window estimator agrees with the single slice to within 
+
+0.5% at every time. The same setup on a 16 × 16 grid (23 qubits, nL = 3 ,
+
+σmax = 1 , 800 steps to T = 40 ) gives 1.7–3.0 × 10 −3, and on 8 × 8 (19 qubits) 
+
+4.9 × 10 −4–1.3 × 10 −3 for T = 2 –8 (Table 3). We repeated the 8 × 8 acoustic and elastic runs with the damping factor compiled by Theorem 1 (flag-ancilla variant). The time loop then contains only the Bell wave circuit and multi-controlled phase and NOT gates; no dense diagonal remains. Table 3 lists the results. The flag ancilla returns to 
+
+|0⟩ exactly (leakage 0 to machine precision). The errors coincide with those of the dense-diagonal runs (e.g. elastic 4.85 × 10 −4, 8.52 × 10 −4, 1.16 × 10 −3,
+
+1.31 × 10 −3, identical to three digits), as they must, since the two circuits 30 Table 3: Gate-level runs with the structured damping circuit ( 8 × 8 grids, τ = 0 .05 ,          
+
+> np= 9 ; acoustic pmax = 16 , elastic pmax = 10 ; one flag ancilla). E: energy remaining,
+> ∥ψ(T)∥2/∥ψ0∥2;ϵslice ,ϵwin : relative error of the state recovered from a single slice and from the two-qubit window; Pr : probability of the window outcome.
+
+T (steps) E ϵslice ϵwin Pr 
+
+acoustic, 18 qubits 2.5 (50) 0.677 8.4 × 10 −4 8.3 × 10 −4 0.285 5.0 (100) 0.153 1.7 × 10 −3 1.8 × 10 −3 0.064 7.5 (150) 0.018 3.0 × 10 −3 2.9 × 10 −3 0.0074 10 (200) 0.004 2.7 × 10 −3 2.5 × 10 −3 0.0015 elastic, 19 qubits 2 (40) 0.833 4.9 × 10 −4 4.9 × 10 −4 0.342 4 (80) 0.372 8.5 × 10 −4 8.5 × 10 −4 0.153 6 (120) 0.123 1.2 × 10 −3 1.2 × 10 −3 0.051 8 (160) 0.045 1.3 × 10 −3 1.7 × 10 −3 0.018 are equal as unitaries. The window estimator obtained by two-qubit post-selection, ˆψ = P 
+
+> j∈J
+
+e−pj wj / P 
+
+> j∈J
+
+e−2pj , is about as accurate as the single slice (within 30% ). Each step costs 218 (acoustic) or 1150 (elastic) CNOTs for the wave and 3376 or 2936 for the damping (the acoustic count differs from Table 4 because this run uses nL = 2 ). 
+
+6.4. Gate counts 
+
+Figure 7 and Table 4 compare, per Trotter step and after transpilation to {CX, u}, the damping factor compiled as a dense diagonal ( 2n − 2 CNOTs), the structured circuit with and without the flag ancilla, and the wave circuit. Grids run from 8 × 8 to 128 × 128 with nL = N/ 8 and np = 9 . The dense diagonal doubles with every qubit and exceeds the wave step by a factor of 600 
+
+(acoustic, 8 × 8) to 2 × 10 4 (acoustic, 128 × 128 ). The structured circuit grows polynomially. With the flag ancilla it needs 2.9 × 10 3 to 1.8 × 10 4 CNOTs over the whole range, which is 40 –1850 times (acoustic) and 89 –5600 times (elastic) fewer than the dense diagonal. For the elastic system at 128 × 128 
+
+the damping is within a factor of two of the wave step. 31 17 19 21 23 25 
+
+total qubits n = nsys + np
+
+> 10 3
+> 10 4
+> 10 5
+> 10 6
+> 10 7
+> 10 8
+> CNOTs per Trotter step
+> 82
+> 16 2
+> 32 2
+> 64 2
+> 128 2
+
+(a) acoustic     
+
+> 18 20 22 24 26
+
+total qubits n = nsys + np
+
+> 82
+> 16 2
+> 32 2
+> 64 2
+> 128 2
+
+(b) elastic   
+
+> generic diagonal (2 n−2) structured, ancilla-free structured, one flag ancilla wave step (Bell, Strang)
+
+Figure 7: CNOTs per Trotter step versus total qubit count ( np = 9 ; grid size annotated): damping factor as a generic diagonal ( 2n − 2), as the structured circuit of Theorem 1 without and with one flag ancilla, and the Bell wave step. Table 4: CNOT counts per Trotter step ( np = 9 , nL = N/ 8, τ = 0 .1; transpilation to {CX, 
+
+u} at optimization level 1). “generic”: 2n − 2, the count measured at every size tested up to 
+
+n = 21 (Sec. 5.4) and used as a formula for the other rows; “struct.”: ancilla-free structured circuit, whole-circuit transpilation; “+flag”: with one extra ancilla qubit, sum of per-gate syntheses, each verified exact (Appendix C). 
+
+grid n generic struct. +flag wave acoustic 
+
+82 17 131070 9630 3268 218 
+
+16 2 19 524286 28080 3332 408 
+
+32 2 21 2097150 83808 5496 670 
+
+64 2 23 8388606 205344 10428 1036 
+
+128 2 25 33554430 447336 18140 1506 elastic 
+
+82 18 262142 9252 2936 1150 
+
+16 2 20 1048574 31536 2944 1924 
+
+32 2 22 4194302 76608 3856 3010 
+
+64 2 24 16777214 162144 7168 4408 
+
+128 2 26 67108862 281952 11920 6022 32 7. Discussion 
+
+The sponge damps every wave field at its own grid point. The Hermitian part of the generator, H1 = −Σ, is therefore diagonal and negative semidef-inite, and this one property simplifies each step of the Schrödingerization pipeline. First, the recovery has no threshold. For a general generator the solution can be read from the auxiliary variable only at p∗ ≥ λ+max (H1) T , a threshold that grows with the simulated time whenever H1 has a positive eigenvalue, that is, whenever the dynamics can amplify some component. The sponge only removes energy, so λ+max (H1) = 0 and w(t, p ) = e−pψ(t) holds on the whole half-line p ≥ 0 at every time (Proposition 1). Second, the truncation of the auxiliary axis has an explicit sufficient condition. In the variable p the damping becomes transport [Eq. (27)]: each field component moves to the left at its own local damping rate, and none moves faster than the largest rate ¯σ. On a finite periodic interval |p| < p max the only error is the data that enters through the end of the interval, and it needs the time (pmax − p∗)/¯σ to reach the slice p∗ where the solution is read. The truncation is therefore exact, not merely accurate, as long as pmax ≥ p∗ + ¯ σT 
+
+(Proposition 2). The condition contains only known quantities, the largest damping rate and the simulated time, and meeting it costs log 2(¯ σT ) qubits. Third, the measurement is simple and its cost is physical. Every slice 
+
+p ≥ 0 carries the same state, so no single slice has to be selected: measuring the one or two most significant qubits of the p register is enough. The success probability is a constant κg ≈ 0.4 times the fraction of the energy that the sponge has not absorbed (Proposition 3), so the only loss beyond this constant is the wave that has left the domain. Fourth, the damping step is cheap. Because Σ is diagonal, the dissipative factor of each Trotter step is a diagonal unitary; because the frequency η is linear in the bits of the p register and the damping profile is a low-degree polynomial on dyadic strips, this unitary factorizes exactly into polynomially many multi-controlled phases (Theorem 1) instead of the exponentially many gates of a generic diagonal. The resulting algorithm is fully explicit at the gate level and polynomial per time step. The sponge is not a perfectly matched absorber [37]. Its reflections are percent-level in amplitude on the grids we simulated and decrease only slowly with the layer width. On a quantum register wide layers are cheap, since the qubit count grows with the logarithm of the grid size; the gate count 33 grows only through the term counts and the dyadic structure of the profile. The post-selection cost ∥ψ0∥2/∥ψ(T )∥2 is the reciprocal of the energy that remains; it is natural, since an absorbed wave has nothing left to measure, but it means that late-time observables of a nearly empty domain are expensive. On a quantum register the domain is cheap to enlarge: doubling it along an axis costs one qubit. For a transient simulation with a known horizon T ,padding each side by about cT / 2 keeps reflections out of the interior until time T at the price of roughly log 2(1 + cT /L d) extra qubits per axis ( Ld is the width of the unpadded domain), and the padded evolution stays unitary, with no auxiliary register and no post-selection. (Reading out the interior costs the same either way: the probability of finding the wave there equals its remaining energy fraction.) For short transients this is a valid alternative. An absorber is needed when the problem has no such horizon. With a continuous or long-running source, a closed domain never reaches a steady state: energy accumulates and far-wall reflections always return eventually, so time-harmonic (frequency-domain) responses and Green’s functions obtained by running to steady state require a radiation condition, which only absorption supplies. The same holds for resonances and scattering, the reason complex absorbing potentials are used in quantum dynamics. Absorption also keeps the domain fixed when T is set by the physics, not chosen in advance, and it truncates a velocity model given on a finite region. Finally, real media dissipate (intrinsic attenuation), so the wave dynamics is non-unitary whatever the boundary. The pipeline developed here (Schrödingerization of a generator with H1 ⪯ 0, structured damping circuits, and the post-selection analysis) is the one such physics requires, and the sponge is its cleanest instance. Several extensions are immediate. (i) Three dimensions require no new idea: Table 1, Eq. (41), the sum σ = σx + σy + σz and Theorem 1 cover it (Appendix A). (ii) Heterogeneous media enter through variable coefficients in H, e.g. H =  0 BB† 0
+
+ with B = diag( ρ−1/2) D diag( K1/2) (K the bulk modulus) for the acoustic system. The sponge stays diagonal, so Lemma 1 and Propositions 1–3 are unchanged; only the wave circuit acquires coefficient oracles [38]. (iii) Sources and receivers require time-dependent inhomogeneous terms, which Schrödingerization handles by augmentation [23]; with them, the solver becomes the forward model of wave-based inversion such as full waveform inversion [39], which needs open-domain simulations by construction. This route is distinct from variational ones, in which parameterized quantum circuits enter a physics-informed neural network that learns the wavefield and the velocity model, as in a recent hybrid quantum–classical approach to full 34 waveform inversion [40], and from quantum annealing formulations of seismic inversion [41, 42]; here the wavefield is evolved by Hamiltonian simulation. (iv) On hardware the structured damping circuit removes the last exponential component of the step. The remaining cost drivers are the multi-controlled rotations, whose synthesis with ancillas is linear in the control count [43]. 
+
+8. Conclusion 
+
+We have derived and implemented, from the wave equation to elementary gates, a quantum algorithm for acoustic and elastic waves in an open domain. The domain is opened by a dissipative sponge layer and the dynamics is made unitary by Schrödingerization. The sponge makes every step of the algorithm explicit: recovery is exact for all p ≥ 0, the auxiliary axis can be truncated at pmax ≥ p∗ + ¯ σT , success is a single-qubit (or two-qubit) measurement with probability equal to the unabsorbed energy times κg ≈ 0.4, and the damping step is a polynomial-size circuit. Gate-level simulations on 17–25 qubits reproduce the classical solutions of the damped acoustic and elastic wave equations with a relative energy-norm error of 5 × 10 −4–1.7 × 10 −2.
+
+Code and data availability 
+
+All code, data and scripts that produce the reported results are available at https://github.com/x-repos/schodingerWave .
+
+CRediT authorship contribution statement Hoang Anh Nguyen: Conceptualization, Methodology, Software, For-mal analysis, Investigation, Visualization, Writing – original draft. Ali Tura: 
+
+Supervision, Writing – review & editing, Funding acquisition. 
+
+Declaration of competing interest 
+
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. 35 Declaration of generative AI and AI-assisted technologies in the writing process 
+
+During the preparation of this work the authors used Claude (Anthropic) to assist with writing and editing the manuscript. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article. 
+
+Acknowledgements 
+
+We would like to thank the sponsors of the Reservoir Characterization Project (RCP) at the Colorado School of Mines for the financial support of this work. 
+
+Appendix A. Three-dimensional formulas 
+
+For the acoustic system, with ψ = [ v; qx; qy; qz ] (labels 00 , 01 , 10 , 11 ), 
+
+H = c X
+
+> a∈{ x,y,z }
+
+
+
+|0⟩⟨ ℓa| ⊗ Df 
+
+> a
+
++ |ℓa⟩⟨ 0| ⊗ (Df
+
+> a
+
+)†
+
+
+
+, (A.1) 
+
+ℓx = 01 , ℓy = 10 , ℓz = 11 , so that the three couplings carry the label factors 
+
+σ00 ⊗ σ01 , σ01 ⊗ σ00 and σ01 ⊗ σ01 . Df 
+
+> x
+
+= Df ⊗ I ⊗ I, etc. The sponge is 
+
+Σ = diag( Σ(v), Σ(qx), Σ(qy ), Σ(qz )) with σ(v) 
+
+> ijk
+
+= σx(xi) + σy(yj ) + σz (zk) and qa
+
+sampled half a cell back along axis a. The register has nx + ny + nz + 2 qubits and H has 2 P
+
+> a
+
+(na + 1) strings. For the elastic system, with ˜v = √ρ (vx, v y, v z ) and s = ˜C−1/2 ˜σ, where 
+
+˜σ = ( σxx , σ yy , σ zz , √2σyz , √2σxz , √2σxy ),
+
+the pair of Eq. (9) holds with G = ˜C1/2E/√ρ,
+
+E =
+
+
+
+Db 
+
+> x
+
+0 00 Db 
+
+> y
+
+00 0 Db
+
+> z
+
+0 Df 
+
+> z
+
+/√2 Df
+
+> y
+
+/√2
+
+Df 
+
+> z
+
+/√2 0 Df
+
+> x
+
+/√2
+
+Df
+
+> y
+
+/√2 Df
+
+> x
+
+/√2 0
+
+
+
+, (A.2) 36 and ˜C1/2 from Eq. (11) with k = 3 : the normal block has diagonal (s1 +2 s2)/3
+
+and off-diagonal (s1 − s2)/3 with s1 = √3λ + 2 μ, s2 = √2μ, and the shear block is s2I3. Each normal row of ˜C1/2 has squared norm [( s1 + 2 s2)2 + 2( s1 −
+
+s2)2]/9 = ( s21 + 2 s22)/3 = λ + 2 μ = ρc 2
+
+> p
+
+, as in two dimensions. The positions of the staggered grid [26] are ˜vx at (i+12 , j, k ), ˜vy at (i, j +12 , k ), ˜vz at (i, j, k +12 ),normal stresses at nodes, syz at (i, j +12 , k +12 ), sxz at (i+12 , j, k +12 ) and sxy 
+
+at (i+12 , j +12 , k ). The nine fields occupy sixteen blocks (four label qubits). The couplings are nine normal (each normal stress to each velocity through the full normal block of ˜C1/2, along that velocity’s direction) and six shear; per direction this is 3 + 2 = 5 , so H has 10 P
+
+> a
+
+(na + 1) strings. The sponge damps the nine physical blocks with σx + σy + σz , and Theorem 1 applies verbatim with three profiles per block. 
+
+Appendix B. Operator strings and boundary conditions 
+
+For j = P 
+
+> c
+
+2cjc on n qubits, adding one to j flips the trailing ones to zeros and the first zero to one. The inverse map |j + 1 ⟩ → | j⟩, restricted to the inputs whose lowest k − 1 bits are 0 and kth bit is 1, is I⊗(n−k) ⊗ σ01 ⊗ σ⊗(k−1) 10 .These n cases partition all j + 1 ∈ { 1, . . . , N − 1}, which gives Eq. (40). The input j + 1 = 0 (i.e. the wrap from N − 1) is not covered, which is the non-periodic truncation. Hence 
+
+Df = 1
+
+h
+
+ nX
+
+> k=1
+
+I⊗(n−k) ⊗ σ01 ⊗ σ⊗(k−1) 10 − I⊗n
+
+
+
+, (B.1) and Db = −(Df )† = ( I − S†)/h is obtained by σ01 ↔ σ10 in the shift strings and a sign change of both the shift and the identity parts. 
+
+(Df u)N −1 = −uN −1/h (ghost uN = 0 ) and (Dbu)0 = u0/h (ghost u−1 = 0 ). For the acoustic system, ∂2 
+
+> t
+
+u = c2Df Dbu has first row c2(−2u0 + u1)/h 2
+
+(Dirichlet ghost u−1 = 0 ) and last row c2(uN −2 − uN −1)/h 2 (zero flux at 
+
+xN −1/2, Neumann). In terms of ψ: q vanishes beyond the right edge and v
+
+beyond the left edge. Both ends reflect totally. The sponge layers sit inside these ends, and the reflection from the edge behind the layer is part of the measured reflection. For the elastic system the same truncation applies to every difference in Eq. (12); the outer edges are again perfect reflectors. A block coupling |b⟩⟨ b′| ⊗ c Da with Da a difference on axis a contributes the na + 1 strings of Da, each prefixed by the label string of |b⟩⟨ b′|, and its Hermitian partner contributes another na + 1 . Couplings that share label and 37 axis merge, which is why the elastic count depends only on the number of couplings per direction, Eq. (41). We verified numerically that the 2D elastic Hamiltonian has exactly 6nx + 6 ny + 12 strings for all 1 ≤ nx, n y ≤ 5, and that its matrix equals the block construction to machine precision. 
+
+Appendix C. Structured damping circuit: construction details 
+
+The construction has three steps. First, for each block β the damping diagonal Σβ (ix, i y) is split as fx(ix) + fy(iy) by reading off the row and column through the grid centre, where σ = 0 , and the split is verified exactly. Blocks with identical profiles on an axis are grouped, and each group is covered by aligned dyadic ranges of block labels (sub-cubes of the label register): a range fixes the high label bits and leaves the low ones free. For the 2D acoustic sponge the groups are {v, q y} and {qx} for the x profile (nodal and staggered) and {v, q x} and {qy} for y. For the elastic sponge the five physical blocks share both profiles and are covered by the sub-cube {0, 1, 2, 3} and the single label 4.Second, a profile on 2na nodes is decomposed recursively: on a dyadic interval of size 2q, compute the coefficients aS , |S| ≤ m, of Eq. (46) from the values at the P
+
+> r≤m
+
+ qr
+
+ corner indices. If the resulting multilinear polynomial reproduces all 2q values, emit the piece; otherwise bisect. Intervals on which the profile vanishes are skipped. The recursion terminates at single nodes at the latest (constants), so the decomposition is exact for any profile. For the layers used here ( nL a power of two, m = 2 ) each profile has one or two pieces per layer, plus single-node corrections from clipping and staggering (on the 8 × 8 grids with nL = 1 a whole profile is a single piece). As a worked example, take N = 16 nodes, nL = 4 , m = 2 , nodal sampling: 
+
+σ = σmax (4 −j)2/16 on j < 4, σmax (j −11) 2/16 on j ≥ 12 , and zero in between. The left piece fixes j3 = j2 = 0 and has (4 − j)2 = 16 − 7j0 − 12 j1 + 4 j0j1.The right piece fixes j3 = j2 = 1 and, with j − 11 = 1 + j0 + 2 j1 on it, 
+
+(j − 11) 2 = 1 + 3 j0 + 8 j1 + 4 j0j1. With np p qubits each of the 2 × 4 monomials becomes np phase gates, e.g. the term 4j0j1 of the left piece on p bit b is a phase τ (π/p max )χb 4σmax /16 on kb, controlled by j0 = j1 = 1 , j2 = j3 = 0 and the block-label bits. Third, each term is one CrP (θ) with target kb. In the flag variant, the predicate “label in sub-cube and high bits of the piece fixed” is computed into a clean ancilla by one multi-controlled NOT with mixed 0/1 controls, all phases of the piece are controlled on the ancilla and the monomial bits only, 38 and the predicate is uncomputed. The ancilla is returned to |0⟩ exactly; we measure zero leakage in all runs. With Qiskit 1.4.5, two properties of the transpiler matter for the flag variant. First, by default it assumes that every qubit starts in |0⟩ and uses qubits that are still idle as clean ancillas when it synthesizes multi-controlled gates. A damping factor transpiled on its own is then not the same unitary, although every distinct gate of the circuit compiles exactly on its own and the uncompiled circuit is exact ( 10 −15 ); with this assumption switched off (qubits_initially_zero=False ) the whole damping factor compiles exactly. Second, for the complete Schrödingerized circuit some optimization levels return the final state with a different global phase, which is physically irrelevant but enters a direct comparison of statevectors. We therefore (i) simulate the flag variant with Aer at optimization level 0, where the multi-controlled gates are executed natively, and verify it against the dense-diagonal pipeline, and (ii) report its CNOT counts as the sum of per-gate syntheses, each checked against the exact gate. The ancilla-free variant compiles exactly as a whole. 
+
+References 
+
+[1] A. W. Harrow, A. Hassidim, S. Lloyd, Quantum algorithm for linear systems of equations, Physical Review Letters 103 (2009) 150502. doi: 10. 1103/PhysRevLett.103.150502 .[2] D. W. Berry, A. M. Childs, A. Ostrander, G. Wang, Quantum algorithm for linear differential equations with exponentially improved dependence on precision, Communications in Mathematical Physics 356 (2017) 1057–1081. doi: 10.1007/s00220-017-3002-y .[3] A. M. Childs, J.-P. Liu, Quantum spectral methods for differential equations, Communications in Mathematical Physics 375 (2020) 1427– 1457. doi: 10.1007/s00220-020-03699-z .[4] S. Lloyd, Universal quantum simulators, Science 273 (1996) 1073–1078. doi: 10.1126/science.273.5278.1073 .[5] G. H. Low, I. L. Chuang, Hamiltonian simulation by qubitization, Quantum 3 (2019) 163. doi: 10.22331/q-2019-07-12-163 .39 [6] P. C. S. Costa, S. Jordan, A. Ostrander, Quantum algorithm for simulating the wave equation, Physical Review A 99 (2019) 012323. doi: 10.1103/PhysRevA.99.012323 .[7] A. Suau, G. Staffelbach, H. Calandra, Practical quantum computing: Solving the wave equation using a quantum approach, ACM Transactions on Quantum Computing 2 (2021) 2. doi: 10.1145/3430030 .[8] M. Schade, C. Bösch, V. Hapla, A. Fichtner, A quantum computing con-cept for 1-D elastic wave simulation with exponential speedup, Geophysi-cal Journal International 238 (2024) 321–333. doi: 10.1093/gji/ggae160 .[9] Y. Sato, R. Kondo, I. Hamamura, T. Onodera, N. Ya-mamoto, Hamiltonian simulation for hyperbolic partial differen-tial equations by scalable quantum circuits, Physical Review Research 6 (2024) 033246. URL: https://link.aps.org/doi/10. 1103/PhysRevResearch.6.033246 . doi: 10.1103/PhysRevResearch.6. 033246 .[10] H. F. Trotter, On the product of semi-groups of operators, Proceedings of the American Mathematical Society 10 (1959) 545–551. doi: 10.1090/ S0002-9939-1959-0108732-6 .[11] S. Jin, C. Zhang, Quantum simulation of elastic wave equations via Schrödingerisation, arXiv preprint arXiv:2505.18711 (2025). [12] R. Clayton, B. Engquist, Absorbing boundary conditions for acoustic and elastic wave equations, Bulletin of the Seismological Society of America 67 (1977) 1529–1540. doi: 10.1785/BSSA0670061529 .[13] D. Givoli, Non-reflecting boundary conditions, Journal of Computational Physics 94 (1991) 1–29. doi: 10.1016/0021-9991(91)90135-8 .[14] M. Israeli, S. A. Orszag, Approximation of radiation boundary conditions, Journal of Computational Physics 41 (1981) 115–135. doi: 10.1016/0021-9991(81)90082-6 .[15] R. Kosloff, D. Kosloff, Absorbing boundaries for wave propagation problems, Journal of Computational Physics 63 (1986) 363–376. doi: 10. 1016/0021-9991(86)90199-3 .40 [16] S. Jin, N. Liu, Y. Yu, Quantum simulation of partial differential equations via Schrödingerization, Physical Review Letters 133 (2024) 230602. doi: 10.1103/PhysRevLett.133.230602 . arXiv:2212.13969 .[17] S. Jin, N. Liu, Y. Yu, Quantum simulation of partial differential equations: Applications and detailed analysis, Physical Review A 108 (2023) 032603. doi: 10.1103/PhysRevA.108.032603 . arXiv:2212.14703 .[18] D. An, J.-P. Liu, L. Lin, Linear combination of Hamiltonian simulation for nonunitary dynamics with optimal state preparation cost, Physical Re-view Letters 131 (2023) 150603. doi: 10.1103/PhysRevLett.131.150603 .[19] Y. Gan, H. Alipanah, J. Cheng, Z. Wu, G. Li, J. J. Mendoza-Arenas, P. Givi, M. R. Malik, B. J. McDermott, J. Liu, Provably efficient quantum algorithms for solving nonlinear differential equations using multiple bosonic modes coupled with qubits, arXiv preprint arXiv:2511.09939 (2025). arXiv:2511.09939 .[20] S. Jin, X. Li, N. Liu, Y. Yu, Quantum simulation for quantum dy-namics with artificial boundary conditions, SIAM Journal on Sci-entific Computing 46 (2024) B403–B421. doi: 10.1137/23M1563451 .
+
+arXiv:2304.00667 .[21] J. Hu, S. Jin, N. Liu, L. Zhang, Quantum circuits for partial differential equations via Schrödingerisation, Quantum 8 (2024) 1563. doi: 10.22331/ q-2024-12-12-1563 . arXiv:2403.10032 .[22] S. Jin, N. Liu, Y. Yu, Quantum circuits for the heat equation with physical boundary conditions via Schrödingerization, Journal of Compu-tational Physics 538 (2025) 114138. doi: 10.1016/j.jcp.2025.114138 .
+
+arXiv:2407.15895 .[23] S. Jin, N. Liu, C. Ma, On Schrödingerization-based quantum algorithms for linear dynamical systems with inhomogeneous terms, SIAM Journal on Numerical Analysis 63 (2025) 1861–1885. doi: 10.1137/24M164272X .
+
+arXiv:2402.14696 .[24] H. A. Nguyen, A. Tura, Convolution absorbing boundaries for explicit-circuit quantum simulation of the wave equation, arXiv preprint arXiv:2609.03440 (2026). arXiv:2609.03440 .41 [25] J. Virieux, P-SV wave propagation in heterogeneous media; velocity-stress finite-difference method, Geophysics 51 (1986) 889–901. doi: 10. 1190/1.1442147 .[26] R. W. Graves, Simulating seismic wave propagation in 3D elastic media using staggered-grid finite differences, Bulletin of the Seismological Society of America 86 (1996) 1091–1106. doi: 10.1785/BSSA0860041091 .[27] P. Moczo, J. O. A. Robertsson, L. Eisner, The finite-difference time-domain method for modeling of seismic wave propagation, in: R.-S. Wu, V. Maupin, R. Dmowska (Eds.), Advances in Wave Propagation in Heterogeneous Earth, volume 48 of Advances in Geophysics , Elsevier, 2007, pp. 421–516. doi: 10.1016/S0065-2687(06)48008-0 .[28] F. Collino, C. Tsogka, Application of the perfectly matched absorbing layer model to the linear elastodynamic problem in anisotropic heteroge-neous media, Geophysics 66 (2001) 294–307. doi: 10.1190/1.1444908 .[29] D. J. Bodony, Analysis of sponge zones for computational fluid mechanics, Journal of Computational Physics 212 (2006) 681–702. doi: 10.1016/j. jcp.2005.07.014 .[30] G. Brassard, P. Høyer, M. Mosca, A. Tapp, Quantum amplitude ampli-fication and estimation, in: S. J. Lomonaco, Jr., H. E. Brandt (Eds.), Quantum Computation and Information, volume 305 of Contemporary Mathematics , American Mathematical Society, Providence, RI, 2002, pp. 53–74. doi: 10.1090/conm/305/05215 .[31] M. Suzuki, General theory of fractal path integrals with applications to many-body theories and statistical physics, Journal of Mathematical Physics 32 (1991) 400–407. doi: 10.1063/1.529425 .[32] G. Strang, On the construction and comparison of difference schemes, SIAM Journal on Numerical Analysis 5 (1968) 506–517. doi: 10.1137/ 0705041 .[33] A. M. Childs, Y. Su, M. C. Tran, N. Wiebe, S. Zhu, Theory of Trotter error with commutator scaling, Physical Review X 11 (2021) 011020. doi: 10.1103/PhysRevX.11.011020 .42 [34] S. S. Bullock, I. L. Markov, Asymptotically optimal circuits for arbitrary 
+
+n-qubit diagonal computations, Quantum Information and Computation 4 (2004) 27–47. [35] L. Grover, T. Rudolph, Creating superpositions that correspond to efficiently integrable probability distributions, arXiv preprint quant-ph/0208112 (2002). [36] A. Javadi-Abhari, M. Treinish, K. Krsulich, C. J. Wood, J. Lishman, J. Gacon, S. Martiel, P. D. Nation, L. S. Bishop, A. W. Cross, B. R. Johnson, J. M. Gambetta, Quantum computing with Qiskit, arXiv preprint arXiv:2405.08810 (2024). doi: 10.48550/arXiv.2405.08810 .[37] J.-P. Bérenger, A perfectly matched layer for the absorption of electro-magnetic waves, Journal of Computational Physics 114 (1994) 185–200. doi: 10.1006/jcph.1994.1159 .[38] Y. Sato, H. Tezuka, R. Kondo, N. Yamamoto, Quantum algorithm for partial differential equations of nonconservative systems with spatially varying parameters, Physical Review Applied 23 (2025) 014063. doi: 10. 1103/PhysRevApplied.23.014063 . arXiv:2407.05019 .[39] J. Virieux, S. Operto, An overview of full-waveform inversion in explo-ration geophysics, Geophysics 74 (2009) WCC1–WCC26. doi: 10.1190/ 1.3238367 .[40] H. A. Nguyen, D. Vashisth, A. Tura, Accelerating physics-informed neural networks for full waveform inversion using a hybrid quantum-classical finite-basis architecture, arXiv preprint arXiv:2606.01110 (2026). [41] H. A. Nguyen, A. Tura, Seismic traveltime inversion with quan-tum annealing, Scientific Reports 15 (2025) 17984. doi: 10.1038/ s41598-025-01188-8 .[42] D. Vashisth, R. Lessard, T. Mukerji, Prestack and poststack seismic inversion using quantum computing, Geophysics 91 (2026) R163–R173. doi: 10.1190/GEO-2025-0186 .[43] A. Barenco, C. H. Bennett, R. Cleve, D. P. DiVincenzo, N. Margolus, P. Shor, T. Sleator, J. A. Smolin, H. Weinfurter, Elementary gates 43 for quantum computation, Physical Review A 52 (1995) 3457–3467. doi: 10.1103/PhysRevA.52.3457 .44

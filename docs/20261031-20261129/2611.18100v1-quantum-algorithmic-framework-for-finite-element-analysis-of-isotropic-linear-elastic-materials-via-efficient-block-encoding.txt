@@ -1,0 +1,1674 @@
+Title: Quantum algorithmic framework for finite element analysis of isotropic linear elastic materials via efficient block-encoding
+
+URL Source: https://arxiv.org/pdf/2611.18100v1
+
+Published Time: Mon, 16 Nov 2026 02:23:07 GMT
+
+Number of Pages: 25
+
+Markdown Content:
+# Quantum algorithmic framework for finite element analysis of isotropic linear elastic materials via efficient block-encoding 
+
+## Yuki Sato 1* and Ruho Kondo 1
+
+> 1*
+
+Toyota Central R&D Labs., Inc., 1-4-14, Koraku, Bunkyo-ku, Tokyo, 112-0004, Japan. *Corresponding author(s). E-mail(s): yuki-sato@mosk.tytlabs.co.jp; 
+
+Abstract 
+
+Quantum computing offers a promising approach to accelerating large-scale numerical analysis, includ-ing the finite element method. However, its practical application requires efficient quantum circuit implementations of discretized linear systems. In this study, we develop a quantum algorithmic frame-work for two-dimensional isotropic linear elastic materials discretized using the finite element method. The key contribution is an explicit construction of a normalized block-encoding of the shifted global stiffness matrix, which is essential for applying a quantum linear system solver based on the quantum singular value transformation with improved dependence on the condition number. By analytically diagonalizing the element stiffness matrix and expressing the global stiffness matrix through a fac-torized finite element assembly, we construct the required block-encoding using a constant number of ancilla qubits and a gate complexity logarithmic in the number of degrees of freedom. We further ana-lyze the computational complexity of displacement state preparation, strain energy estimation, and low-resolution displacement reconstruction, identifying conditions under which polynomial quantum speedups may be achieved. Numerical experiments on cantilever beam problems verify the accuracy of the proposed quantum circuits and demonstrate agreement with conventional finite element solu-tions. These results establish an explicit and resource-efficient quantum framework for finite element analysis of isotropic linear elastic materials. 
+
+Keywords: Finite element method, Linear elasticity, Quantum computing, Quantum singular value transformation 
+
+# 1 Introduction 
+
+Computational mechanics is a fundamental dis-cipline that provides numerical methodologies for analyzing and predicting the behavior of physical systems governed by partial differential equations (PDEs). Among the various numerical approaches, the finite element method (FEM) has become one of the most widely adopted techniques owing to its flexibility in handling complex geome-tries, heterogeneous materials, and multiphysics problems [1, 2]. Despite its remarkable success, the computational cost of FEM can be significantly large, particularly for large-scale simulations and high-fidelity analyses. As scientific and engineer-ing applications continue to demand higher res-olution and more accurate simulations, develop-ing computational paradigms that have better scalability has become an increasingly important research topic. Quantum computing has recently emerged as a promising computational paradigm capable of solving certain classes of computational problems more efficiently than classical computers. Quan-tum algorithms have been investigated for various 1arXiv:2611.18100v1 [quant-ph] 13 Nov 2026 problems in computational mechanics, including wave equations [3, 4], heat equations [5, 6], electro-magnetic wave equations [7, 8], and elastic wave equation [9, 10]. Within this broader effort, sev-eral quantum finite element methods have been proposed by integrating quantum linear system algorithms, including the Harrow–Hassidim–Lloyd (HHL) algorithm [11] and its subsequent devel-opments [12, 13], into conventional finite element formulations. Montanaro and Pallister [14] per-formed a complexity analysis of quantum FEM based on the quantum linear system solver [12] and showed that, for fixed spatial dimension, the expected advantage is generally polynomial with a more favorable separation in higher dimen-sions. Qu-FEM [15] introduced local interaction primitives and a local-to-global indicator matrix to block-encode the stiffness matrix for a mod-ified Poisson problem and performed the finite element analysis based on the adiabatic quan-tum computing-based linear system solver [13]. Perera et al. [16] proposed an immersed quan-tum finite element method (IQFEM) for Poisson problems with heterogeneous coefficients and com-plex geometries where they constructed a block-encoding with polylogarithmic gate complexity in the number of degrees of freedom. Danz et al. [17] constructed explicit quantum oracles for stiffness and mass matrices arising in finite element anal-ysis of elastic structures and demonstrated poly-logarithmic scaling with the number of degrees of freedom under suitable assumptions. Further-more, Suresh [18] constructed block-encodings of two-dimensional finite element operators for Pois-son and linear elasticity problems under periodic boundary conditions, using a linear combination of unitaries (LCU) with a constant number of terms. While these studies have advanced the effi-cient quantum representation of finite element operators, conventional quantum linear system solvers generally exhibit a query complexity with at least linear dependence on the condition num-ber κ. In contrast, it is well known that clas-sical iterative methods for symmetric positive-definite matrices, such as the conjugate gradient method, achieve a square-root dependence on 
+
+κ [19]. Orsucci and Dunjko [20] have established a similar improvement for quantum linear system solvers, showing that the query complexity can be reduced to eO(√κ) for positive-definite matrices. However, this improvement requires an efficient normalized block-encoding of a shifted coefficient matrix, which is not directly guaranteed by an efficient block-encoding of the original coefficient matrix. This work addresses this requirement for two-dimensional isotropic linear elastic materials dis-cretized by bilinear Q1 elements on a rectangular mesh. We analytically diagonalize the element stiffness matrix and express the global stiffness matrix through a factorized finite element assem-bly. Then, we explicitly construct a normalized block-encoding of the shifted stiffness matrix with a gate count logarithmic in the number of degrees of freedom, up to the costs of implementing oracles for material distribution, boundary conditions, and distributed loads. We further analyze the computational complexity of displacement state preparation, strain energy estimation, and low-resolution displacement reconstruction, identify-ing conditions under which polynomial quantum speedups may be achieved. The remainder of this paper is organized as follows. Section 2 introduces the finite element for-mulation for isotropic linear elastic materials and the quantum algorithmic preliminaries, including quantum singular value transformation (QSVT) and low-degree approximation of inverse opera-tors. Section 3 presents the explicit construction of the normalized block-encoding of the shifted stiff-ness matrix and analyzes the computational com-plexity of displacement state preparation, strain energy estimation, and low-resolution displace-ment reconstruction. Section 4 provides numerical experiments to validate the proposed quantum circuit implementation. Section 5 concludes this study and discusses future research directions. 
+
+# 2 Preliminaries 
+
+## 2.1 Finite element method for isotropic linear elastic materials 
+
+First, we briefly explain the finite element method for isotropic linear elastic material. Let Ω ⊂
+
+Rd (d = 2 , 3) be a d-dimensional open bounded domain occupied by a linear elastic material. For linear elastic materials, the constitutive relation between the stress tensor σ and the infinitesi-mal strain tensor ε is given by σ = C : ε,where C denotes the fourth-order elasticity ten-sor. The infinitesimal strain tensor is defined as 2ε = ( ∇u + ∇u⊤)/2, where u is the displacement field and ∇ is the spatial gradient operator. For isotropic linear elastic materials, the elasticity ten-sor is characterized by the two Lam´ e parameters, 
+
+λ and μ, and the constitutive equation can be written as 
+
+σ = 2 με + λ tr( ε)I, (1) where tr( ·) denotes the trace operator and I is the identity tensor. The Lam´ e parameters are related to Young’s modulus E and Poisson’s ratio ν by 
+
+λ = Eν 
+
+(1 + ν)(1 − 2ν) (2) 
+
+μ = E
+
+2(1 + ν) . (3) For two-dimensional problems, two commonly used assumptions are the plane strain and plane stress conditions. Under the plane strain assump-tion, the constitutive relation is obtained directly from the three-dimensional formulation. In con-trast, under the plane stress assumption, eliminat-ing the out-of-plane stress results in an effective Lam´ e parameter λeff = Eν/ (1 − ν2) while the other parameter μ remains unchanged. The displacement field is governed by the following equilibrium equation: 
+
+−∇ · σ = f in Ω , (4) where f is the body force applied to the material. The boundary of the domain Ω is partitioned into a Dirichlet boundary Γ D and a Neumann bound-ary Γ N, that is, ∂Ω = Γ D ∪ ΓN and Γ D ∩ ΓN = ∅.Then, the boundary conditions are prescribed as 
+
+u = g on Γ D, (5) 
+
+σn = t on Γ N, (6) where n is the outward unit normal vector, g is the prescribed displacement, and t is the prescribed surface traction. To solve the above boundary value problem by the finite element method, we consider the weak form of the governing equation. Let U and V be the admissible and test spaces defined, respectively, as 
+
+U := {v ∈ H1(Ω) d | v = g on Γ D} (7) 
+
+V := {v ∈ H1(Ω) d | v = 0 on Γ D} (8) where H1(Ω) is the Sobolev space defined on Ω. Multiplying the equilibrium equation by a test function v ∈ V , integrating over the computa-tional domain Ω, and applying the divergence theorem yield the weak formulation: find u ∈ U 
+
+such that 
+
+a(u, v) = ℓ(v) ∀v ∈ V , (9) with 
+
+a(u, v) = 
+
+Z
+
+> Ω
+
+ε(v) : C : ε(u) dΩ , (10) 
+
+ℓ(v) = 
+
+Z
+
+> Ω
+
+v · f dΩ + 
+
+Z
+
+> ΓN
+
+v · t dΓ . (11) Assuming that the Dirichlet boundary Γ D has a positive measure, the bilinear form a(·, ·) is con-tinuous and coercive on V by Korn’s inequality. Moreover, the linear functional ℓ(·) is bounded on 
+
+V. Therefore, by the Lax–Milgram theorem, the weak problem (9) admits a unique solution u ∈ U .Next, we discretize the weak problem (9) by the finite element method. Let Th be a conforming partition of the domain Ω into finite elements. The finite-dimensional trial and test spaces are then defined as 
+
+Uh ⊂ U , Vh ⊂ V . (12) The weak problem is now approximated as the problem for finding uh ∈ U h satisfying 
+
+a(uh, vh) = ℓ(vh), ∀vh ∈ V h. (13) To solve this problem, let {ϕj }Nve  
+
+> j=1
+
+denote the nodal basis functions, where Nve is the number of nodes of finite elements. The displacement field is approximated as 
+
+uh(x) = 
+
+> N
+
+X
+
+> j=1
+
+ϕj (x)uj , (14) where uj ∈ Rd is the displacement vector asso-ciated with the j-th node. In the present work, we employ piecewise bilinear Q1 basis functions. Since each nodal basis function has local support, it is nonzero only on the elements sharing the cor-responding node. Therefore, the domain integral 3appearing in the bilinear form (10) can be decom-posed into a sum of element-wise integrals, that is, 
+
+a(uh, vh) = 
+
+> Nel
+
+X
+
+> e=1
+
+Z
+
+> Ωe
+
+ε(vh) : C : ε(uh) dΩ , (15) where Ω e denotes the domain of the e-th element and Nel is the total number of elements. This element-wise decomposition motivates introduc-ing the element stiffness matrix. For each element 
+
+e ∈ T h, the element stiffness matrix is defined by 
+
+Ke =
+
+Z
+
+> Ωe
+
+B⊤CB dΩ , (16) where Ω e denotes the element domain and B is the strain–displacement matrix depending on the nodal basis functions and C is the matrix rep-resentation (Voigt notation) of the elastic tensor. The global stiffness matrix is then obtained by assembling the element stiffness matrices over all elements, 
+
+K =
+
+> Nel
+
+X
+
+> e=1
+
+(Re)⊤KeRe, (17) where Nel is the number of elements and Re is the Boolean element restriction matrix that maps the global degrees of freedom to the local degrees of freedom of element e. The resulting finite element system is given by 
+
+Ku = f , (18) where u and f denote the global displacement and load vectors, respectively. Equation (17) is the standard finite element assembly formula. In Section 3.1, we reformulate this assembly pro-cess into a tensor-product representation that is particularly suitable for constructing an efficient block-encoding of the global stiffness matrix. 
+
+## 2.2 Quantum computing 
+
+2.2.1 Quantum states 
+
+Here, we introduce the basic concept of quantum computing needed for the quantum linear system algorithm used in this work. Quantum computing uses a qubit (quantum bit) as the fundamental unit that can exist in a superposition of the states 0 and 1, unlike a classical bit that can only be either 0 or 1. A qubit has two computational basis states, defined as 
+
+|0⟩ := 
+
+10
+
+
+
+, |1⟩ := 
+
+01
+
+
+
+, (19) and a general pure state is expressed as c0 |0⟩ +
+
+c1 |1⟩, where c0, c 1 ∈ C and |c0|2 + |c1|2 =1. Quantum measurement in the computational basis returns 0 or 1 with probabilities |c0|2 and 
+
+|c1|2, respectively. An n-qubit register spans Hn ∼= C2n
+
+, with computational basis states |qn−1, q n−2, . . . , q 0⟩ := 
+
+|qn−1⟩ ⊗ | qn−2⟩ ⊗ · · · ⊗ | q0⟩ where qj ∈ { 0, 1}.In the conventional notation, we express |q⟩ := 
+
+|qn−1, q n−2, . . . , q 0⟩ for q ∈ { 0, . . . , 2n − 1} where 
+
+q := Pn−1 
+
+> j=0
+
+qj 2j = (qn−1, q n−2, . . . , q 0)2. That is, the computational basis state |q⟩ is the 2 n-dimensional vector whose q-th entry is one and all other entries are zero, using zero-based indexing. For a nonzero vector v ∈ CN , its amplitude encoding is given as 
+
+|v⟩ = 1
+
+∥v∥2 
+
+> N−1
+
+X
+
+> q=0
+
+vq |q⟩ , (20) using n = ⌈log 2 N ⌉ qubits. When N < 2n, the amplitudes of the unused basis states are set to zero. Note that the vector v must be normalized so that it can be encoded on a quantum state. A mea-surement of |v⟩ returns an index q with probability 
+
+|vq |2/∥v∥22.
+
+2.2.2 Block-encoding 
+
+A unitary UA acting on an n-qubit system register and a ancilla qubits is called an ( α, a, ϵ ) block-encoding of A ∈ C2n×2n
+
+if UA satisfies 
+
+∥A − α
+
+
+
+⟨0a| ⊗ I(n)
+
+UA
+
+
+
+|0a⟩ ⊗ I(n)
+
+∥ ≤ ϵ, 
+
+(21) where I(n) is the identity matrix with size of 2 n ×
+
+2n and |0a⟩ is the a-qubit zero state. Since the con-struction in this paper is algorithmically exact, we regard ϵ = 0 unless stated otherwise. The scalar 
+
+α ≥ ∥ A∥ is the block-encoding normalization or subnormalization factor. The block-encoding can 4also be represented as 
+
+UA =
+
+A/α ∗∗ ∗
+
+
+
+, (22) where ∗ denotes a block whose explicit form is not relevant here. The normalization (or subnor-malization) factor α is introduced to enable an arbitrary matrix A to be embedded into a block of a unitary matrix. By applying UA to a normalized input |v⟩, we obtain 
+
+UA (|0a⟩ ⊗ | v⟩) = |0a⟩ ⊗ A |v⟩
+
+α + |⊥⟩ , (23) where |⊥⟩ is the state orthogonal to the first term, specifically, ( ⟨0a| ⊗ I(n)) |⊥⟩ = 0. If A |v⟩̸ = 0, the postselection on the all-zero outcome for ancil-las produces the normalized state A |v⟩ /∥A |v⟩ ∥ ,with probability ∥A |v⟩ ∥ 2/α 2.
+
+2.2.3 Quantum singular value transformation 
+
+Let UA be a block-encoding of a matrix A with normalization factor α, and let Π denote the projector onto the encoded subspace. Quantum singular value transformation (QSVT) [21, 22] is a technique for implementing polynomial transfor-mations of the singular values of a block-encoded matrix by alternating applications of UA, its adjoint U†
+
+> A
+
+, and projector-controlled phase-shift operators defined as 
+
+Πϕ := eiϕ (2 Π−I), (24) which can be implemented using phase rotations controlled by the ancilla register of the block-encoding. Specifically, a sequence of alternating applications of UA, U†
+
+> A
+
+, and Πϕ yields a unitary 
+
+U⃗ϕ defined, for an odd constant m, as 
+
+U⃗ ϕ := Πϕ1 UA
+
+> (m−1) /2
+
+Y
+
+> k=1
+
+
+
+Πϕ2k U†
+
+> A
+
+Πϕ2k+1 UA
+
+
+
+=
+
+P (A/α ) ∗∗ ∗
+
+
+
+, (25) and for an even m,
+
+U⃗ϕ := 
+
+> m/ 2
+
+Y
+
+> k=1
+
+
+
+Πϕ2k−1 U†
+
+> A
+
+Πϕ2k UA
+
+
+
+=
+
+P (A/α ) ∗∗ ∗
+
+
+
+, (26) where P (x) is a polynomial, and P (A/α ) means the polynomial transformation of the singular value of A/α . For an admissible real polynomial 
+
+P (x), the phases {ϕk}mk=0 can be determined by solving an angle finding problem for quantum signal processing [23, 24]. The polynomial must satisfy (i) deg( P ) ≤ m, (ii) P (−x) = ( −1) mP (x), and (iii) |P (x)| ≤ 1 for all x ∈ [−1, 1]. Thus, P (x)must be odd for odd m and even for even m. For a Hermitian positive semidefinite matrix, this singu-lar value transformation reduces to a polynomial eigenvalue transformation. The QSVT requires exactly m queries to UA and U† 
+
+> A
+
+in total, together with O(m) projector-controlled phase shifts. Con-sequently, the query complexity of implementing a polynomial transformation scales linearly with its degree. 
+
+2.2.4 QSVT-based quantum linear system solvers 
+
+In this study, we focus on solving Eq. (18). To this end, we employ QSVT, which enables the polynomial transformations of the singular val-ues of a block-encoded matrix. By constructing a degree-m polynomial that approximates the recip-rocal function, we implement the pseudoinverse of the block-encoded matrix. Since a polynomial implemented by QSVT must have magnitude at most one over the interval [ −1, 1], the target func-tion is scaled appropriately so that it satisfies this boundedness requirement. Let 
+
+γ := ∥A∥
+
+α ≤ 1. (27) Then, the singular values of the normalized matrix 
+
+A/α lie in the interval [ γ/κ, γ ], where κ is the con-dition number of A. Accordingly, the polynomial is required to approximate the scaled reciprocal function γ/ (κx ) over the domain [ −γ, −γ/κ ] ∪
+
+[γ/κ, γ ]. It is known that such a polynomial can be constructed with degree m ∈ O (( κ/γ ) log( κ/ϵ )) 5[25], yielding a QSVT-based quantum linear sys-tem algorithm with the asymptotic query com-plexity O(( κ/γ ) log( κ/ϵ )) where ϵ is the target approximation error. 
+
+2.2.5 Low degree approximation of inverse operators 
+
+The polynomial for approximating the recipro-cal function described above has a degree that is essentially linear in the condition number when it is applied directly to a block-encoding of the coeffi-cient matrix. Orsucci and Dunjko showed that, for problems admitting an efficient normalized block-encoding of a shifted matrix, the inverse matrix can instead be implemented with a polynomial degree proportional to the square root of a condi-tion number [20]. We summarize the part of their construction used in this work. Let A ⪰ 0 be Hermitian, and ς+min (A) denote its smallest nonzero eigenvalue. Using β > 0 such that β∥A∥ ≤ 2, we define 
+
+B := I − βA. (28) Suppose that a normalized (1 , a B , 0)-block-encoding UB of B is available, and that a constant 
+
+κB > 1 satisfies 
+
+βς +min (A) ≥ 1
+
+κB
+
+. (29) The eigenvalues of B corresponding to the non-zero eigenvalues of A then lie in 
+
+DB := 
+
+
+
+−1, 1 − 1
+
+κB
+
+
+
+. (30) If A is singular, its zero-eigenvalue eigenspace cor-responds to the eigenspace of B associated with the eigenvalue one. Our goal is to construct a polynomial that approximates 1 /(1 − x) on DB while vanishing at x = 1. As shown later, applying the singular value transformation with this polynomial to B
+
+yields the Moore–Penrose pseudoinverse of A. To this end, we consider a polynomial of the form [1 − bT (x)] 2/(1 − x), where bT (x) is chosen to be close to zero on DB and to satisfy bT (1) = 1. Let Tℓ
+
+denote the degree-ℓ Chebyshev polynomial of the first kind. The shifted and normalized polynomial is defined as follows. 
+
+bTℓ,κ B (x) := 
+
+Tℓ
+
+ x + 1 /(2 κB )1 − 1/(2 κB )
+
+
+
+Tℓ
+
+ 1 + 1 /(2 κB )1 − 1/(2 κB )
+
+ . (31) The affine transformation in the argument of Tℓ
+
+maps DB onto [ −1, 1], where |Tℓ(x)| ≤ 1. Mean-while, the denominator normalizes the polynomial such that bTℓ,κ B (1) = 1. Since the argument of Tℓ in the denominator is greater than one, the denomi-nator grows exponentially with respect to ℓ/ √κB .Consequently, bTℓ,κ B (x) converges exponentially to zero on DB as ℓ increases. Then, the polynomial for inversion is defined as 
+
+P2ℓ−1,κ B (x) := 
+
+h
+
+1 − bTℓ,κ B (x)
+
+i2
+
+1 − x . (32) Although Eq. (32) is written as a quotient, the numerator has a second-order zero at x = 1. Hence, the quotient is a polynomial of degree 2 ℓ−1and satisfies 
+
+P2ℓ−1,κ B (1) = 0 . (33) This condition ensures that the kernel of A, cor-responding to the eigenspace of B associated with the eigenvalue one, is mapped to zero, as required by the Moore–Penrose pseudoinverse. For 
+
+ℓ ∈ Θ
+
+√κB log κB
+
+ϵpoly 
+
+
+
+, (34) the polynomial approximates the shifted recipro-cal function on DB as max 
+
+> x∈D B
+
+P2ℓ−1,κ B (x) − 11 − x ≤ ϵpoly . (35) To see how this approximation yields the pseu-doinverse, consider a nonzero eigenvalue ς of A.The corresponding eigenvalue of B is x = 1 − βς ,and hence 
+
+P2ℓ−1,κ B (1 − βς ) ≈ 1
+
+βς . (36) Therefore, βP 2ℓ−1,κ B (B) approximates A+ on its nonzero-eigenvalue subspace, while Eq. (33) 6ensures that its kernel is mapped to zero. In particular, 
+
+βP 2ℓ−1,κ B (B) − A+ ≤ βϵ poly . (37) To implement this polynomial transformation using QSVT, the polynomial must be bounded in magnitude by one over [ −1, 1]. We therefore define 
+
+Pmax := 2 max  
+
+> x∈[−1,1]
+
+|P2ℓ−1,κ B (x)| , (38) 
+
+bP (x) := P2ℓ−1,κ B (x)
+
+Pmax 
+
+. (39) This normalization ensures | bP (x)| ≤ 1/2 for all 
+
+x ∈ [−1, 1]. For the degree in Eq. (34), Pmax ∈
+
+Θ( κB ) [20]. The polynomial in Eq. (32) generally contains both even and odd polynomials. In our implementation, it is decomposed as 
+
+bP = bPeven + bPodd . (40) Since | bP (x)| ≤ 1/2 on [ −1, 1], both 2 bPeven and 2 bPodd are bounded in magnitude by one on this interval. Thus, these are implemented by sepa-rate even- and odd-parity QSVT and combined by a linear combination of unitaries (LCU). Conse-quently, the top-left block of the resulting unitary implements bP (B), which satisfies 
+
+bP (B) − A+
+
+βP max 
+
+≤ ϵpoly 
+
+Pmax 
+
+. (41) The number of calls to UB and U† 
+
+> B
+
+required to construct this pseudoinverse block-encoding is 
+
+O
+
+√κB log κB
+
+ϵpoly 
+
+
+
+. (42) Note that preparing the normalized solution state additionally requires postselection or amplitude amplification, whose cost depends on the success amplitude ∥A+ |b⟩ ∥ /(βP max ) [20]. 
+
+# 3 Method 
+
+As described in Section 2.2.5, the low-degree polynomial approximation of the inverse opera-tor requires a normalized block-encoding of B := 
+
+I − βK, where K denotes the global stiffness matrix. Hence, the central objective of our con-struction is to obtain an efficient normalized block-encoding of the shifted stiffness matrix. It is known that an efficient block-encoding of 
+
+K does not necessarily provide the normalized block-encoding of B required by the low-degree approximation of inverse operators [20]. Here, we implement the normalized block-encoding by exploiting the structure of finite element assembly with an analytic diagonalization of the element stiffness matrix. 
+
+## 3.1 Factorized representation of the global stiffness matrix 
+
+We consider an Nx × Ny structured two-dimensional mesh consisting of square elements. The number of nodes is 
+
+Nve = ( Nx + 1)( Ny + 1) , (43) and the number of degrees of freedom is 
+
+N = 2 Nve = 2( Nx + 1)( Ny + 1) . (44) The global nodes are labeled by the zero-based indices ( vx, v y), where vx ∈ { 0, . . . , N x} and vy ∈{0, . . . , N y} denote the node indices in the x-and y-directions, respectively, and the displace-ment component is indexed by vc ∈ { 0, 1} where 
+
+vc = 0 represents the x-component and vc = 1 the y-component. The number of qubits required for representing node indices are nx + ny where 
+
+nx := ⌈log 2(Nx +1) ⌉ and ny := ⌈log 2(Ny +1) ⌉, and one qubit is used to represent the displacement component vc. The number of elements is 
+
+Nel = NxNy. (45) Each element is labeled by the zero-based indices (ex, e y), where ex ∈ { 0, . . . , N x − 1} and ey ∈{0, . . . , N y − 1} denote the element indices in the 
+
+x- and y-directions, respectively. Four local nodes of an element are labeled by ( vξ , v η ) ∈ { 0, 1}2.Let Ke ∈ R8×8 denote the element stiffness matrix, where the dimension 8 arises from the four nodes of a quadrilateral element, each having two displacement degrees of freedom in the x- and 
+
+y-directions. Let Re ∈ { 0, 1}8×N be an element 7restriction operator that acts as 
+
+ue = Reu, (46) where ue is the local displacement vector of the element e. In conventional FEM, the contribu-tions R⊤ 
+
+> e
+
+KeRe can be accumulated directly into a global stiffness matrix. However, in quantum computing, the stiffness matrix, which is generally nonunitary, must be embedded into a larger uni-tary through block-encoding, whose normalization affects the cost of the subsequent inverse opera-tion. For example, a straightforward construction of Eq. (17) by LCU may introduce a subnormal-ization that grows with the number of elements. This motivates rewriting the assembly as a prod-uct of matrices, which is suitable for quantum computing. Stacking all restriction matrices gives 
+
+R = R⊤ 
+
+> 1
+
+· · · R⊤
+
+> Nel
+
+⊤ ∈ { 0, 1}8Nel ×N . (47) The global stiffness matrix by the finite element assembly is then represented as 
+
+K = R⊤
+
+> Nel
+
+M
+
+> e=1
+
+Ke
+
+!
+
+R. (48) For a homogeneous material on the uniform square mesh, Eq. (48) reduces to 
+
+K = R⊤ 
+
+I(Nel ) ⊗ Ke
+
+
+
+R. (49) This factorized representation of finite element assembly enables us to obtain a normalized Gram factor L as 
+
+L := 1
+
+√αK
+
+
+
+I(Nel ) ⊗ pKe
+
+
+
+R, (50) which satisfies L†L = K/α K where αK is a con-stant. By choosing β = 2 /α K , the shifted stiffness matrix can then be expressed as 
+
+BF = I − βK = I − 2L†L.
+
+We exploit this structure to construct a normal-ized block-encoding by conjugating a reflection about the output subspace of a block-encoding of 
+
+L. In the subsequent sections, we construct the block-encodings of the square root of the element stiffness matrix √Ke and the element restriction operator R to construct the block-encoding of L,which enables the normalized block-encoding of the shifted global stiffness matrix. 
+
+## 3.2 Block-encoding of the square root of the element stiffness matrix 
+
+Here, we focus on the element stiffness matrix for two-dimensional materials in a plane stress mode. For a square Q1 element, exact integration of B⊤CB gives 
+
+Ke = λ′ bKe(ν), (51) where λ′ = E/ (1 − ν2) is the scaling factor under the plane stress assumption. We hereinafter notate 
+
+λps as λ for simplicity. In the conventional counter-clockwise local-node order (vξ , v η ) = (0 , 0) , (1 , 0) , (1 , 1) , (0 , 1) , (52) for local coordinate (vξ , v η ) with the two dis-placement components adjacent at each node, the dimensionless matrix can be written as [26] 
+
+cKe, ccw =
+
+
+
+k1 k2 k3 k4 k5 k6 k7 k8
+
+k2 k1 k8 k7 k6 k5 k4 k3
+
+k3 k8 k1 k6 k7 k4 k5 k2
+
+k4 k7 k6 k1 k8 k3 k2 k5
+
+k5 k6 k7 k8 k1 k2 k3 k4
+
+k6 k5 k4 k3 k2 k1 k8 k7
+
+k7 k4 k5 k2 k3 k8 k1 k6
+
+k8 k3 k2 k5 k4 k7 k6 k1
+
+
+
+, (53) where 
+
+k1 = 12 − ν
+
+6 , k2 = 18 + ν
+
+8 ,k3 = − 14 − ν
+
+12 , k4 = − 18 + 3ν
+
+8 ,k5 = − 14 + ν
+
+12 , k6 = − 18 − ν
+
+8 ,k7 = ν
+
+6 , k8 = 18 − 3ν
+
+8 . (54) On the other hand, it is convenient to use the local-node sequence (vξ , v η ) = (0 , 0) , (1 , 0) , (0 , 1) , (1 , 1) , (55) 8for the quantum register since it corresponds to the binary order 
+
+|vη , v ξ ⟩ = |00 ⟩ , |01 ⟩ , |10 ⟩ , |11 ⟩ = |0⟩ , |1⟩ , |2⟩ , |3⟩ .
+
+(56) Thus, we employ this ordering to define the ele-ment stiffness matrix. We define the correspond-ing quantum register as |vη ⟩η |vξ ⟩ξ |vc⟩c where 
+
+|vc⟩c represents the displacement component and each register includes one qubit. For example, 
+
+|0⟩η |1⟩ξ |0⟩c corresponds to the basis state associ-ated with the x-component of node (1 , 0). We use subscripts to explicitly indicate the corresponding quantum registers and omit them whenever they are clear from the context. A central property of the element stiffness matrix is that it is diagonalized by a unitary independent of ν. Let 
+
+Uη,c := Hη Zη Cc(Xη )Cη (Xc)
+
+× Ry,η 
+
+
+
+− 34 π
+
+
+
+⊗ Ry,c 
+
+
+
+− 34 π
+
+
+
+(57) acting on the (η, c ) register where H is the Hadamard gate, Z is the Z gate, Ry is the Ry gate with the subscript describing the target quan-tum register, and Ca(Xb) is the controlled-NOT (CNOT) gate acting on b register conditioned on 
+
+a register with a, b ∈ (η, c ). Let us define 
+
+V := Cξ (Uη,c ) Cη (Xξ ) ( Hη ⊗ Hξ ⊗ Hc) , (58) where 
+
+Cξ (Uη,c ) = |0⟩⟨ 0|ξ ⊗ Iη,c + |1⟩⟨ 1|ξ ⊗ Uη,c , (59) with Iη,c the identity operator acting on the ( η, c )register. Direct multiplication gives the diagonal-ization of the element stiffness matrix as 
+
+De = V bKeV†, (60) where 
+
+De = diag (0 , 0, 0, 1 − ν, k 1, k 1, 1 − ν, 1 + ν) .
+
+(61) The three zero eigenvalues represent the two rigid translations and one in-plane rigid rotation of an unconstrained element. Based on this diagonalization, we now con-sider the block-encoding of the square root of the element stiffness matrix. First, we construct the block-encoding of the diagonal matrix √De,where we need one ancilla qubit ae. The minimum exact normalization for the diagonal matrix is √αe
+
+where αe is given as 
+
+αe = ∥De∥ = max {| 1 − ν|, |k1|, |1 + ν|} . (62) For the usual nonnegative effective Poisson ratio, 0 ≤ ν < 1, this reduces to 
+
+αe = 1 + ν. (63) Let |r⟩ be the collection of quantum registers 
+
+|vη ⟩| vξ ⟩| vc⟩ consisting of three qubits. For each computational basis state |r⟩, apply 
+
+Ry
+
+
+
+2 arccos 
+
+r ωr
+
+αe
+
+
+
+(64) for ae, conditioned on r, where ωr is the r-th diag-onal entry of Eq. (61). The resulting multiplexed unitary is given as 
+
+U√D =
+
+> 7
+
+X
+
+> r=0
+
+Ry
+
+
+
+2 arccos 
+
+r ωr
+
+αe
+
+
+
+⊗ | r⟩⟨ r| , (65) which satisfies 
+
+ ⟨0|ae ⊗ Iη,ξ,c 
+
+ U√D
+
+ |0⟩ae ⊗ Iη,ξ,c 
+
+ =
+
+r De
+
+αe
+
+.
+
+(66) Since V is unitary, we obtain the ( √αe, 1, 0)-block-encoding of the square root of the element stiffness matrix 
+
+qcKe as 
+
+U√e =  Iae ⊗ V† U√D (Iae ⊗ V) , (67) which satisfies 
+
+ ⟨0|ae ⊗ Iη,ξ,c 
+
+ U√e
+
+ |0⟩ae ⊗ Iη,ξ,c 
+
+ =
+
+scKe
+
+αe
+
+.
+
+(68) The physical matrix Ke = λ bKe is there-fore represented with normalization √λα e. The gate count for implementing U√e is provided in Appendix A.1. 9x
+
+y
+
+(vx , vy )
+
+(0, 0)  (1, 0)  (2, 0)  (3, 0) 
+
+(0, 1) 
+
+(0, 0)  (1, 0) 
+
+(0, 1)  (vx -1, vy -1) 
+
+(vx -1, vy ) (vx , vy )
+
+(vx , vy -1) 
+
+(0,0)  (1,0) 
+
+(0,1)  (1,1) Fig. 1 : Relationship between node and element labels. The values at the nodes represent the node labels ( vx, v y ), while the values inside the ele-ments represent the element labels ( ex, e y ). The four numbers at the corners of the central ele-ment represent the local node labels ( vξ , v η ) within the element ( ex, e y ) = ( vx − 1, v y − 1). The node (vx, v y ) belongs to the four surrounding elements. For the lower-left element, ( ex, e y ) = ( vx − 1, v y −
+
+1), the corresponding local node is ( vξ , v η ) =(1 , 1). Although this study focuses on the explicit quantum circuit construction for two-dimensional problems, the same approach can be extended to three dimensions. For a trilinear hexahedral element of side length h, the element stiffness matrix scales as K(3)  
+
+> e
+
+= Eh bK(3)  
+
+> e
+
+, where bK(3)  
+
+> e
+
+is a dimensionless 24 × 24 element stiffness matrix. Consequently, the corresponding block-encoding normalization for the square root of the element stiffness matrix scales as O(√h) for fixed material properties. 
+
+## 3.3 Block-encoding of the element restriction operator 
+
+Here, we construct the block-encoding of the ele-ment restriction operator R. As shown in Fig. 1, the node ( vx, v y) belongs to four possible neigh-boring elements at most with the labels of 
+
+ex = vx − vξ , ey = vy − vη , (69) where ( vξ , v η ) ∈ { 0, 1}2. The neighboring element exists if 0 ≤ vx − vξ < N x, 0 ≤ vy − vη < N y. (70) In the following, we exploit this regularity of the structured mesh to derive an explicit representa-tion of the element restriction operator, i.e., the global-to-local mapping. Let b(vξ , v η , v x, v y) ∈ {0, 1} equal zero for a valid case satisfying Eq. (70) and one for an invalid case. The quantum circuit construction for the element restriction operator uses the quantum registers denoted by (w, b, l, v ), l = ( ξ, η ), v = ( x, y, c ), (71) where b has one qubit for the invalid case flag, w
+
+consists of two work qubits, x and y are ⌈log 2(Nx +1) ⌉ and ⌈log 2(Ny +1) ⌉ qubit registers, respectively. Starting from |vη , v ξ ⟩ = |00 ⟩, Hadamard gates pre-pare the uniform superposition of four neighboring element labels. Reversible equality tests compute lower- and upper-bound violations, and controlled decrementers implement Eq. (69). The action is written as 
+
+|0⟩b |00 ⟩l |vy, v x, c ⟩v
+
+> H⊗2
+> ξ,η
+
+−−−→ 12
+
+X  
+
+> vξ,v η∈{ 0,1}
+
+|0⟩b |vη , v ξ ⟩l |vy, v x, c ⟩v
+
+> Uflag
+
+−−−→ 12
+
+X  
+
+> vξ,v η∈{ 0,1}
+
+|b⟩b |vη , v ξ ⟩l |vy, v x, v c⟩v
+
+> Udecr
+
+−−−→ 12
+
+X  
+
+> vξ,v η∈{ 0,1}
+
+|b⟩b |vη , v ξ ⟩l
+
+⊗ | vy − vη , v x − vξ , v c⟩v
+
+= 12
+
+X  
+
+> vξ,v η∈{ 0,1}
+
+|b⟩b |vη , v ξ ⟩l |ey, e x, v c⟩v , (72) where we use the working qubits w to implement 
+
+Uflag . Specifically, Uflag is implemented as follows. Let Ux,y,l →w denote 
+
+Ux,y,l →w := Cvy =Ny ,v η =0 (Xw1 )Cvy =0 ,v η =1 (Xw1 )
+
+× Cvx=Nx,v ξ =0 (Xw0 )Cvx=0 ,v ξ =1 (Xw0 ),
+
+(73) where w = ( w0, w 1), and Cvx=0 ,v ξ =1 (Xw0 ) repre-sents the multi-controlled X gate acting on the 10 qubit w0 conditioned on the x and ξ registers being in the states |vx⟩ = |0⟩ and |vξ ⟩ = |1⟩,respectively. The other controlled gates with dif-ferent subscripts are interpreted analogously, that is, the subscript specifies the control register and the value of the corresponding register on which the operation is conditioned. By this gate, the state of the qubit w0 is flipped if |vx⟩ = |0⟩ and 
+
+|vξ ⟩ = |1⟩ or |vx⟩ = |Nx⟩ and |vξ ⟩ = |0⟩, and the state of the qubit w1 is flipped if |vy⟩ =
+
+|0⟩ and |vη ⟩ = |1⟩ or |vy⟩ = |Ny⟩ and |vη ⟩ =
+
+|0⟩. These conditions correspond to the invalid branches where the conditions in Eq. (70) do not hold. Hence, the invalid flag is set for b = w0 ∨ w1,which can be implemented as 
+
+Uw→b := Cw0,w 1 (Xb)Cw1 (Xb)Cw0 (Xb), (74) where Cw0,w 1 (Xb) is the Toffoli gate acting on the qubit b conditioned on the qubits w0 and 
+
+w1. Together with the uncomputation for the w
+
+register, the operator Uflag is implemented as 
+
+Uflag = U†
+
+> x,y,l →w
+
+Uw→bUx,y,l →w. (75) A controlled decrement operator Udecr acts on the x and y registers conditioned on the val-ues vξ and vη , respectively. A naive k-qubit decrementer can be implemented as a ladder of multi-controlled Toffoli gates. After the least sig-nificant bit is flipped, the j-th bit is flipped only when all j less significant bits are in the state 
+
+|1⟩, thereby correctly propagating the borrow. This construction is equivalent to the inverse of the standard multi-controlled Toffoli ladder used for an n-qubit incrementer [27]. A single-qubit controlled k-qubit decrementer can be obtained from a ( k + 1)-qubit decrementer by treating the control qubit as the least significant bit of the extended register. An X gate is applied to the control qubit immediately before the decrementer, canceling the initial bit flip in the decrementer circuit. The remaining multi-controlled Toffoli lad-der then propagates the borrow only when the control qubit is in the state |1⟩, thereby imple-menting |a⟩ | j⟩ 7 → | a⟩ | (j − a) mod 2 k⟩. While this naive implementation of the k-qubit decrementer requires O(k2) Toffoli gates, Khattar and Gid-ney provided a more sophisticated implementation where a k-qubit incrementer can be implemented using 3 k Toffoli gates and log ∗ 
+
+> 2
+
+k clean ancilla qubits [27] with log ∗ 
+
+> 2
+
+k denoting the iterated log-arithm. Since a decrementer is the inverse of an incrementer, a controlled k-qubit decrementer can be implemented by 3( k + 1) Toffoli gates. Let Πin select |vη , v ξ ⟩ = |00 ⟩, |b⟩ = |0⟩, and 
+
+|w⟩ = |00 ⟩ at the input, and let Πout select |b⟩ =
+
+|0⟩ and |w⟩ = |00 ⟩ at the output while retaining 
+
+|vη , v ξ ⟩ as part of the element-local index. Let UR
+
+denote the action of Eq. (72), which implies 
+
+Πout URΠin = R
+
+2 . (76) Since ∥R⊤R∥ = 4 holds, ∥R∥ = 2, which implies that the above block-encoding has the optimal normalization constant. The gate count for imple-menting UR is given in Appendix A.2. 
+
+## 3.4 Dirichlet boundary condition 
+
+The global stiffness matrix constructed in Eq. (49) is unconstrained, that is, the Neumann boundary conditions are imposed on all boundaries. Here, we discuss the implementation of the Dirichlet boundary conditions on boundaries Γ D.Let D be the set of constrained degrees of free-dom. Based on this set, we define the following projectors: 
+
+ΠD = X
+
+> q∈D
+
+|q⟩⟨ q|v , ΠF = I − ΠD. (77) For example, if the left edges are supposed to be fixed, D is set as 
+
+D = {(0 , v y, v c) | 0 ≤ vy ≤ Ny, v c ∈ { 0, 1}} . (78) To impose the homogeneous Dirichlet boundary condition u = 0 on Γ D, it suffices to replace the global stiffness matrix with 
+
+KF := ΠFKΠ F. (79) To this end, we construct the block-encoding of the projector ΠF.Let us consider a membership oracle that acts on node register v and one ancilla qubit aD as 
+
+OD |q⟩v |z⟩aD = |q⟩v |z ⊕ χD(q)⟩aD , (80) for z ∈ { 0, 1} where χD(q) = 1 if q ∈ D and zero otherwise. Projecting the ancilla qubit state 11 to |0⟩aD gives 
+
+ ⟨0|aD ⊗ Iv
+
+ OD
+
+ |0⟩aD ⊗ Iv
+
+ = ΠF, (81) which means that OD is exactly the (1 , 1, 0)-block-encoding of ΠF. For the case of Eq. (78), 
+
+χD(q) = 1 if vx = 0, and thus the oracle is a multi-controlled NOT gate acting on aD qubit conditioned on the zero state of the vx register. For nonhomogeneous prescribed displacement 
+
+g, one may use a lifting technique. By introducing a vector w which satisfies 
+
+w = u − g, ΠDw = 0 , (82) we formulate the systems of linear equations for the vector w, which satisfies the homogeneous Dirichlet boundary condition, as follows. 
+
+KFw = ΠF(f − Kg ) (83) While this requires modified state preparation for the right-hand side, we can use the same block-encoding technique of the stiffness matrix in the left-hand side. 
+
+## 3.5 Block encoding of a Gram factor 
+
+Using Eqs. (76) and (77), we define the rectangular matrix 
+
+L := 
+
+I(Nel ) ⊗
+
+sbKe
+
+αe
+
+ R
+
+2 ΠF. (84) Because ∥R/2∥ = 1 and ∥ΠF∥ = 1, the matrix L
+
+is a contraction. Moreover, it holds that 
+
+L†L = ΠF
+
+R⊤
+
+2
+
+I(Nel ) ⊗ bKe
+
+αe
+
+!
+
+R
+
+2 ΠF
+
+= KF
+
+4λ(1 + ν) . (85) Let UL be obtained by applying the mem-bership oracle OD, the block-encoding of the restriction operator, UR, and the block-encoding of the square root of the element stiffness matrix, 
+
+U√e, controlled by the zero state of b, which cor-responds to the valid branch. At the input, the good ancilla subspace is specified by (aD, l, b, w, a e) = (0 , 00 , 0, 00 , 0) , (86) whereas at the output it is specified by (aD, b, w, a e) = (0 , 0, 00 , 0) . (87) The local register l = ( ξ, η ) is included as part of the output index. Using the corresponding pro-jectors, respectively denoted by ΠL, in and ΠL, out ,we obtain the block-encoding 
+
+ΠL, out ULΠL, in = L. (88) This construction requires five ancilla qubits: one membership flag aD, one invalid flag b, two work qubits w, and one square-root block-encoding qubit ae. The gate count for implementing UL is discussed in Appendix A.3. For the heterogeneous case when the Young’s modulus is element-wise constant, we replace the above I(Nel ) in Eq. (84) with D√ρ, which is a diagonal matrix whose entries encode the Young’s modulus at each element, assuming the block-encoding of D√ρ. A more detailed discussion is provided in Appendix B. 
+
+## 3.6 Reflection operator for a normalized block-encoding 
+
+Let RL, out denote the reflection about the output-good subspace defined as 
+
+RL, out := I − 2ΠL, out . (89) The unitary 
+
+UB := U†
+
+> L
+
+RL, out UL (90) then satisfies 
+
+ΠL, in UB ΠL, in 
+
+= ΠL, in U†
+
+> L
+
+(I − 2ΠL, out )ULΠL, in 
+
+= I − 2 ( ΠL, out ULΠL, in )† (ΠL, out ULΠL, in )= I − 2L†L
+
+= I − KF
+
+2λ(1 + ν) , (91) 12 22
+
+> n
+
+|0⟩aD
+
+OD
+
+RL, out 
+
+O†
+
+> D
+
+|0⟩w
+
+UR U †
+
+> R
+
+|0⟩b
+
+|0⟩l
+
+U√e U †√e
+
+|0⟩ae
+
+|0⟩x,y 
+
+|0⟩c
+
+Fig. 2 : Quantum circuit for the normalized block encoding UB = U †
+
+> L
+
+RL, out UL. Here, n := nx + ny .where we use ΠL, out = Π2
+
+> L, out
+
+, ΠL, out = Π†
+
+> L, out
+
+,and ΠL, in = Π†
+
+> L, in
+
+. Consequently, UB is a nor-malized block-encoding of 
+
+BF = I − βKF, (92) where 
+
+β = 12λ(1 + ν) (93) The unitary UB uses the seven ancilla qubits: one membership flag aD, one invalid flag b, two work qubits w, two local qubits l, and one square-root block-encoding qubit ae. Figure 2 shows the quan-tum circuit for block-encoding of BF. The gate count for implementing the normalized shifted stiffness matrix is provided in Appendix A.4. The normalized block-encoding of the shifted stiffness matrix has the gate complexity of O(log N ) up to the cost of the material and membership oracles. 
+
+## 3.7 Complexity analysis 
+
+3.7.1 Displacement state preparation 
+
+The matrix KF is singular on the full global space because every constrained basis state belongs to its kernel. On the free subspace, however, sufficient Dirichlet constraints make it positive definite. For a load satisfying 
+
+ΠFf = f , (94) the physical solution is 
+
+u = K+F f , ΠDu = 0 . (95) We now derive the complexity to prepare the state encoding the displacement. Let ς+min (KF) be the smallest nonzero eigenvalue of KF and κ⋆B be set as 
+
+κB ≥ κ⋆B := 1
+
+βς +min (KF) = 2λ(1 + ν)
+
+ς+min (KF) (96) for the homogeneous case. Since 
+
+ςmax (KF) ≤ 4λ(1 + ν), (97) the effective condition number satisfies 
+
+κ(KF) := ςmax (KF)
+
+ς+min (KF) ≤ 2κ⋆B . (98) On the other hand, the maximum eigenvalue of the stiffness matrix is lower bounded by its diagonal entry, that is, 
+
+ςmax (KF ) ≥ 2λ
+
+
+
+1 − ν
+
+3
+
+
+
+. (99) Thus, we obtain 
+
+κ(KF) = ςmax (KF)
+
+ς+min (KF) ≥ 1 − ν
+
+> 3
+
+1 + ν κ⋆B . (100) Consequently, κ⋆B ∈ Θ( κ). 13 Applying the polynomial in Eq. (32) to the normalized block-encoding UB approximates the inverse on the free subspace and maps the con-strained subspace to zero. Let UK+F
+
+denote the resulting unitary. With 
+
+αK+F
+
+:= βP max , (101) it satisfies 
+
+K+F − αK+F
+
+(⟨0a+ | ⊗ I) UK+F
+
+(|0a+ ⟩ ⊗ I) ≤ βϵ poly ,
+
+(102) where ϵpoly is the polynomial approximation error. The implementation has seven ancilla qubits for 
+
+UB , one for QSVT, one for linear combination of unitaries combining the even and odd polyno-mials, and thus, a+ = 9. To bound the error of the block-encoding UK+F
+
+within ϵ, it suffices to set ϵpoly ≤ ϵ/β . Consequently, the number of calls to UB or U† 
+
+> B
+
+for solving the system of linear equations reads 
+
+O
+
+√κ log κ
+
+2λ(1 + ν)ϵ
+
+
+
+, (103) where we use β = 1 /(2 λ(1 + ν)) and κ ∈ Θ( κ⋆B ). By applying UK+F
+
+to the amplitude-encoded force state |f ⟩ = f /∥f ∥, we obtain 
+
+UK+F
+
+|0a+ ⟩ | f ⟩ = |0a+ ⟩ u + Ef 
+
+αK+F
+
+∥f ∥ + |⊥⟩ , (104) where ∥E∥ ≤ ϵ and |⊥⟩ is orthogonal to the all-zero ancilla subspace. Ignoring the small error term, the naive success probability of the postse-lection is given as 
+
+psucc ≃ ∥u∥2
+
+α2
+
+> K+F
+
+∥f ∥2 , (105) which is amplified to O(1) by amplitude amplifi-cation technique with the number of calls of 
+
+O αK+F
+
+∥f ∥∥u∥
+
+!
+
+= O
+
+ κ∥f ∥∥u∥
+
+
+
+, (106) since αK+F
+
+= βP max ∈ Θ( κ). That is, the square-root dependence in Eq. (103) is the query complexity for constructing the block-encoding of the pseudoinverse K+F . The end-to-end complexity for preparing the normalized displacement state additionally depends on the norm ∥u∥ and ∥f ∥.To determine this overhead, consider a fixed physical domain discretized by a quasi-uniform two-dimensional mesh with N degrees of freedom and mesh size h, such that 
+
+N ∈ Θ( h−2), κ ∈ Θ( h−2) = Θ( N ). (107) For a mesh-independent displacement field, the nodal coefficient vector satisfies 
+
+∥u∥ ∈ Θ( √N ). (108) In contrast, the scaling of the assembled force vec-tor must include the corresponding finite element integration weights. For a fixed body force, each nonzero entry is of order h2, and hence 
+
+∥f ∥ ∈ Θ( √N h 2) = Θ( N −1/2). (109) For a fixed boundary traction, each nonzero entry is of order h and the load acts on Θ( N 1/2)boundary degrees of freedom, giving 
+
+∥f ∥ ∈ Θ( N 1/4h) = Θ( N −1/4). (110) For a fixed nodal point force, 
+
+∥f ∥ ∈ Θ(1) . (111) Therefore, the success probability scales as 
+
+psucc ∈
+
+
+
+Θ(1) , body force ,
+
+Θ( N − 12 ) boundary traction Θ( N −1) point force ,
+
+(112) and the corresponding overhead reads 
+
+O
+
+
+
+p−1/2succ 
+
+
+
+=
+
+
+
+O(1) , body force 
+
+O(N 14 ) boundary traction 
+
+O(N 12 ) point force .
+
+(113) Thus, for fixed physical load magnitudes, dis-tributed body forces give the largest success probability of postselection, whereas increasingly localized loads require a larger overhead. 14 3.7.2 Strain energy estimation 
+
+A quantum linear system solver prepares the solu-tion vector u as amplitude encoding of a quantum state. This makes the access to all components of 
+
+u as a classical vector prohibitive because of the need for quantum state tomography. Therefore, an appropriate strategy is required for extracting meaningful information from the quantum state, based on the physical quantity of interest. This subsection gives procedures for estimating strain energy as a global energetic quantity. For a displacement satisfying the homogeneous Dirichlet condition, the total strain energy W is given as 
+
+W = 12 u⊤KFu
+
+= 12 f ⊤(K+F )⊤KFK+F f
+
+= 12 f ⊤K+F f
+
+= 12 ∥f ∥2 Pmax 
+
+2λ(1 + ν) ⟨0a+ |⟨ f | UK+F
+
+|0a+ ⟩| f ⟩ .
+
+(114) In this case, we need to estimate the expected value ⟨0a+ |⟨ f | UK+F
+
+|0a+ ⟩| f ⟩. To estimate the strain energy with accuracy ϵexp , we need to estimate the expected value within error 4λ(1 + ν)
+
+∥f ∥2Pmax 
+
+ϵexp , (115) which requires the amplitude estimation with 
+
+O
+
+ ∥f ∥2Pmax 
+
+λ(1 + ν)ϵexp 
+
+
+
+(116) calls to UK+F
+
+.
+
+3.7.3 Low-resolution tomography 
+
+Full tomography of the displacement state |u⟩ =
+
+u/∥u∥ would require a number of measurements that scale with the number of grids and would cancel out the potential quantum advantage of quantum linear system solvers. Instead, we herein consider reconstructing only a prescribed coarse displacement field. Let the fine node set be par-titioned into Mx × My disjoint rectangular blocks and Bpq denote the block at the p-th position in the x-direction and the q-th position in the y-direction, where both indices are zero-based. That is, Bpq is described by the node set as follows: 
+
+Bpq ⊆ { 0, . . . , N x} × { 0, . . . , N y}, (117) where 0 ≤ p ≤ Mx − 1 and 0 ≤ q ≤ My − 1. Assuming that each Bpq includes the same number of nodes, let the uniform state |1pq ⟩ for each block be defined as 
+
+|1pq ⟩ := 1
+
+√S
+
+X 
+
+> (vx,v y)∈B pq
+
+|vy, v x⟩ , (118) where S := |B pq |. The averaged displacement component on each block is then described as 
+
+upq,v c
+
+:= 1
+
+S
+
+X 
+
+> (vx,v y)∈B pq
+
+uvx,v y ,v c
+
+= ∥u∥√S (⟨1pq | ⟨ vc|) |u⟩
+
+= Pmax ∥f ∥
+
+2λ(1 + ν)√S ⟨0a+ | ⟨ 1pq | ⟨ vc| UK+F
+
+|0a+ ⟩ | f ⟩ ,
+
+(119) where uvx,v y ,v c represents the vc-component of the displacement at the node ( vx, v y). Assuming that the number of nodes in each Bpq is power of two, we can prepare the reference state |1pq ⟩
+
+by fixing the coarse coordinate bits and applying Hadamard gates to the bits corresponding to the fine coordinate. In this case, we need to estimate the expected value ⟨0a+ | ⟨ 1pq | ⟨ vc| UK+F
+
+|0a+ ⟩ | f ⟩.The number of values to be estimated is 
+
+Mcoarse = 2 MxMy, (120) which is independent of the number of nodes when the visualization resolution is fixed. To esti-mate the reconstructed displacement field ¯ u := [¯ u00 ,0, ¯u00 ,1, ¯u10 ,0, . . . , ¯uMx−1 My −1,1]⊤ with accu-racy ϵexp , we need to estimate each averaged displacement component ¯upq,v c with accuracy 
+
+ϵexp /√Mcoarse , thereby requiring to estimate the expected value within error 2λ(1 + ν)√Sϵ exp 
+
+Pmax ∥f ∥√Mcoarse 
+
+. (121) 15 Estimating every averaged displacement to this error by amplitude estimation requires 
+
+O Pmax ∥f ∥M 1.5coarse 
+
+λ(1 + ν)√Sϵ exp 
+
+!
+
+= O Pmax ∥f ∥M 2coarse 
+
+λ(1 + ν)√N ϵ exp 
+
+!
+
+(122) calls to UK+F
+
+where we use Mcoarse S = N by definition. 
+
+3.7.4 Space and gate complexity 
+
+Here, we derive the space and gate complexity for solving the linear system Ku = f . The princi-pal qubit counts and normalization constants for the explicit construction of each block-encoding are summarized in Table 1. The system regis-ter corresponding to the node indices contains 
+
+nx +ny +1 qubits. The normalized block-encoding of the shifted stiffness matrix uses seven ancilla qubits: one membership flag qubit aD, two work-ing qubits w, one invalid flag qubit b, two local label qubits ( ξ, η ), and one local element block-encoding ancilla ae. The block-encoding of the pseudoinverse of the stiffness matrix uses nine ancilla qubits where one ancilla qubit aL for LCU and another qubit as for QSVT are required in addition to those for UB . Thus, the qubit count is O(log N ) with a constant ancilla overhead. The table does not include temporary workspace used inside multi-controlled gates, decrementers, material oracles, or load state preparation. These ancilla qubits are at most iterated-logarithmic in the sizes of coordinate registers and can be reused sequentially. Next, we estimate the gate complexity of our framework. The gate counts for implementing each block-encoding and primitive are derived in Appendix A and are summarized in Table 2. When Ry rotations and QSVT phase rotations are synthesized over the Clifford+T gate set, their errors must be taken into account, which yields additional logarithmic factors log(1 /ϵ ) in the T count. As discussed in Section 3.6 and listed in Table 2, the normalized block-encoding 
+
+UB includes O(log N ) Clifford+T gates. Since the number of calls to UB or U† 
+
+> B
+
+in the linear sys-tem solver is O(√κ log( κ/ (λ(1 + ν)ϵ))), the gate complexity for preparing the displacement state is 
+
+O(√κ log N log( κ/ (λ(1 + ν)ϵ))). Considering the additional overhead for the amplitude amplifi-cation, we estimate the gate complexity of our framework as 
+
+O
+
+ ∥f ∥∥u∥ κ1.5 log N log κλ(1 + ν)ϵ
+
+
+
+, (123) where the scaling of ∥f ∥ depends on the force types and κ ∈ Θ( N ). When considering the specific observables as discussed in the previous section, additional overhead for amplitude estimation is required. The gate complexity for specific tasks are summarized in Table 3, where we include the complexities of classical counterparts: a direct method by nested dissection [28] and a conju-gate gradient method [19]. As shown in Table 3, the case with body forces is the most favorable owing to the constant success probability of post-selection. The resulting costs scale as eO(N 1/2)under the assumption of κ ∈ Θ( N ) in two dimen-sions. This leaves room for a polynomial quantum speedup relative to sparse direct methods and conjugate gradient method. Note that the table does not include the cost of state preparation for input loading. This cost can become a bottleneck and potentially offset the quantum speedup for general input states. However, efficient or approx-imate state preparation methods have been devel-oped for states with suitable structures, including approaches based on tensor networks and param-eterized quantum circuits [29–31]. Although the explicit circuit construction and complexity analysis presented above focus on two-dimensional problems, the proposed framework can be extended to three dimensions. For tri-linear hexahedral elements, each element has 8 nodes and 24 displacement degrees of freedom, independent of the global mesh size. Each global node belongs to at most 8 elements, and the decrementers for three coordinates require only 
+
+O(log N ) gates. Therefore, the normalized block-encoding of the shifted stiffness matrix maintains an O(log N ) gate complexity. As discussed in Section 3.2, the element stiffness matrix scales as K(3)  
+
+> e
+
+= Eh bK(3)  
+
+> e
+
+. Accordingly, the normaliza-tion for the stiffness matrix satisfies αK ∈ Θ( h), yielding β = 2 /α K ∈ Θ( h−1). Since ς+min (KF ) ∈
+
+Θ( h3), we obtain κ⋆B ∈ Θ( h−2) = Θ( N 2/3). Thus, the normalization for the pseudoinverse scales as 
+
+αK+
+
+> F
+
+= βP max ∈ Θ( N ), Consequently, a cal-culation similar to that for the two-dimensional 16 Table 1 : Qubit counts, labeled registers, and subnormalization factors for each block-encoding. These counts assume the Dirichlet boundary condition imposed on the left edges and the homogeneous material. Block-encoding Total qubits Labeled registers Normalization 
+
+U√e for √Ke 4 ae, ξ, η, c pλ(1 + ν)
+
+UR for R nx + ny + 6 w, b, ξ, η, x, y, c 2
+
+OD for ΠF nx + 1 x, a D 1
+
+UB for I − 12λ(1+ ν) KF nx + ny + 8 w, b, ξ, η, a e, a D, x, y, c 1
+
+UK+F
+
+for K+F nx + ny + 10 w, b, ξ, η, a e, a D, a L, a s, x, y, c Pmax 
+
+> 2λ(1+ ν)
+
+Table 2 : Gate counts for each quantum circuit module. Module H X CNOT T S Ry
+
+U√e 26 – 46 32 4 16 Controlled-U√e 72 – 122 118 16 32 
+
+Uflag 16 n − 14 10 n − 28 24 n + 8 32 n − 1 – –
+
+UR 22 n 10 n − 28 + O(n) 24 n + 8 + O(n) 53 n + 41 – –
+
+UL 22 n + 72 10 n − 26 + O(n) 24 n + 130 + O(n) 53 n + 159 16 32 
+
+RL, out 12 12 18 23 – –
+
+UB 44 n + 156 20 n − 40 + O(n) 48 n + 278 + O(n) 106 n + 341 32 64                
+
+> Here, n=nx+ny, where nx=⌈log 2(Nx+ 1) ⌉and ny=⌈log 2(Ny+ 1) ⌉. The costs of implementing oracles for boundary conditions and arbitrary rotation synthesis are excluded.
+
+case yields the gate complexities for displace-ment state preparation as eO(N 1/3), eO(N 1/2), and 
+
+eO(N 5/6), respectively. Hence, the dependency on the degrees of freedom N becomes more favor-able in three dimensions, which is consistent with the general observation that quantum FEM becomes more favorable as the spatial dimension increases [14]. 
+
+# 4 Numerical Experiments 
+
+To validate the proposed method, we performed numerical simulations of the deformation of acantilever beam in two dimensions. Specifically, we considered a rectangular domain with its left boundary fixed and a downward point load applied at its lower-right corner. The quantum circuits were implemented using Qiskit [32]. The proposed quantum linear system solver requires the param-eter κB , which characterizes the inverse of the smallest nonzero eigenvalue of the scaled stiffness matrix and is of the same asymptotic order as its condition number. In general, this parameter is not known a priori. In the present numeri-cal experiments, we use values of κB determined by classical computation to focus on validating the correctness of the proposed quantum frame-work. In practical applications, κB can instead be estimated, for example, by extrapolating the con-dition numbers of smaller finite element systems, as discussed in Appendix C. First, to verify the implementation of the nor-malized block encoding UB , we evaluated the following max norm using UB evaluated classi-cally with a unitary simulator and the classically assembled stiffness matrix KF, classical :
+
+ΠL, in UB ΠL, in −
+
+
+
+I − KF, classical 
+
+2λ(1 + ν)
+
+
+
+> max
+
+. (124) For Nx = Ny = 3 and ν = 0 .3, the max norm was less than 10 −14 , confirming that the pro-posed quantum circuit correctly block-encodes the stiffness matrix. Next, we investigated the gate count of the quantum circuit implementing the normalized block encoding UB . Figure 3 shows the gate counts for two gate bases: one in which Toffoli gates, 
+
+T gates, and arbitrary single-qubit rotation gates are included as non-Clifford gates, and another in which the Toffoli gates are decomposed into Clif-ford+T gates. The gate counts were obtained by 17 Table 3 : Space and gate complexities for each task: displacement state preparation (DSP), strain energy estimation (SEE), and low-resolution tomography (LRT). The gate complexity depends on the type of applied forces. The notation ˜O suppresses the logarithmic factors. CG represents the conjugate gradient. Tasks Space complexity Gate complexity DSP, SEE, LRT by direct method (classical) O(N ) O(N 1.5)DSP, SEE, LRT by CG method (classical) O(N ) O(N √κ log 1 
+
+> ϵ
+
+)DSP with body force (This work) log N O
+
+ κ1.5 
+
+> N
+
+log N log κλ(1+ ν)ϵ
+
+
+
+DSP with boundary traction (This work) log N O
+
+ κ1.5  
+
+> N0.75
+
+log N log κλ(1+ ν)ϵ
+
+
+
+DSP with point force (This work) log N O
+
+ κ1.5  
+
+> N0.5
+
+log N log κλ(1+ ν)ϵ
+
+
+
+SEE with body force (This work) log N ˜O
+
+ κ1.5 log NN λ (1+ ν)ϵexp 
+
+
+
+SEE with boundary traction (This work) log N ˜O
+
+ κ1.5 log NN 0.5λ(1+ ν)ϵexp 
+
+
+
+SEE with point force (This work) log N ˜O
+
+ κ1.5 log Nλ(1+ ν)ϵexp 
+
+
+
+LRT with body force (This work) log N ˜O
+
+ M 2coarse κ1.5 log NN λ (1+ ν)ϵexp 
+
+
+
+LRT with boundary traction (This work) log N ˜O
+
+ M 2coarse κ1.5 log NN 0.75 λ(1+ ν)ϵexp 
+
+
+
+LRT with point force (This work) log N ˜O
+
+ M 2coarse κ1.5 log NN 0.5λ(1+ ν)ϵexp 
+
+
+
+decomposing the quantum circuit for UB using the Qiskit transpiler. The horizontal axis represents the number of degrees of freedom N of the stiff-ness matrix on a logarithmic scale. The number of degrees of freedom was varied while maintaining 
+
+Nx = Ny .As shown in Fig. 3, the number of arbitrary single-qubit rotation gates remains nearly con-stant with respect to the number of degrees of freedom. This is because these gates arise primar-ily from the controlled rotations in Eq. (64), which are used in the block encoding of the square root of the element stiffness matrix. The number of gates required for these controlled rotations is indepen-dent of the mesh size. The number of arbitrary single-qubit rotation gates is also observed to be slightly larger for systems with fewer degrees of freedom. In addition to the controlled rotations described above, single-qubit rotation gates arise from the decomposition of multi-controlled NOT gates. The decomposition of a multi-controlled NOT gate depends on the number of available ancilla qubits, including other qubits in the circuit that can be used as dirty ancillas. Consequently, as the number of qubits increases, the transpiler can exploit more efficient circuit decompositions, which likely accounts for the observed reduction in the number of arbitrary single-qubit rotation gates. Even when arbitrary single-qubit rotation gates are decomposed into T gates, each such rotation requires only a constant number of T
+
+gates for a fixed approximation accuracy. More-over, the numbers of Toffoli and T gates increase only logarithmically with the number of degrees of freedom of the stiffness matrix. These results demonstrate that the proposed method enables an efficient implementation of the block encoding. Finally, using a statevector simulator, we performed quantum circuit simulations of the cantilever-beam deformation problem, including the solution of the linear system. The results are shown in Fig. 4, together with those obtained by classical computation. For the classical com-putation, the linear system was solved using 
+
+numpy.linalg.solve . As shown in Fig. 4, for both the 7 × 3 and 7 × 7 meshes, the solu-tions obtained using the proposed method are in good agreement with the corresponding classical solutions. 18 10 2 10 3 10 4  
+
+> Number of degrees of freedom 250 500 750 1000 1250 Gate count
+> TToffoli Rotation (a) 10 210 310 4
+> Number of degrees of freedom 1000 1500 2000 2500 Gate count
+> TRotation
+> (b)
+
+Fig. 3 : Gate counts of the quantum circuit imple-menting the normalized block encoding UB . (a) Toffoli gates, T gates, and arbitrary single-qubit rotation gates are included in the gate basis as non-Clifford gates. (b) T gates and arbitrary single-qubit rotation gates are included in the gate basis as non-Clifford gates, with Toffoli gates decomposed into Clifford+T gates. We set Nx =
+
+Ny .
+
+# 5 Conclusions 
+
+In this work, we considered isotropic linear elastic materials discretized on a uniform two-dimensional mesh and developed a block encoding of the stiffness matrix that can be implemented with a number of gates that scales logarithmi-cally with the number of finite elements. We further presented a framework for preparing a quantum state whose amplitudes encode the dis-placement vector by applying a quantum linear system algorithm to the resulting block encoding. Although the computational cost of the pro-posed method was shown to exhibit more favor-able scaling than that of representative classical methods, whether a quantum speedup can be maintained for the overall framework when the overhead associated with quantum measurements is taken into account requires further careful investigation. Since the computational cost of 0 1 2 3 4 5 6 7
+
+> x
+> 0123
+> y
+> Quantum Classical
+> (a)
+
+0 1 2 3 4 5 6 7
+
+x
+
+01234567
+
+> y
+
+Quantum Classical 
+
+> (b)
+
+Fig. 4 : Results of deformation simulations of the cantilever beam for (a) a 7 ×3 mesh and (b) a 7 ×7mesh. the proposed method is dominated by its depen-dence on the condition number of the stiffness matrix, incorporating preconditioning techniques to reduce the condition number is also an impor-tant direction for future work. Classical multilevel preconditioners of Bramble–Pasciak–Xu type are designed to make the condition number of ellip-tic finite element systems independent of mesh refinement [33]. Deiml and Peterseim have shown that a BPX hierarchy can be implemented on a quantum computer for scalar elliptic PDEs and can restore favorable end-to-end complexity [34]. Extending this strategy to isotropic elasticity is an important next step. If a mesh-independent effective condition number is achieved, the inverse-polynomial degree becomes polylogarithmic, leav-ing state preparation, observable estimation, and discretization accuracy as the principal remaining costs. 19 Appendix A Gate counts 
+
+Here, we provide the gate counts required to implement each block-encoding constructed in the main text. We employ the gate set 
+
+{H, S, X, CNOT , T, Ry }, consisting of single-qubit gates and the CNOT gate. Note that the gate set {H, S, CNOT , T} is universal. The X gate can be decomposed as X = HS 2H, and arbitrary 
+
+Ry rotations can be approximated to any desired accuracy using Clifford+T gates. Nevertheless, we count X gates separately, as they can be imple-mented natively on many quantum computers. We also count Ry gates separately to characterize the gate complexity of the circuits before Clifford+T synthesis, thereby avoiding additional approxi-mation errors associated with the synthesis of arbitrary rotations. 
+
+## A.1 Block-encoding of the square root of the element stiffness matrix 
+
+The implementation of U√e uses six Hadamard gates, two CNOT gates, two controlled-Uη,c gates, and one uniformly controlled Ry gate U√D.The controlled-Uη,c gates includes one controlled Hadamard gate, one controlled Z gate, two con-trolled Ry gates and two Toffoli gates as suggested by Eq. (57). The controlled Hadamard gates, denoted by C(H), can be decomposed into 
+
+C(H) = ( I ⊗ (HSHT )) C(X)( I ⊗ (T†HS †H)) ,
+
+(A1) which includes one CNOT gate, two T gates, four Hadamard gates, and two S gates. Through-out this paper, we count T† gates as T gates. The controlled Z gate can be decomposed into one CNOT and two Hadamard gates. One con-trolled Ry gate is realized by two CNOT and two Ry gates, and one Toffoli gate can be decom-posed into six CNOT gates, seven T/T† gates, and two Hadamard gates. Thus, the controlled-Uη,c 
+
+is implemented using 10 Hadamard gates, two S
+
+gates, 18 CNOT gates, 16 T gates, and 4 Ry gates. A uniformly three-qubit-controlled Ry gate can be implemented using 8(= 2 3) CNOT and 8(= 2 3)
+
+Ry gates [35]. Consequently, one application of 
+
+U√e requires 
+
+• 26 Hadamard gates; 
+
+• 4 S gates; 
+
+• 46 CNOT gates; 
+
+• 32 T gates; 
+
+• and 16 Ry gates. In the finite element assembly, we use the controlled version of U√e, which requires six controlled Hadamard gates, two Toffoli gates, two controlled-controlled-Uη,c gates, and one con-trolled version of the uniformly controlled Ry gate 
+
+U√D. The controlled Hadamard gates includes one CNOT gate, two T gates, four Hadamard gates, and two S gates. The controlled-controlled-
+
+Uη,c gate includes one controlled-controlled Hadamard gate, one controlled-controlled Z gate, two controlled-controlled Ry gates, and two 3-controlled X gates. One controlled-controlled Hadamard gate is decomposed into one Toffoli gate, two T gates, four Hadamard gate, and two 
+
+S gates, and with the Toffoli gate decomposed, it yields nine T gates, six Hadamard gates, two 
+
+S gates, and six CNOT gates. One controlled-controlled Z gate includes one Toffoli gate and two Hadamard gates, which results in seven T, four Hadamard, and six CNOT gates. One controlled-controlled Ry gate is decomposed into four CNOT and four Ry gates. One 3-controlled X gate is decomposed into two relative phase Toffoli gates and one Toffoli gate with one clean ancilla qubit, which results in 12 CNOT, 15 T, and six Hadamard gates. Hence, the controlled-controlled-
+
+Uη,c gate is implemented using 22 Hadamard, two S, 46 T, 8 Ry, and 44 CNOT gates. One controlled version of the uniformly controlled Ry
+
+gate U√D can be implemented using 16(= 2 4)CNOT and 16(= 2 4) Ry gates [35]. Consequently, one application of the controlled version of U√e
+
+requires 
+
+• 72 Hadamard gates; 
+
+• 16 S gates; 
+
+• 122 CNOT gates; 
+
+• 118 T gates; 
+
+• and 32 Ry gates; 20 A.2 Block-encoding of the element restriction operator 
+
+The implementation of UR uses two Hadamard gates, one Uflag , and one Udecr . One application of 
+
+Uflag requires four ( nx+1)-controlled Toffoli gates, four ( ny + 1)-controlled Toffoli gates, one Toffoli gate, two CNOT gates, and 2( nx +1)+2( ny +1) X
+
+gates, where X gates are required for flipping the control bits to the |1⟩ state. A k(≥ 3)-controlled Toffoli gate can be decomposed into (2 k − 4) rel-ative phase Toffoli gates, one Toffoli gate, and 2k − 6 X gates, with one clean ancilla qubit [27]. A relative phase Toffoli gate can be implemented using three CNOT and four T gates, and two Hadamard gates, while the Toffoli gate requires six CNOT, seven T gates, and two Hadamard gates [36]. Thus, k(≥ 3)-controlled Toffoli gate can be implemented using 6 k − 6 CNOT, 8 k − 9 T
+
+gates, 4 k − 6 Hadamard gates, and 2 k − 6 X gates. Consequently, one application of Uflag requires 
+
+• 16( nx + ny) − 14 Hadamard gates; 
+
+• 10( nx + ny) − 28 X gates; 
+
+• 24( nx + ny) + 8 CNOT gates; 
+
+• and 32( nx + ny) − 1 T gates. A controlled k-qubit decrementer can be con-structed by regarding the control qubit as an additional least significant bit of an ( k + 1)-qubit decrementer. The naive implementation, based on the standard multi-controlled Toffoli ladder cir-cuit, consists of one CNOT gate, one Toffoli gate, and one j-controlled Toffoli gate for each j =3, . . . , k . Using the decomposition described above for each multi-controlled Toffoli gate [27, 36], the required gate counts are 
+
+• 2+ Pkj=3 (4 j−6) = 2 k2 −4k+2 Hadamard gates; 
+
+• Pnj=3 (2 j − 6) = ( k − 2)( k − 3) X gates; 
+
+• 1+6+ Pkj=3 (6 j −6) = 3 k2 −3k+1 CNOT gates; 
+
+• and 7 + Pkj=3 (8 j − 9) = 4 k2 − 5k + 1 T gates. A single clean ancilla qubit can be reused through-out the multi-controlled Toffoli ladder. These counts assume that each multi-controlled Tof-foli gate is decomposed independently and that no additional gate cancellations between adjacent decompositions are exploited. Since Udecr con-sists of ξ-controlled nx-qubit decrementer and η-controlled ny-qubit decrementer, the naive imple-mentation of the decrementer makes Udecr require 
+
+O(n2x + n2y) CNOT, T, Hadamard, and X gates. This dependency can be improved by using more dedicated construction of the decrementer. Khattar and Gidney showed that a k-qubit incrementer can be implemented using 3 k Toffoli gates and log ∗ 
+
+> 2
+
+k clean ancilla qubits [27] where log ∗ 
+
+> 2
+
+k denotes the iterated logarithm. The con-struction additionally contains O(k) CNOT and 
+
+X gates. Since a decrementer is the inverse of an incrementer, a controlled k-qubit decrementer can be implemented by 3( k + 1) Toffoli gates, O(k)CNOT gates, O(k) X gates, and log ∗
+
+> 2
+
+(k + 1) clean ancilla qubits. Consequently, one application of 
+
+UR requires 
+
+• 22( nx + ny) Hadamard gates; 
+
+• 10( nx + ny) − 28 + O(nx + ny) X gates; 
+
+• 24( nx + ny) + 8 + O(nx + ny) CNOT gates; 
+
+• and 53( nx + ny) + 41 T gates. 
+
+## A.3 Block-encoding of a Gram factor 
+
+One application of UL consists of the membership oracle OD, the block-encoding of the restriction operator UR, and the block-encoding of the square root of the element stiffness matrix U√e controlled by the zero state of b, which corresponds to the valid branch. Consequently, one application of UL
+
+uses 
+
+• 22( nx + ny) + 72 Hadamard gates; 
+
+• 16 S gates; 
+
+• 10( nx + ny) − 26 + O(nx + ny) X gates; 
+
+• 24( nx + ny) + 130 + O(nx + ny) CNOT gates; 
+
+• 53( nx + ny) + 159 T gates; 
+
+• and 32 Ry gates, where we omit the cost of membership oracle OD
+
+because it depends on the boundary conditions. 
+
+## A.4 Normalized block-encoding of the shifted stiffness matrix 
+
+The output reflection RL, out acts only on reg-isters ( aD, b, w, a e) and is therefore implemented by a 4-controlled Z and twice applications of five 
+
+X gates flipping the zero state to the one state. The 4-controlled Z gate can be transformed into two Hadamard gates and one 4-controlled X gate, which can be decomposed into four relative phase Toffoli gates, one Toffoli gate and two X gates, 21 with one clean ancilla qubit [27]. Hence, the out-put reflection is implemented using 12 Hadamard, 12 X, 18 CNOT and 23 T gates. Therefore, the normalized block-encoding of the shifted stiffness matrix is implemented using 
+
+• 44( nx + ny) + 156 Hadamard gates; 
+
+• 32 S gates; 
+
+• 20( nx + ny) − 40 + O(nx + ny) X gates; 
+
+• 48( nx + ny) + 278 + O(nx + ny) CNOT gates; 
+
+• 106( nx + ny) + 341 T gates; 
+
+• and 64 Ry gates. 
+
+# B Block-encoding of stiffness matrix for spatially varying Young’s modulus 
+
+Here, we discuss the extension of our construction to materials with spatially varying Young’s modu-lus. We assume that the Poisson ratio is constant while the Young’s modulus is element-wise con-stant. Let us choose a reference modulus Eref > 0and define 
+
+Dρ := diag (ρ00 , ρ 10 , . . . , ρ Nx−1,N y −1), (B1) with 
+
+ρexey := Eexey
+
+Eref 
+
+. (B2) Let λref be the reference parameter Eref /(1 −
+
+ν2). The global stiffness matrix can then be con-structed by 
+
+Kρ = λref R⊤ 
+
+Dρ ⊗ bKe
+
+
+
+R, (B3) which is an extension of Eq. (49). Consequently, we need to replace I(Nel ) by pDρ in Eq. (84). There are several ways to implement the block-encoding of pDρ. An example is to assume a bit oracle defined by 
+
+Oρ |ex, e y⟩ | 0q ⟩ = |ex, e y⟩ | f√ρexey ⟩ , (B4) where f√ρexey is a fixed-point approximation of 
+
+√ρexey . A controlled rotation 
+
+Ry
+
+
+
+2 arccos 
+
+r ρexey
+
+αρ
+
+
+
+, αρ ≥ max 
+
+> ex,e y
+
+ρexey ,
+
+(B5) on an additional ancilla aρ followed by uncompu-tation O†
+
+> ρ
+
+, gives a block-encoding of pDρ with a normalization constant √αρ. When the spatially varying Young’s modulus is given as a function of spatial coordinate, another way to implement the block-encoding of pDρ is to use the diago-nal block-encoding technique of spatial coordinate and apply the polynomial transformation to the coordinate [37, 38]. If Eexey is generated by an efficiently com-putable structured representation, the oracle may be constant or polylogarithmic in Nel . On the other hand, loading an arbitrary matrix Eexey
+
+can dominate the total complexity. If the Poisson ratio also varies by element, the same fixed diag-onalizer V remains valid for the square isotropic element family, while the eigenvalue rotations in Eq. (64) become controlled by the element-wise effective Poisson ratio. Variable geometry or ele-ment aspect ratio generally requires a different local construction. 
+
+# C Estimation of the condition number 
+
+To determine the polynomial degree of QSVT, we need to estimate the parameter κB or its lower bound κ⋆B satisfying Eq. (96). From Eq. (100), we have 1 + ν
+
+1 − ν/ 3 κ(KF) ≥ κ⋆B , (C1) Therefore, an upper bound on the condition num-ber of the stiffness matrix provides a valid choice of κB . In general, however, the condition number is not known a priori. Here, we consider a heuris-tic approach to estimating the condition number by extrapolation from smaller problems with the same aspect ratio, material properties, and bound-ary conditions, whose condition numbers can be computed classically. Motivated by the asymptotical scaling 
+
+κ(KF) ∈ Θ( h−2) in two-dimensional problems, we employ the following empirical model, including 22 a first-order correction 
+
+κ(KF) ≃ bκ = c0h−2 + c1h−1, (C2) where bκ is the estimated condition number. The coefficients c0 and c1 are determined by least-squares fitting. As an example, consider two-dimensional domain Ω = (0 , a ) × (0 , 1) with a = 1 or 4, discretized by square Q1 elements with size h. Dis-placement is fixed at the left boundary. We set 
+
+ν = 0 .3 and λ = 1. We first fit the model using the calibration meshes h ∈ {1/4, 1/8, 1/12 , 1/16 } and evalu-ate its accuracy on the validation meshes H =
+
+{1/20 , 1/24 , 1/28 , 1/32 }. Based on the observed underestimation, we introduce a safety factor 
+
+s = 1 .10 max 
+
+
+
+1, max 
+
+> h∈H
+
+κ
+
+bκ
+
+
+
+, (C3) where the factor 1 .10 is an empirically chosen margin. We then refit the model using only the valida-tion meshes H to predict the condition numbers on fines meshes h = 1 /64, 1 /96, and 1 /128, since finer meshes are expected to better capture the asymptotic scaling of the condition number. The parameter used for QSVT is chosen as 
+
+κB = 1 + ν
+
+1 − ν/ 3 sbκ(h). (C4) Table C1 summarizes the estimation results. For all tested meshes, the estimated parameter satisfies κB ≥ κ⋆B . Nevertheless, this extrapola-tion procedure is heuristic and does not guarantee the inequality for arbitrary mesh sizes or prob-lem settings. A rigorous guarantee would require a certified upper bound on the condition number. 
+
+# References 
+
+[1] Hughes, T.J.R.: The Finite Element Method: Linear Static and Dynamic Finite Element Analysis. Dover Publications, Mineola, NY (2000) [2] Zienkiewicz, O.C., Taylor, R.L., Zhu, J.Z.: The Finite Element Method: Its 
+
+Table C1 : Results of condi-tion number estimation. The estimation error is 100( bκ/κ −1) [%]. Ny = 1 /h and Nx = aN y .                             
+
+> Nx×NyError [%] κB/κ ⋆B
+> 64 ×64 0.149 2.45 96 ×96 0.225 2.45 128 ×128 0.269 2.45 256 ×64 0.094 2.45 384 ×96 0.142 2.45 512 ×128 0.169 2.45
+
+Basis and Fundamentals. Butterworth– Heinemann, Oxford (2013). https: //doi.org/10.1016/C2009-0-24909-9 [3] Costa, P.C., Jordan, S., Ostrander, A.: Quantum algorithm for simulating the wave equation. Physical Review A 99 (1), 012323 (2019) https://doi.org/10.1103/PhysRevA. 99.012323 [4] Sato, Y., Kondo, R., Hamamura, I., Onodera, T., Yamamoto, N.: Hamiltonian simulation for hyperbolic partial differential equations by scalable quantum circuits. Physical Review Research 6(3), 033246 (2024) https://doi.org/10.1103/PhysRevResearch. 6.033246 [5] Sato, Y., Tezuka, H., Kondo, R., Yamamoto, N.: Quantum algorithm for partial differen-tial equations of nonconservative systems with spatially varying parameters. Physi-cal Review Applied 23 (1), 014063 (2025) https://doi.org/10.1103/PhysRevApplied. 23.014063 [6] Jin, S., Liu, N., Yu, Y.: Schr¨ odingerization based quantum algorithms for the time-fractional heat equation. Journal of Compu-tational Physics, 114943 (2026) [7] Jin, S., Liu, N., Ma, C.: Quantum simulation of Maxwell’s equations via Schr¨ odingerisation. ESAIM: Mathematical Modelling and Numerical Analysis 58 (5), 1853–1879 (2024) [8] Tezuka, H., Sato, Y.: Quantum algorithm for electromagnetic field analysis. International 23 Journal for Numerical Methods in Engineer-ing 127 (10), 70344 (2026) [9] B¨ osch, C., Schade, M., Aloisi, G., Keating, S.D., Fichtner, A.: Quantum wave simula-tion with sources and loss functions. Physical Review Research 7(3), 033225 (2025) https: //doi.org/10.1103/t8wt-mp2l [10] Nakanishi, K., Yano, H., Sato, Y.: Hamilto-nian simulation for 3D elastic wave equations in homogeneous elastic media. Phys. Rev. Appl. 26 , 054014 (2026) https://doi.org/10. 1103/qz5r-pgbv [11] Harrow, A.W., Hassidim, A., Lloyd, S.: Quantum algorithm for linear sys-tems of equations. Physical Review Letters 103 (15), 150502 (2009) https: //doi.org/10.1103/PhysRevLett.103.150502 [12] Childs, A.M., Kothari, R., Somma, R.D.: Quantum algorithm for systems of lin-ear equations with exponentially improved dependence on precision. SIAM Journal on Computing 46 (6), 1920–1950 (2017) https: //doi.org/10.1137/16M1087072 [13] An, D., Lin, L.: Quantum linear system solver based on time-optimal adiabatic quantum computing and quantum approximate opti-mization algorithm. ACM Transactions on Quantum Computing 3(2), 1–28 (2022) [14] Montanaro, A., Pallister, S.: Quantum algo-rithms and the finite element method. Phys-ical Review A 93 (3), 032324 (2016) https: //doi.org/10.1103/PhysRevA.93.032324 [15] Alkadri, A.M., Kharazi, T.D., Whaley, K.B., Mandadapu, K.K.: A quantum algorithm for the finite element method. arXiv preprint arXiv:2510.18150 (2025) [16] Perera, S., Wang, Y., Cirak, F.: Iqfem: A quantum finite element method for heteroge-neous problems with immersed boundaries. arXiv preprint arXiv:2609.14077 (2026) [17] Danz, S., Stollenwerk, T., Ciani, A.: An implementation of quantum oracles for the finite element method. SIAM Journal on Sci-entific Computing 48 (3), 386–419 (2026) [18] Suresh, K.: Quantum block encodings for periodic two-phase finite element operators: 2D poisson and 2D elasticity. arXiv preprint arXiv:2609.17796 (2026) [19] Saad, Y.: Iterative Methods for Sparse Linear Systems. Society for Industrial and Applied Mathematics, Philadelphia, PA (2003). https: //doi.org/10.1137/1.9780898718003 [20] Orsucci, D., Dunjko, V.: On solving classes of positive-definite quantum linear systems with quadratically improved runtime in the condition number. Quantum 5, 573 (2021) [21] Gily´ en, A., Su, Y., Low, G.H., Wiebe, N.: Quantum singular value transformation and beyond: Exponential improvements for quan-tum matrix arithmetics. In: Proceedings of the 51st Annual ACM SIGACT Symposium on Theory of Computing, pp. 193–204 (2019). https://doi.org/10.1145/3313276.3316366 [22] Martyn, J.M., Rossi, Z.M., Tan, A.K., Chuang, I.L.: Grand unification of quan-tum algorithms. PRX Quantum 2(4), 040203 (2021) https://doi.org/10.1103/ PRXQuantum.2.040203 [23] Dong, Y., Meng, X., Whaley, K.B., Lin, L.: Efficient phase-factor evaluation in quan-tum signal processing. Physical Review A 
+
+103 (4), 042419 (2021) https://doi.org/10. 1103/PhysRevA.103.042419 [24] Dong, Y., Lin, L., Ni, H., Wang, J.: Robust iterative method for symmetric quantum signal processing in all parameter regimes. SIAM Journal on Scientific Computing 
+
+46 (5), 2951–2971 (2024) [25] S¨ underhauf, C., N´ emeth, Z., Walayat, A., Patterson, A., Berntson, B.K.: Matrix inver-sion polynomials for the quantum singu-lar value transformation. arXiv preprint arXiv:2507.15537 (2025) [26] Sigmund, O.: A 99 line topology optimization 24 code written in matlab. Structural and mul-tidisciplinary optimization 21 (2), 120–127 (2001) [27] Khattar, T., Gidney, C.: Rise of conditionally clean ancillae for efficient quantum circuit constructions. Quantum 9, 1752 (2025) [28] George, A.: Nested dissection of a regu-lar finite element mesh. SIAM Journal on Numerical Analysis 10 (2), 345–363 (1973) https://doi.org/10.1137/0710032 [29] Nakaji, K., Uno, S., Suzuki, Y., Raymond, R., Onodera, T., Tanaka, T., Tezuka, H., Mitsuda, N., Yamamoto, N.: Approximate amplitude encoding in shallow parameter-ized quantum circuits and its application to financial market indicators. Physical Review Research 4(2), 023136 (2022) https://doi. org/10.1103/PhysRevResearch.4.023136 [30] Melnikov, A.A., Termanova, A.A., Dolgov, S.V., Neukart, F., Perelshtein, M.R.: Quan-tum state preparation using tensor net-works. Quantum Science and Technology 
+
+8(3), 035027 (2023) [31] Shirakawa, T., Ueda, H., Yunoki, S.: Auto-matic quantum circuit encoding of a given arbitrary quantum state. Physical Review Research 6(4), 043008 (2024) https://doi. org/10.1103/PhysRevResearch.6.043008 [32] Javadi-Abhari, A., Treinish, M., Krsulich, K., Wood, C.J., Lishman, J., Gacon, J., Martiel, S., Nation, P.D., Bishop, L.S., Cross, A.W., et al.: Quantum computing with qiskit. arXiv preprint arXiv:2405.08810 (2024) [33] Bramble, J.H., Pasciak, J.E., Xu, J.: Parallel multilevel preconditioners. Mathematics of Computation 55 (191), 1–22 (1990) https://doi.org/10.1090/ S0025-5718-1990-1023042-6 [34] Deiml, M., Peterseim, D.: Quantum real-ization of the finite element method. arXiv preprint arXiv:2403.19512 (2024) [35] M¨ ott¨ onen, M., Vartiainen, J.J., Bergholm, V., Salomaa, M.M.: Quantum circuits for general multiqubit gates. Physical Review Letters 93 (13), 130502 (2004) https://doi. org/10.1103/PhysRevLett.93.130502 [36] Maslov, D.: Advantages of using relative-phase Toffoli gates with an application to multiple control Toffoli optimization. Phys. Rev. A 93 , 022311 (2016) https://doi.org/10. 1103/PhysRevA.93.022311 [37] Rosenkranz, M., Brunner, E., Marin-Sanchez, G., Fitzpatrick, N., Dilkes, S., Tang, Y., Kikuchi, Y., Benedetti, M.: Quantum state preparation for multivariate functions. Quan-tum 9, 1703 (2025) [38] Yano, H., Sato, Y.: Quantum framework for parameterizing partial differential equations via diagonal block-encoding. arXiv preprint arXiv:2603.01358 (2026) 25

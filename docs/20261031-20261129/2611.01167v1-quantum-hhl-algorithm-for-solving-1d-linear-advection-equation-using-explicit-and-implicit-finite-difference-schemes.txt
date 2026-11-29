@@ -1,0 +1,546 @@
+Title: Quantum HHL Algorithm for Solving 1D Linear Advection Equation Using Explicit and Implicit Finite Difference Schemes
+
+URL Source: https://arxiv.org/pdf/2611.01167v1
+
+Published Time: Tue, 03 Nov 2026 02:48:46 GMT
+
+Number of Pages: 21
+
+Markdown Content:
+QUANTUM HHL ALGORITHM FOR SOLVING 1D LINEAR ADVECTION EQUATION USING EXPLICIT AND IMPLICIT FINITE DIFFERENCE SCHEMES ∗
+
+BATUHAN YALCIN † AND LUCY T. ZHANG ‡
+
+Abstract. This study develops and implements a Harrow-Hassidim-Lloyd (HHL) quantum al-gorithm for solving a one-dimensional linear advection equation with periodic boundary conditions. The governing equation is first discretized using a classical finite difference (FD) scheme to obtain a linear system suitable for quantum solution. We present a newly designed, circuit-level imple-mentation of HHL assembled from Qiskit circuit components and exploit the circulant structure of the periodic discretization matrices through Fourier-based matrix evolution. The HHL algorithm is benchmarked with three explicit schemes (Explicit Upwind Differencing, Lax-Friedrichs, and Lax-Wendroff) and one implicit scheme (Crank-Nicolson). The implicit scheme requires a nontrivial linear solve arising from the discretized PDE on progressively finer grids, whereas the explicit schemes pro-vide different input fields for testing state preparation and reconstruction with identity coefficient matrices. HHL solution states are validated against direct classical solves in noiseless simulation. For hardware execution, the periodic matrix structure permits a Fourier implementation that applies re-ciprocal eigenvalues without phase estimation. Results on the IBM Rensselaer Nighthawk processor are compared at a shared final time. Noiseless reconstructed fields approach the transported profile on resolved grids, while substantial hardware errors remain for both explicit and implicit schemes. Crank-Nicolson remains exceptionally well-conditioned and utilizes similar circuit resources to the explicit controls, proving that hardware degradation in our tests was not driven by poor matrix conditioning. Ultimately, this study shows new means for HHL algorithms to study quantum CFD problems involving advection equations with implicit time integrations, while demonstrating how state preparation and measurement affect the practical performance of quantum solvers on current devices. 
+
+Key words. quantum computing, HHL algorithm, CFD, finite difference, advection equation, NISQ, Qiskit 
+
+AMS subject classifications. 65M06, 65M12, 81P68, 68Q12 
+
+1. Introduction. Partial Differential Equations (PDEs) are the mathematical backbone of engineering physics, governing phenomena ranging from fluid dynamics (Navier-Stokes equations) to electromagnetism (Maxwell’s equations) and heat trans-fer. In high-fidelity Computational Fluid Dynamics (CFD), the numerical solution of these equations via classical methods, such as Finite Difference (FD), Finite Element (FE), and Finite Volume (FV), often becomes computationally prohibitive as grid resolution increases [1, 2]. Quantum computing offers a paradigm shift for high-performance computing. Specifically, the Harrow–Hassidim–Lloyd (HHL) algorithm [3] promises an exponential speedup for solving systems of linear equations of the form Ax = b. Since implicit numerical schemes for PDEs reduce to solving massive linear systems at every time step, HHL is a prime candidate for accelerating CFD simulations [11, 5]. While classical algorithms typically scale as O(N ) or O(N log N ) where N is the matrix dimension, HHL scales theoretically as O(log N · κ2 · ϵ−1), where κ is the condition number of the matrix and ϵ is the desired precision. Newer approaches, such as those by Childs et al. [4], have further improved the dependence on precision, though 
+
+> ∗
+
+This research received no external funding. 
+
+> †
+
+PhD Student, Department of Mechanical, Aerospace and Nuclear Engineering (MANE), Rens-selaer Polytechnic Institute (RPI), Troy, NY 12180 (yalcib@rpi.edu). 
+
+> ‡
+
+Professor, Department of Mechanical, Aerospace and Nuclear Engineering (MANE), Rensselaer Polytechnic Institute (RPI), JEC5010 (mail stop JEC2049-MANE), 110 8th St., Troy, NY 12180 (zhangl12@rpi.edu). https://faculty.rpi.edu/lucy-zhang. 1arXiv:2611.01167v1 [physics.comp-ph] 31 Oct 2026 2 B. YALCIN AND L. T. ZHANG 
+
+hardware implementation remains challenging. Realizing this advantage on current Noisy Intermediate-Scale Quantum (NISQ) hardware is non-trivial [7]: limitations in qubit coherence times, gate fidelity, and connectivity often introduce additional costs and errors. In this study, we apply quantum linear-solver constructions to the 1D linear advec-tion equation, a hyperbolic PDE representing wave propagation. We compare classical FD schemes on a fine grid ( Nf ull = 128) with quantum reconstructions on coarse grids (Nc). For the explicit schemes, the identity coefficient matrix makes inversion trivial; their different numerical dissipation and dispersion provide three distinct right-hand sides for testing state preparation and reconstruction. Crank–Nicolson supplies the nontrivial implicit solve. The algorithmic and implementation contributions are: 1) a common formulation of the explicit updates and the Hermitian reformulation of the implicit CN system, 2) circuit-level HHL implementation with phase-parameter selection and Fourier-based evolution, validated against direct classical solves, and 3) a clock-free Fourier implementation with signed-field and norm reconstruction, evaluated using the ibm rensselaer measurements and recorded circuit resources. Although HHL and Fourier diagonalization are established methods [3, 14], our con-tribution is their implementation and evaluation for the explicit and implicit periodic-advection systems considered here. We validate our circuit-level HHL implementa-tion in noiseless simulation and evaluate the separate clock-free Fourier construction on quantum hardware. The comparison examines reconstructed-field accuracy and recorded circuit resources without claiming an algorithmic advantage for the explicit schemes. The rest of the paper is organized as follows. In Section 2, we describe the gov-erning equation and finite difference discretization schemes. Linear systems of equa-tions are established for three explicit (Explicit Upwind Differencing, Lax-Friedrichs, Lax-Wendroff) and one implicit (Crank-Nicolson) schemes. In Section 3, our imple-mented HHL algorithm for the four discretization schemes is presented. The handling of non-Hermitian systems for Crank-Nicolson and the circulant structure for periodic boundary conditions are described in detail. The noiseless HHL validation results and the experimental results of our clock-free Fourier solver executed on real IBM quan-tum hardware ( ibm rensselaer ) are presented in Section 4, followed by a discussion in Section 5. Finally, we conclude with our findings in Section 6. 
+
+2. Methodology. 2.1. Governing Equation and Discretization. We consider 1D linear ad-vection equation, which describes the transport of a scalar quantity ϕ with constant velocity u:(2.1) ∂ϕ ∂t + u ∂ϕ ∂x = 0 The domain is defined as x ∈ [0 , L ] with periodic boundary conditions ϕ(0 , t ) = ϕ(L, t ). The simulation parameters are length L = 2 .0, velocity u = 0 .2, and Courant number 
+
+α = u∆t 
+
+> ∆x
+
+= 0 .8. The simulation runs until time Ts = 0 .5. The initial condition, representing a distinct wave packet, is given by: (2.2) ϕ(x, 0) = 
+
+(
+
+sin(4 π(x − 0.5)) if 0 .5 ≤ x ≤ 1.50 otherwise QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 3The exact solution is the periodic translation ϕ(x, t ) = ϕ(( x−ut ) mod L, 0). There is no physical diffusion in this equation. Therefore, the damping in the FD solutions is purely numerical. In the quantum benchmark, preceding time steps are advanced classically and the circuit solves the final-step linear system using the resulting right-hand side. The experiment therefore tests one discrete solve and its readout, rather than an entirely quantum time-marching calculation. 
+
+2.2. Classical Finite Difference Schemes. To discretize Eq. (2.1), we use a fine grid with Nf ull = 128 points at xi = ( i + 1 /2) L/ 128, i = 0 , . . . , 127. Each coarse grid retains every 128 /N c-th fine-grid point, with spacing ∆ x = L/N c and the same offset L/ 256. Time levels are tn = n∆t, and spatial subscripts in the following stencils are interpreted periodically. We benchmark four distinct schemes—Explicit Upwind Differencing, Lax–Friedrichs, Lax–Wendroff, and Crank–Nicolson—as defined below. 
+
+2.2.1. Explicit Upwind Differencing (EUD). This first-order scheme uses backward differencing in space (for u > 0). It is stable for α ≤ 1 but introduces significant numerical dissipation (smearing): (2.3) ϕn+1  
+
+> i
+
+= ϕni − α(ϕni − ϕni−1)To formulate this for a quantum linear solver AEU D ϕn+1 = bnEU D , the matrix AEU D 
+
+and right-hand side vector bnEU D under periodic boundary conditions are: (2.4) AEU D =
+
+
+
+1 0 · · · 00 1 · · · 0... ... . . . ...0 0 · · · 1
+
+ , bnEU D =
+
+
+
+ϕn 
+
+> 1
+
+− α(ϕn 
+
+> 1
+
+− ϕnN )
+
+ϕn 
+
+> 2
+
+− α(ϕn 
+
+> 2
+
+− ϕn 
+
+> 1
+
+)...
+
+ϕnN − α(ϕnN − ϕnN −1)
+
+
+
+2.2.2. Lax–Friedrichs (LF). The LF scheme averages the spatial term to im-prove stability, though it remains first-order accurate: (2.5) ϕn+1  
+
+> i
+
+= 12 (ϕni+1 + ϕni−1) − α
+
+2 (ϕni+1 − ϕni−1)The corresponding linear system ALF ϕn+1 = bnLF is defined by: (2.6) ALF =
+
+
+
+1 0 · · · 00 1 · · · 0... ... . . . ...0 0 · · · 1
+
+ , bnLF =
+
+ 
+
+> 12
+
+(ϕn 
+
+> 2
+
++ ϕnN ) − α 
+
+> 2
+
+(ϕn 
+
+> 2
+
+− ϕnN ) 
+
+> 12
+
+(ϕn 
+
+> 3
+
++ ϕn 
+
+> 1
+
+) − α 
+
+> 2
+
+(ϕn 
+
+> 3
+
+− ϕn 
+
+> 1
+
+)... 
+
+> 12
+
+(ϕn 
+
+> 1
+
++ ϕnN −1) − α 
+
+> 2
+
+(ϕn 
+
+> 1
+
+− ϕnN −1)
+
+
+
+2.2.3. Lax–Wendroff (LW). To reduce diffusion, the LW scheme expands the Taylor series to second order, resulting in a more accurate but dispersive scheme: (2.7) ϕn+1  
+
+> i
+
+= ϕni − α
+
+2 (ϕni+1 − ϕni−1) + α2
+
+2 (ϕni+1 − 2ϕni + ϕni−1)In matrix form ALW ϕn+1 = bnLW , the system is: (2.8) 
+
+ALW =
+
+
+
+1 0 · · · 00 1 · · · 0... ... . . . ...0 0 · · · 1
+
+ , bnLW =
+
+
+
+ϕn 
+
+> 1
+
+− α 
+
+> 2
+
+(ϕn 
+
+> 2
+
+− ϕnN ) + α2 
+
+> 2
+
+(ϕn 
+
+> 2
+
+− 2ϕn 
+
+> 1
+
++ ϕnN )
+
+ϕn 
+
+> 2
+
+− α 
+
+> 2
+
+(ϕn 
+
+> 3
+
+− ϕn 
+
+> 1
+
+) + α2 
+
+> 2
+
+(ϕn 
+
+> 3
+
+− 2ϕn 
+
+> 2
+
++ ϕn 
+
+> 1
+
+)...
+
+ϕnN − α 
+
+> 2
+
+(ϕn 
+
+> 1
+
+− ϕnN −1) + α2 
+
+> 2
+
+(ϕn 
+
+> 1
+
+− 2ϕnN + ϕnN −1)
+
+4 B. YALCIN AND L. T. ZHANG 
+
+2.2.4. Crank–Nicolson (CN). This is an implicit, second-order scheme that is neutrally stable and non-dissipative for linear advection. It averages the spatial derivatives at time steps n and n + 1: (2.9) ϕn+1  
+
+> i
+
++ α
+
+4 (ϕn+1  
+
+> i+1
+
+− ϕn+1  
+
+> i−1
+
+) = ϕni − α
+
+4 (ϕni+1 − ϕni−1)Eq. (2.9) creates a cyclic tridiagonal system of linear equations ACN ϕn+1 = bnCN 
+
+that must be solved at every step. Incorporating periodic boundary conditions, the matrix ACN and the right-hand side vector bnCN are explicitly structured as: (2.10) ACN =
+
+
+
+1 α 
+
+> 4
+
+0 · · · − α
+
+> 4
+
+− α 
+
+> 4
+
+1 α 
+
+> 4
+
+· · · 00 − α 
+
+> 4
+
+1 . . . ...... ... . . . . . . α 
+
+> 4
+> α
+> 4
+
+0 · · · − α 
+
+> 4
+
+1
+
+
+
+, bnCN =
+
+
+
+ϕn 
+
+> 1
+
+− α 
+
+> 4
+
+(ϕn 
+
+> 2
+
+− ϕnN )
+
+ϕn 
+
+> 2
+
+− α 
+
+> 4
+
+(ϕn 
+
+> 3
+
+− ϕn 
+
+> 1
+
+)...
+
+ϕnN − α 
+
+> 4
+
+(ϕn 
+
+> 1
+
+− ϕnN −1)
+
+
+
+The periodic CN matrix is only mildly conditioned for this experiment. Its squared singular values are 1 + ( α2/4) sin 2(2 πk/N c). For the powers-of-two grids considered here, (2.11) κ2(ACN ) = p1 + α2/4, κ2(ATCN ACN ) = 1 + α2/4.
+
+At fixed α = 0 .8, the condition numbers κ2(ACN ) and κ2(ATCN ACN ) are approxi-mately 1 .077 and 1 .16, respectively, independent of refinement over the powers-of-two grids considered. Consequently, increasing ill-conditioning with grid refinement can-not explain the hardware errors in this fixed-Courant test. 
+
+3. Quantum HHL Algorithm Framework. 3.1. Brief Review of the Quantum HHL Algorithm. We construct the HHL circuits in this work rather than call a packaged Qiskit HHL solver. Our code assembles state preparation, controlled matrix evolution, phase estimation, recipro-cal rotation, and uncomputation, and selects the phase-estimation parameters. It uses Qiskit library components for state preparation, QFT, and reciprocal rotation; these components are not new algorithms introduced here. Qiskit supplies the circuit-building, simulation, transpilation, and hardware-execution tools for our implemen-tation. The core task is to solve Ax = b for the vector x. In the context of our explicit schemes, A is exactly the identity matrix I. For the implicit CN scheme, A is the cyclic tridiagonal matrix defined in Eq. (2.10). The standard HHL algorithm [3] provides a method to solve linear systems by finding a quantum state |x⟩ proportional to the solution vector x. The implementation considered here assumes A is Hermitian positive definite and that the right-hand side can be efficiently encoded into a quantum state |b⟩ = P 
+
+> j
+
+βj |uj ⟩, where |uj ⟩ are the eigenvectors of A with corresponding eigenvalues λj . The evolution parameter τ is distinct from the PDE time step. In the ideal exact-phase description, the algorithm proceeds in three main phases. 1) Quantum Phase Estimation (QPE): The unitary operator U = eiAτ is applied conditionally by a register of clock (ancilla) qubits to the input state |b⟩. This extracts the eigenvalues λj of the matrix A and stores them in the ancilla register in binary representation, transforming the state into a superposition of eigenvectors entangled with their corresponding eigenvalues: QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 5
+
+P 
+
+> j
+
+βj |λj ⟩| uj ⟩. 2) Controlled Rotation: An additional auxiliary qubit, initially in the state |0⟩, is rotated by an angle θ = 2 arcsin( C/λ j ), conditioned on the eigenvalue register. This step effectively performs the matrix inversion operation λ−1 
+
+> j
+
+, mapping the state to P 
+
+> j
+
+βj |λj ⟩| uj ⟩
+
+q 
+
+1 − C2
+
+> λ2
+> j
+
+|0⟩ + Cλj |1⟩
+
+
+
+, where C is a normalization constant chosen to be smaller than the minimum eigenvalue in magnitude ( C ≤ min |λj |). 3) Inverse QPE: The phase estimation circuit is applied in reverse (adjoint) to uncompute the eigenvalue register, disentangling the clock qubits and returning them to |0⟩. Upon measuring the auxiliary qubit in the |1⟩ state, the remaining system collapses into the state proportional to A−1|b⟩, yielding the normalized solution to the linear system. With a finite clock register, phase estimation is approximate and residual clock entanglement can affect the solution. We therefore validate the complete circuit in statevector simulation, retaining the ancilla-1, clock-0 branch and comparing its nor-malized state with a direct classical solve. For the recorded CN test at Nc = 16, increasing the clock from two to six qubits, with the evolution parameter selected for each clock size, raises the fidelity from approximately 0 .4499 to 0 .99999. State fidelity is distinct from the field-error metric used below. Circuit designs and small experimental demonstrations of HHL provide relevant precedents [6, 12, 13]. Each phase has a distinct role in this HHL construction. Quantum Phase Esti-mation is used because the inversion λ−1 
+
+> j
+
+cannot be applied directly to the unknown eigenbasis of A; the eigenvalues must first be written into an addressable ancilla reg-ister where each eigencomponent can be operated on independently. The controlled rotation then carries out the actual inversion by weighting each eigencomponent by 1/λ j , which is the step that solves the linear system. Finally, the inverse QPE is nec-essary to disentangle the clock register from the solution. Without it, the measured state would remain correlated with the eigenvalue information rather than collapsing onto the normalized solution A−1b alone. 
+
+3.2. Handling Non-Hermitian Systems. The standard HHL algorithm re-quires A to be Hermitian. The matrix ACN derived from the advection equation is generally non-Hermitian (due to the skew-symmetric first derivative). Since A is real-valued, we restore Hermiticity by left-multiplying by the transpose AT and solving the resulting normal-equation system: (3.1) AT Ax = AT b
+
+The product AT A is symmetric positive definite when A is invertible. This is a normal-equation reformulation, not a preconditioner, and the right-hand side must also be transformed. It squares the condition number, κ2(AT A) = κ2(A)2, which can be costly for poorly conditioned systems. Equation (2.11) shows that the penalty is small for the present CN stencil, so the transformation alone does not establish a cause of hardware degradation. For a complex nonsingular implicit system, the corresponding construction uses 
+
+A†A and A†b. A Hermitian block embedding is another option [3]; normal equa-tions are not the only way to handle a non-Hermitian matrix. Applying either route to more general CFD equations requires suitable matrix access and preparation of the transformed input. Variable coefficients and nonperiodic boundaries also require reconsidering the Fourier implementation used here. 
+
+3.3. Circulant HHL. The constant-coefficient stencil and periodic boundary conditions make the matrices circulant. Their eigenvectors are Fourier modes. Writing 6 B. YALCIN AND L. T. ZHANG 
+
+Ah = AT A and bh = AT b for CN, or Ah = I and bh = b for the explicit schemes, the code uses (3.2) Ah = F diag( μk)F†, μk = 1 + α2
+
+4 sin 2
+
+ 2πk Nc
+
+
+
+for CN; the explicit eigenvalues are all one. Here F is the Fourier matrix under the convention implemented in the code. The eigenvalues are computed classically by applying a fast Fourier transform (FFT) to the matrix’s first column. The quantum basis changes use quantum Fourier transform (QFT) circuits. The classical FFT and the quantum QFT therefore play different roles. Such use of circulant structure is established [14]. Here, we implement and eval-uate this structure for the explicit and implicit advection systems. Our HHL im-plementation supports dense evolution and evolution constructed from Fourier basis changes and diagonal phase gates. In the shared-QFT HHL construction, one system-register QFT pair encloses the forward controlled evolution sequence, and another pair is used for uncomputation. The clock and reciprocal rotation remain present. This changes how matrix evolution is implemented within HHL; it does not replace HHL’s phase-estimation and inversion stages. The known eigenvalues also permit a separate construction without phase esti-mation. Prepare |bh⟩, apply F†, perform an ancilla rotation of angle 2 arcsin( Cμ/μ k)controlled by Fourier index k, and apply F. Here 0 < C μ ≤ min k μk. Conditioning on ancilla outcome 1 gives a state proportional to A−1 
+
+> h
+
+bh. This clock-free Fourier multiplier is the construction used in all reported hardware fields and their noiseless finite-shot comparisons. It is distinct from full HHL, which is validated in statevector simulation. 
+
+Fig. 1: Logical clock-free Fourier multiplier for CN at Nc = 16. This construction is transpiled for hardware execution. The diagram omits measurements and physical routing; the reciprocal rotations use the classically known eigenvalues. QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 7
+
+3.4. Circuit Implementation Details. HHL uses a system register, a clock register, and one success ancilla. The system register has nsys = log 2 Nc qubits. The comparison implementation uses three clock qubits for the explicit schemes and five (Nc ≤ 8) or six ( Nc ≥ 16) for CN. The Fourier multiplier uses only nsys + 1 logical qubits. Its spectrum and controlled rotations are specified classically, and arbitrary amplitude preparation has a cost that grows with input size. We do not assume these operations are free in an end-to-end speedup claim. The software uses Qiskit 2.5.2, Aer 0.17.2, and IBM Runtime 0.49.0 [8]. Figure 2 illustrates the logical HHL implementation for the LW final-step system at Nc = 4 and 32. Each example has three clock qubits and uses τ = π to encode the identity eigenvalue exactly. The conditional state agrees with the direct solution to numerical precision. These are simulation illustrations, not transpiled hardware circuits. Tables 1 and 2 report the resources of the actual submitted Fourier circuits in the 
+
+ibm rensselaer native gate set, separately from the HHL illustrations. Table 1: Submitted clock-free Fourier circuits for the explicit Lax–Wendroff scheme on ibm rensselaer (Nighthawk revision 1). 
+
+Nc nsys qlog qact Depth CZ Shots 4 2 3 4 187 52 20,000 8 3 4 4 810 222 20,000 16 4 5 5 2,069 809 20,000 32 5 6 8 5,557 2,324 40,000 64 6 7 9 14,997 6,441 80,000 
+
+nsys = log 2 Nc counts system qubits; qlog = nsys + 1 includes the success ancilla; qact counts all physical qubits touched by native operations, including routing. Depth and CZ count describe the submitted computational-basis circuit. Each job also contains log 2 Nc Hadamard-basis circuits, with the same shots per circuit. The Nc = 4 , 8 rows are resource records for fixed-Courant experiments ending at t = 2 , 1; only Nc = 16 , 32 , 64 match the field comparison at t = 0 .5. The LW Nc = 64 job uses the August 25 calibration and a different layout; the other rows use the August 24 calibration. 
+
+Table 2: Submitted clock-free Fourier circuits for the implicit Crank–Nicolson normal equations on ibm rensselaer (Nighthawk revision 1). 
+
+Nc nsys qlog qact Depth CZ Shots 4 2 3 4 186 52 20,000 8 3 4 4 799 222 20,000 16 4 5 5 2,066 809 20,000 32 5 6 8 5,568 2,324 40,000 64 6 7 8 17,436 6,860 80,000 
+
+nsys = log 2 Nc counts system qubits; qlog = nsys + 1 includes the success ancilla; qact counts all physical qubits touched by native operations, including routing. Depth and CZ count describe the submitted computational-basis circuit. Each job also contains log 2 Nc Hadamard-basis circuits, with the same shots per circuit. The Nc = 4 , 8 rows are resource records for fixed-Courant experiments ending at t = 2 , 1; only Nc = 16 , 32 , 64 match the field comparison at t = 0 .5. 8 B. YALCIN AND L. T. ZHANG     
+
+> (a) Logical HHL at Nc= 4: two system qubits and three clock qubits
+> (b) Logical HHL at Nc= 32: five system qubits and three clock qubits
+
+Fig. 2: HHL circuits for the explicit LW system, showing preparation, phase esti-mation, reciprocal rotation, and uncomputation. The additional ancilla is used for postselection. Both diagrams illustrate noiseless HHL validation; the hardware uses the Fourier circuit in Fig. 1. 
+
+3.5. Hardware and Error Metrics. We use Qiskit AerSimulator for noiseless sampling and the IBM ibm rensselaer backend at Rensselaer Polytechnic Institute. Archived device metadata identify a 120-qubit Nighthawk revision 1 processor with native CZ gates. The submitted circuits use 4–9 active physical qubits after routing. Nineteen of the twenty scheme–grid hardware jobs use the August 24, 2026 calibration; LW at Nc = 64 uses the August 25 calibration and a different layout. Job identifiers, native circuits, and their associated calibration records are retained with the data. The field-error plots use the exact translated packet ϕexact evaluated on the 128-point grid. If bxc is the reconstructed coarse field and Iper denotes periodic linear QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 9interpolation, the relative error is (3.3) E = ∥I per bxc − ϕexact ∥2
+
+∥ϕexact ∥2
+
+.
+
+The fine-grid classical solution is a separate visual reference. To isolate reconstruction from discretization and interpolation, we also use the native error (3.4) e = ∥bxc − xc∥2
+
+∥xc∥2
+
+,
+
+where xc is the exact classical solution of the same coarse discrete system. The same definitions are applied separately to noiseless finite-shot and hardware reconstructions. These error norms are not additive. Each measurement setting uses 20,000 shots for Nc ≤ 16, 40,000 for 32, and 80,000 for 64. The hardware data contain twenty scheme–grid jobs and 100 measurement settings. Only the twelve jobs at Nc = 16 , 32 , 64 match the common final time 
+
+Ts = 0 .5: their matrices and right-hand sides agree with the common-time systems. The Nc = 4 , 8 fixed-Courant hardware runs reached t = 2 , 1 and are included only as resource records, not as fields at Ts = 0 .5. No measurement-error mitigation is applied. Circuit depth is reported as a gate-layer count; it cannot be compared directly with a coherence time without circuit-duration information. A signed field includes both positive and negative values. Computational-basis measurements conditioned on ancilla 1 determine the magnitudes of the normalized solution. An additional Hadamard-basis setting for each system qubit gives interfer-ence information for relative-sign recovery, for a total of log 2 Nc + 1 settings. The reconstruction propagates these signs along a maximum spanning tree weighted to-ward larger amplitudes. Small amplitudes and disconnected support can make sign recovery unstable or ambiguous. The field norm is estimated from the computational-basis ancilla success fraction 
+
+bPcomp using (3.5) \∥xc∥2 =
+
+q bPcomp ∥bh∥2
+
+Cμ
+
+.
+
+This relation is exact for the ideal Fourier multiplier, but hardware noise can bias the estimate. The reconstructed field is aligned with the exact coarse solution by one global sign before computing errors; component magnitudes and relative signs otherwise come from the counts. Ancilla success alone is not a measure of solution fidelity. 
+
+4. Results and Analysis. In this section we compare the classical and quantum results. We first establish the classical baseline for the four finite difference schemes on the fine grid. We then compare noiseless finite-shot Fourier reconstructions with execution of the same construction on ibm rensselaer . Finally, we examine field error and circuit resources as functions of coarse-grid resolution, retaining the distinction between explicit controls and the implicit CN system. 
+
+4.1. Classical Benchmarks. Figure 3 illustrates the behavior of the classical schemes. LW and CN retain more of the packet amplitude but introduce dispersive error, whereas the more dissipative EUD and LF schemes damp the peak amplitude. The exact translated packet provides a reference for these numerical differences. 10 B. YALCIN AND L. T. ZHANG 
+
+Fig. 3: Classical FD schemes on the fine grid ( N = 128) at Ts = 0 .5. The gray curve is the initial condition, the black dashed curve is its exact periodic translation, and the colored curves show the four numerical schemes. 
+
+4.2. Quantum Simulation vs. Hardware Execution. HHL statevector tests validate the discrete linear-solver implementation, while the profiles below evaluate signed Fourier reconstructions with finite measurements. All displayed fields reach 
+
+Ts = 0 .5. The black solid curve is the exact transported packet and the gray dotted curve is the fine-grid classical solution for the corresponding scheme. Hardware pro-files are available at Nc = 16 , 32 , 64. The observed discrepancies include circuit and readout effects and sensitivity of sign and norm reconstruction; these data alone do not identify a universal hardware failure threshold. 
+
+4.2.1. Explicit Schemes (EUD, LF, LW). For the explicit schemes, the co-efficient matrix is the identity (Eqs. 2.4, 2.6, and 2.8). Their right-hand sides differ because EUD, LF, and LW have different dissipation and dispersion. Figures 4, 5, and 6 show that the noiseless reconstructions approach the exact transported packet on the resolved grids, while the Nc = 4 , 8 samples poorly resolve it. At Nc = 64, the noiseless field errors are 0.069, 0.127, and 0.032 for EUD, LF, and LW. The hardware errors are 1.165, 1.143, and 1.186, respectively, and substantial errors already occur at Nc = 16. The data do not support a claim that all three schemes remain accurate up to a fixed 32-point threshold. QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 11 
+
+(a) Noiseless finite-shot Fourier reconstruction (Explicit Upwind) 
+
+(b) Hardware Execution (Explicit Upwind) 
+
+Fig. 4: Explicit Upwind comparison at Ts = 0 .5. The exact transported packet and fine-grid classical solution are shown as references. Hardware curves include only 
+
+Nc = 16 , 32 , 64. 12 B. YALCIN AND L. T. ZHANG 
+
+(a) Noiseless finite-shot Fourier reconstruction (Lax–Friedrichs) 
+
+(b) Hardware Execution (Lax–Friedrichs) 
+
+Fig. 5: Lax–Friedrichs comparison at Ts = 0 .5. The noiseless curves retain the nu-merical damping of the scheme; hardware introduces additional reconstruction error. Only Nc = 16 , 32 , 64 have hardware data for this final time. QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 13 
+
+(a) Noiseless finite-shot Fourier reconstruction (Lax–Wendroff) 
+
+(b) Hardware Execution (Lax–Wendroff) 
+
+Fig. 6: Lax–Wendroff comparison at Ts = 0 .5. Hardware reconstruction errors occur across the measured grids Nc = 16 , 32 , 64; the curves do not establish a universal onset of failure at 32 points. 14 B. YALCIN AND L. T. ZHANG 
+
+4.2.2. Implicit Scheme (Crank-Nicolson). The implicit CN scheme (Fig. 7) requires the normal-equation solve in Eq. 3.1. Although this squares the condition number, Eq. (2.11) gives only 1 .16 for AT A at α = 0 .8. The noiseless Fourier field errors decrease from 0.528 at Nc = 16 to 0.200 at 32 and 0.077 at 64. The corre-sponding exact classical coarse-field errors are 0.530, 0.206, and 0.079, showing that the observed noiseless reconstructions largely follow the discretization and interpola-tion error in these samples. The hardware CN errors are 0.665, 1.052, and 1.168 at Nc = 16 , 32 , 64. CN has the smallest observed field error among the four schemes at 16 points, but it is not consistently best at the larger sizes. Its native reconstruction errors are 0.653, 1.106, and 1.219, compared with noiseless native errors of approximately 0.014, 0.014, and 0.011. Thus the hardware degradation is not evidence of a growing condition number or a phase-estimation error floor: the spectrum remains mild, and these Fourier circuits have no clock register. Each reported hardware case is one archived job, so these comparisons do not establish a repeatable advantage for CN. 
+
+> (a) Noiseless finite-shot Fourier reconstruction (Crank–Nicolson)
+
+Fig. 7: Crank–Nicolson scheme comparison. (Figure continues on next page) QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 15 
+
+> (b) Hardware Execution (Crank–Nicolson)
+
+Fig. 7: Crank–Nicolson comparison at Ts = 0 .5 (continued). The hardware Fourier reconstructions use the mildly conditioned normal-equation system. Their field errors cannot be attributed to the normal-equation condition number alone. 
+
+4.3. Error Scaling Analysis. Figure 8 summarizes errors against the exact transported packet at Ts = 0 .5. The noiseless curves decrease on the resolved grids; the hardware curves do not show the same improvement. No common-time hardware errors are reported at Nc = 4 , 8. The observed trends do not establish an asymptotic convergence order or a universal failure threshold at Nc = 32. Two comparisons help interpret these results. The field error E includes dis-cretization, periodic interpolation, and reconstruction, whereas the native error e com-pares the measured field with the exact discrete solution before interpolation. For the recorded noiseless reconstructions at Nc = 16 , 32 , 64, native errors are approximately 0.008–0.014 across the four schemes. Finite sampling can still change relative-sign decisions, especially near zero amplitudes. In the accompanying resampling analysis, noiseless EUD at Nc = 16 has observed field error 0.347 but a conditional 2.5–97.5 percentile range of approximately 0.346–0.934. These ranges describe sensitivity to the existing counts, not independent hardware repetitions or confidence intervals with established coverage. Good agreement of an individual noiseless sample is therefore not a guarantee of stable full-field recovery. Figure 9 directly compares the native reconstruction errors and submitted CZ counts. At Nc = 16 , 32, all four schemes use 809 and 2,324 CZ gates, respectively. CN depths are 2,066 and 5,568, close to LW’s 2,069 and 5,557. At Nc = 64, EUD, LF, and CN use 6,860 CZ gates; LW uses 6,441 but has a different calibration and layout. The explicit matrices are better conditioned than CN, but this small conditioning difference does not rank either the observed errors or the two-qubit counts in a simple way. 16 B. YALCIN AND L. T. ZHANG 
+
+(a) Noiseless finite-shot relative field error against the exact translated packet QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 17 
+
+(b) Hardware relative field error against the exact translated packet 
+
+Fig. 8: Relative field error versus Nc at Ts = 0 .5, using periodic interpolation. Dotted curves show the exact classical coarse-grid error under the same policy. Hardware points are limited to Nc = 16 , 32 , 64. The smallest two grids in (a) poorly resolve the packet. 18 B. YALCIN AND L. T. ZHANG 
+
+Fig. 9: CN versus the three explicit controls at Ts = 0 .5. Left: native error e against the exact discrete solution, with dashed noiseless and solid hardware curves. Right: actual CZ counts for the submitted computational-basis circuits. LW at Nc = 64 uses a different calibration and layout. QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 19 
+
+5. Discussion. The results illustrate the practical costs of applying quantum linear solvers to CFD. Theoretical HHL advantages depend on matrix access, condi-tioning, input preparation, and output requirements. In the present implementation, encoding classical data and reconstructing a signed field are explicit costs. Full HHL is assessed in noiseless statevector simulation; the hardware uses the clock-free Fourier construction, so hardware errors should not be attributed to QPE. This benchmark treats only the final time-step system quantum mechanically and does not demon-strate an end-to-end computational speedup. For the explicit schemes (EUD, LF, LW), the linear system is trivial ( A = I), and classical time-stepping is efficient. These schemes are controls for different prepared fields rather than competitive applications of a quantum inverse. Their different dissipation, dispersion, and small-amplitude components test reconstruction under three right-hand sides. They help assess input-dependent effects, but do not perfectly isolate inversion error from hardware or measurement error. All three controls exhibit substantial hardware field errors despite ideal matrix conditioning. For CN, the normal equations provide a positive-definite system compatible with the implemented HHL reciprocal. This reformulation is one choice, and its condition number remains mild for the present stencil. CN’s measured circuit resources are close to those of the explicit controls at 16 and 32 points, and its errors are not uni-formly larger. A causal test of conditioning would require varying the spectrum while controlling inputs, compilation, layout, calibration, and readout. Future work may compare preconditioned formulations [9], variational quantum linear solvers [10], or other implementations for non-Hermitian CFD systems, but their practical accuracy and cost would need separate evaluation. 
+
+6. Conclusions. This study bridges a critical gap in quantum computational fluid dynamics by developing and benchmarking a tailored, circuit-level HHL imple-mentation for the 1D linear advection equation. Rather than relying on black-box solvers, we constructed an end-to-end pipeline from Qiskit components, enabling di-rect performance evaluations on IBM’s Nighthawk processor. A primary contribution of this work is the adaptation of the HHL protocol to the unique demands of CFD numerical schemes. This includes a normal-equation reformulation to process the non-Hermitian Crank–Nicolson implicit system—which we demonstrate introduces negligible condition-number penalties—and the development of a clock-free Fourier multiplier that bypasses traditional phase estimation, making hardware execution vi-able on current NISQ devices. Furthermore, we introduce a robust signed-field and norm reconstruction proto-col that effectively translates raw quantum state measurements back into physical macroscopic flow fields utilizing Hadamard-basis interference. While noiseless simu-lations successfully recovered the transported packet on resolved grids, execution on physical hardware revealed substantial error retention across both explicit and im-plicit schemes. These findings highlight that algorithmic conditioning alone does not dictate hardware fidelity, and practical speedups remain tightly bounded by current device noise. Ultimately, by providing a validated, end-to-end implementation for implicit time integration, this work establishes a concrete architectural foundation for encoding, executing, and measuring more complex quantum CFD problems. 
+
+Code Availability. The code and supporting data are publicly available at https://github.com/batuhanyalcin/quantum-hhl-periodic-advection. The repository includes quantum_hhl_corrected.ipynb , analysis scripts, specified dependency ver-sions, and reproduction instructions. The project code and documentation are dis-20 B. YALCIN AND L. T. ZHANG 
+
+tributed under the MIT license. The accompanying supporting_data.zip contains measurement counts, job iden-tifiers, submitted native circuits, calibration records, and the common-time and reconstruction-sensitivity analyses. The script prepare_data.py verifies and extracts these materi-als. The manuscript figures and tables can be regenerated from the saved data using 
+
+analysis/make_overleaf_figures.py and analysis/build_overleaf_tables.py ,respectively, without submitting new quantum hardware jobs. 
+
+Acknowledgments. We thank IBM Quantum and Rensselaer Polytechnic In-stitute for access to ibm rensselaer (Nighthawk revision 1). Generative AI assis-tance from Anthropic Claude was utilized for phrasing, grammar, organization, and language revision. The authors assume responsibility for all content, including the scientific claims, code, data, verification of results, and the final manuscript QUANTUM HHL ALGORITHM FOR 1D LINEAR ADVECTION EQUATION 21 
+
+REFERENCES [1] R. J. LeVeque , Finite Difference Methods for Ordinary and Partial Differential Equations ,SIAM, 2007. [2] J. D. Anderson , Computational Fluid Dynamics: The Basics with Applications , McGraw-Hill, 1995. [3] A. W. Harrow, A. Hassidim, and S. Lloyd , Quantum algorithm for linear systems of equa-tions , Physical Review Letters, 103 (2009), p. 150502. [4] A. M. Childs, R. Kothari, and R. D. Somma , Quantum algorithm for systems of linear equa-tions with exponentially improved dependence on precision , SIAM Journal on Computing, 46 (2017), pp. 1920–1950. [5] F. Gaitan , Finding flows of a Navier–Stokes fluid through quantum computing , npj Quantum Information, 6 (2020), p. 61. [6] Y. Cao, A. Daskin, S. Frankel, and S. Kais , Quantum circuit design for solving linear systems of equations , Molecular Physics (2012), https://doi.org/10.1080/00268976.2012. 668289. [7] J. Preskill , Quantum Computing in the NISQ era and beyond , Quantum, 2 (2018), p. 79. [8] Qiskit contributors , Qiskit: An Open-source Framework for Quantum Computing , https: //qiskit.org/, 2023. [9] B. D. Clader, B. C. Jacobs, and C. R. Sprouse , Preconditioned quantum linear system algorithm , Physical Review Letters, 110 (2013), p. 250504. [10] C. Bravo-Prieto, R. LaRose, M. Cerezo, Y. Subasi, L. Cincio, and P. J. Coles , Varia-tional quantum linear solver , Quantum, 7 (2023), p. 1188. [11] A. Montanaro and S. Pallister , Quantum algorithms and the finite element method , Phys-ical Review A, 93 (2016), p. 032324. [12] X.-D. Cai et al. , Experimental quantum computing to solve systems of linear equations , Phys-ical Review Letters, 110 (2013), p. 230501. [13] J. Pan et al. , Experimental realization of quantum algorithm for solving linear systems of equations , Physical Review A, 89 (2014), p. 022313. [14] S. S. Zhou and J. B. Wang , Efficient quantum circuits for dense circulant and circulant-like operators , Royal Society Open Science, 4 (2017), p. 160906.

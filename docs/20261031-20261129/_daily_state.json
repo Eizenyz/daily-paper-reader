@@ -1,0 +1,137 @@
+{
+  "date": "20261031-20261129",
+  "date_label": "2026-10-31 ~ 2026-11-29",
+  "generated_at": "2026-11-29 07:31:17 UTC",
+  "recommend_exists": true,
+  "run_count": 1,
+  "papers": [
+    {
+      "paper_id": "2611.01167v1",
+      "route": "20261031-20261129/2611.01167v1-quantum-hhl-algorithm-for-solving-1d-linear-advection-equation-using-explicit-and-implicit-finite-difference-schemes",
+      "title": "Quantum HHL Algorithm for Solving 1D Linear Advection Equation Using Explicit and Implicit Finite Difference Schemes",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "用HHL量子线性求解器求解离散化对流偏微分方程",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.02357v2",
+      "route": "20261031-20261129/2611.02357v2-quantum-simulation-of-dissipative-acoustic-and-elastic-waves-by-schrodingerization-absorbing-boundaries-and-explicit-polynomial-size-circuits",
+      "title": "Quantum simulation of dissipative acoustic and elastic waves by Schr\\\"odingerization: absorbing boundaries and explicit polynomial-size circuits",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "利用Schrödinger化实现含吸收边界的耗散波动动力学并给出显式多项式规模电路",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.26582v1",
+      "route": "20261031-20261129/2611.26582v1-end-to-end-quantum-algorithm-for-differential-equations-application-to-simulating-a-biomolecular-system",
+      "title": "End-to-End Quantum Algorithm for Differential Equations: Application to Simulating a Biomolecular System",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 9.0,
+      "evidence": "接受经典输入并返回经典输出的端到端量子微分方程算法",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.06651v1",
+      "route": "20261031-20261129/2611.06651v1-efficient-quantum-ultraspherical-transform-and-a-well-conditioned-quantum-spectral-method",
+      "title": "Efficient quantum ultraspherical transform and a well-conditioned quantum spectral method",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "量子谱方法求解微分方程并构建高效变换",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.09593v1",
+      "route": "20261031-20261129/2611.09593v1-a-hybrid-quantum-classical-coarse-to-fine-finite-element-solver-for-heterogeneous-darcy-flow",
+      "title": "A Hybrid Quantum-Classical Coarse-to-Fine Finite Element Solver for Heterogeneous Darcy Flow",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "用量子线性系统算法求解偏微分方程离散化并恢复解",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.18100v1",
+      "route": "20261031-20261129/2611.18100v1-quantum-algorithmic-framework-for-finite-element-analysis-of-isotropic-linear-elastic-materials-via-efficient-block-encoding",
+      "title": "Quantum algorithmic framework for finite element analysis of isotropic linear elastic materials via efficient block-encoding",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "为QSVT线性求解器显式构造刚度矩阵的归一化块编码",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.18881v1",
+      "route": "20261031-20261129/2611.18881v1-double-randomized-quantum-singular-value-transformations-for-early-fault-tolerant-quantum-computers",
+      "title": "Double-Randomized Quantum Singular Value Transformations For Early Fault-Tolerant Quantum Computers",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "双重随机化 QSVT 降低矩阵函数的块编码深度",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    },
+    {
+      "paper_id": "2611.29631v1",
+      "route": "20261031-20261129/2611.29631v1-direct-quantum-simulation-of-compressible-navier-stokes-flow-via-finite-homotopy-linearisation",
+      "title": "Direct quantum simulation of compressible Navier-Stokes flow via finite homotopy linearisation",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "针对可压缩Navier-Stokes偏微分方程的直接量子模拟算法",
+      "first_seen_at": "2026-11-29 07:31:17 UTC",
+      "updated_at": "2026-11-29 07:31:17 UTC"
+    }
+  ]
+}

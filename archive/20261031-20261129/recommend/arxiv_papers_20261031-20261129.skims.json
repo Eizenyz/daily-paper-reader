@@ -1,0 +1,324 @@
+{
+  "mode": "skims",
+  "generated_at": "2026-11-29T07:30:42.298014+00:00",
+  "stats": {
+    "mode": "skims",
+    "forced_all_quick": true,
+    "min_score": 8.0,
+    "deep_divecandidates": 8,
+    "deep_cap": null,
+    "deep_selected": 0,
+    "quick_candidates": 8,
+    "quick_skim_target": null,
+    "quick_selected": 8
+  },
+  "deep_dive": [],
+  "quick_skim": [
+    {
+      "id": "2611.01167v1",
+      "source": "arxiv",
+      "title": "Quantum HHL Algorithm for Solving 1D Linear Advection Equation Using Explicit and Implicit Finite Difference Schemes",
+      "abstract": "This study develops and implements a Harrow-Hassidim-Lloyd (HHL) quantum algorithm for solving a one-dimensional linear advection equation with periodic boundary conditions. The governing equation is first discretized using a classical finite difference (FD) scheme to obtain a linear system suitable for quantum solution. We present a newly designed, circuit-level implementation of HHL assembled from Qiskit circuit components and exploit the circulant structure of the periodic discretization matrices through Fourier-based matrix evolution. The HHL algorithm is benchmarked with three explicit schemes and one implicit scheme. The implicit scheme requires a nontrivial linear solve arising from the discretized PDE on progressively finer grids, whereas the explicit schemes provide different input fields for testing state preparation and reconstruction with identity coefficient matrices. HHL solution states are validated against direct classical solves in noiseless simulation. For hardware execution, the periodic matrix structure permits a Fourier implementation that applies reciprocal eigenvalues without phase estimation. Results on the IBM Rensselaer Nighthawk processor are compared at a shared final time. Noiseless reconstructed fields approach the transported profile on resolved grids, while substantial hardware errors remain for both explicit and implicit schemes. Crank-Nicolson remains exceptionally well-conditioned and utilizes similar circuit re sources to the explicit controls, proving that hardware degradation in our tests was not driven by poor matrix conditioning. Ultimately, this study shows new means for HHL algorithms to study quantum CFD problems involving advection equations with implicit time integrations, while demonstrating how state preparation and measurement affect the practical performance of quantum solvers on current devices.",
+      "authors": [
+        "Batuhan Yalcin",
+        "Lucy T. Zhang"
+      ],
+      "primary_category": "physics.comp-ph",
+      "categories": [
+        "physics.comp-ph",
+        "physics.flu-dyn"
+      ],
+      "published": "2026-10-31T18:08:24+00:00",
+      "link": "https://arxiv.org/pdf/2611.01167v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 9.0,
+      "llm_evidence_en": "HHL quantum linear solver applied to discretized advection PDE",
+      "llm_evidence_cn": "用HHL量子线性求解器求解离散化对流偏微分方程",
+      "llm_evidence": "用HHL量子线性求解器求解离散化对流偏微分方程",
+      "canonical_evidence": "用HHL量子线性求解器求解离散化对流偏微分方程",
+      "llm_tldr_en": "This work implements a circuit-level HHL algorithm in Qiskit to solve a 1D linear advection equation discretized by finite difference schemes, exploiting circulant structure via Fourier-based evolution and benchmarking explicit and implicit schemes.",
+      "llm_tldr_cn": "针对一维线性对流方程难以高效数值求解的问题，作者先用有限差分格式将其离散为线性系统，再构造基于Qiskit电路级实现的HHL量子算法进行求解。方法利用周期边界下离散矩阵的循环结构，通过傅里叶基矩阵演化加速。实验对三种显式格式与一种隐式格式进行基准测试，其中隐式格式带来非平凡线性求解。该工作给出了端到端的量子求解流程并评估了不同离散方案的适用性。",
+      "llm_tldr": "针对一维线性对流方程难以高效数值求解的问题，作者先用有限差分格式将其离散为线性系统，再构造基于Qiskit电路级实现的HHL量子算法进行求解。方法利用周期边界下离散矩阵的循环结构，通过傅里叶基矩阵演化加速。实验对三种显式格式与一种隐式格式进行基准测试，其中隐式格式带来非平凡线性求解。该工作给出了端到端的量子求解流程并评估了不同离散方案的适用性。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum linear system solvers for time-dependent and time-independent linear ordinary differential equations and partial differential equations",
+      "matched_requirement_id": "req-6",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.02357v2",
+      "source": "arxiv",
+      "title": "Quantum simulation of dissipative acoustic and elastic waves by Schr\\\"odingerization: absorbing boundaries and explicit polynomial-size circuits",
+      "abstract": "Explicit quantum circuits for the acoustic and elastic wave equations, obtained by Hamiltonian simulation of their first-order forms, conserve energy and therefore describe closed domains: an outgoing wave reflects off the edge of the computational region or, with periodic boundaries, wraps around and re- enters from the opposite side. We open the domain with the simplest physical absorber, a graded sponge layer in which every wave field is damped at a rate that grows towards the outer edge, and implement the resulting dissipative dynamics on a quantum simulator by Schr\\\"odingerization, which turns a non- unitary linear evolution into a family of unitary ones by means of a single auxiliary variable. We derive the whole chain from the partial differential equation to the quantum circuit. An independent finite-difference solver confirms that damping all wave fields absorbs far better than the velocity-only damping mask. The damping step factorizes exactly into polynomially many multi-controlled phase gates. We demonstrate that gate-level simulations on up to 25 qubits agree with the classical solutions of the damped wave equations.",
+      "authors": [
+        "Hoang Anh Nguyen",
+        "Ali Tura"
+      ],
+      "primary_category": "physics.comp-ph",
+      "categories": [
+        "physics.comp-ph",
+        "quant-ph"
+      ],
+      "published": "2026-11-02T01:05:44+00:00",
+      "link": "https://arxiv.org/pdf/2611.02357v2",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 9.0,
+      "llm_evidence_en": "Schrodingerization implements dissipative wave dynamics with absorbing boundaries and explicit polynomial-size circuits",
+      "llm_evidence_cn": "利用Schrödinger化实现含吸收边界的耗散波动动力学并给出显式多项式规模电路",
+      "llm_evidence": "利用Schrödinger化实现含吸收边界的耗散波动动力学并给出显式多项式规模电路",
+      "canonical_evidence": "利用Schrödinger化实现含吸收边界的耗散波动动力学并给出显式多项式规模电路",
+      "llm_tldr_en": "Uses Schrodingerization to simulate dissipative acoustic and elastic wave equations with graded sponge absorbing layers, turning non-unitary evolution into unitary ones with explicit polynomial-size circuits.",
+      "llm_tldr_cn": "声波与弹性波方程的量子电路由一阶形式的哈密顿模拟得到，但能量守恒使计算域封闭，出射波会在边界反射或周期回绕。作者在域外加一层阻尼率向外递增的梯度海绵层吸收出射波，并用Schrödinger化把由此产生的非幺正线性演化转化为一族幺正演化。论文给出了显式的多项式规模量子电路，说明耗散型波方程可在量子模拟器上高效实现。该工作把非幺正动力学模拟与偏微分方程求解结合起来，对开放边界与耗散问题的量子算法具有直接参考价值。",
+      "llm_tldr": "声波与弹性波方程的量子电路由一阶形式的哈密顿模拟得到，但能量守恒使计算域封闭，出射波会在边界反射或周期回绕。作者在域外加一层阻尼率向外递增的梯度海绵层吸收出射波，并用Schrödinger化把由此产生的非幺正线性演化转化为一族幺正演化。论文给出了显式的多项式规模量子电路，说明耗散型波方程可在量子模拟器上高效实现。该工作把非幺正动力学模拟与偏微分方程求解结合起来，对开放边界与耗散问题的量子算法具有直接参考价值。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "Schrodingerization, Schrödingerization, Schrodingerisation, and Schrödingerisation transforms for simulating non-unitary dynamics and solving differential equations",
+      "matched_requirement_id": "req-4",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.26582v1",
+      "source": "arxiv",
+      "title": "End-to-End Quantum Algorithm for Differential Equations: Application to Simulating a Biomolecular System",
+      "abstract": "Quantum algorithms for differential equations have the potential for substantial algorithmic speedups over classical methods. However, they rely on certain assumptions and abstract oracle specifications that leave their practical feasibility and computational advantages for realistic applications unclear. Here we formalize the concept of an end-to-end quantum algorithm for differential equations as one that accepts classical inputs and returns classical outputs, and provide implementations for algorithmic primitives in constructing such algorithms. We present a tailored end-to-end quantum algorithm for the linearized Poisson-Boltzmann (LPB) equation, a partial differential equation (PDE) with variable coefficients widely used in simulating a biomolecular system. We explicitly implement all aspects of the algorithm, from preparing an initial state to generating a quantum solution and estimating properties of the system. In particular, we develop a new discrete representation for variable-coefficient PDEs on a grid that enables efficient implementation of the operator oracle, and build on a recent technique based on optimal wavelet preconditioning to generate a quantum solution with a cost independent of the condition number of the discretized operator. We show the algorithm can be implemented by quantum circuits of size polylogarithmic in both the number of grid points $N_g$ and the inverse of the desired accuracy $\\varepsilon$, with an overall gate cost polylogarithmic in $N_g$ and quasilinear in $1/\\varepsilon$. We also show the classical preprocessing to construct the circuits has polylogarithmic cost in $N_g$ and $1/\\varepsilon$. Our work provides a concrete end-to-end quantum algorithm for a PDE of practical value, demonstrates an exponential improvement in scaling with $N_g$ over classical methods, and provides a foundation for assessing its potential quantum advantage in practice.",
+      "authors": [
+        "Mohsen Bagherimehrab",
+        "Daniyaal Farooqi",
+        "Gavin K. Brennen",
+        "Barry C. Sanders",
+        "Alán Aspuru-Guzik"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "cs.DS"
+      ],
+      "published": "2026-11-19T18:43:32+00:00",
+      "link": "https://arxiv.org/pdf/2611.26582v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 9.0,
+      "llm_evidence_en": "end-to-end quantum algorithm for differential equations accepting classical inputs and returning classical outputs",
+      "llm_evidence_cn": "接受经典输入并返回经典输出的端到端量子微分方程算法",
+      "llm_evidence": "接受经典输入并返回经典输出的端到端量子微分方程算法",
+      "canonical_evidence": "接受经典输入并返回经典输出的端到端量子微分方程算法",
+      "llm_tldr_en": "Quantum differential equation algorithms rely on abstract oracles, obscuring practical feasibility; this work formalizes end-to-end classical-in/classical-out algorithms and gives a tailored solver for the linearized Poisson-Boltzmann equation.",
+      "llm_tldr_cn": "量子微分方程算法多依赖抽象预言机与假设，其实际可行性与计算优势并不清晰。本文将端到端量子微分方程算法形式化为接受经典输入并返回经典输出的流程，并为各算法原语给出实现。作者针对变系数偏微分方程即线性化Poisson-Boltzmann方程，设计了定制化的端到端量子算法并应用于生物分子系统模拟。该工作弥合了抽象复杂度分析与实际应用之间的鸿沟。",
+      "llm_tldr": "量子微分方程算法多依赖抽象预言机与假设，其实际可行性与计算优势并不清晰。本文将端到端量子微分方程算法形式化为接受经典输入并返回经典输出的流程，并为各算法原语给出实现。作者针对变系数偏微分方程即线性化Poisson-Boltzmann方程，设计了定制化的端到端量子算法并应用于生物分子系统模拟。该工作弥合了抽象复杂度分析与实际应用之间的鸿沟。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for solving ordinary differential equations, partial differential equations, and time-dependent linear differential equations",
+      "matched_requirement_id": "req-1",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.06651v1",
+      "source": "arxiv",
+      "title": "Efficient quantum ultraspherical transform and a well-conditioned quantum spectral method",
+      "abstract": "Solving differential equations is a promising application of quantum computing. Spectral methods, where the solution is represented by coefficients in a basis, are particularly well suited to quantum solvers because their structured discretizations can enable efficient linear-algebra operations while providing rapid convergence. Their quantum implementation, however, requires an efficient transform between amplitudes encoding function values and amplitudes encoding expansion coefficients. This work develops two key components of a quantum spectral method. First, we construct the quantum ultraspherical transform (QUT) for orthonormal ultraspherical polynomials, a basis that supports sparse and well-conditioned discretizations of differential equations. For the basis parameters $m=0$ and $1$, this transform reduces to the discrete cosine and sine transforms with known efficient circuits. Our contribution covers every fixed integer $m\\geq2$: for dimensions $N$ with $N+m=2^n$, where $n$ is the number of qubits, the QUT achieves error at most $\\varepsilon$ using a gate count polynomial in $n$ and $\\log(1/\\varepsilon)$. The construction builds on the quantum Fourier transform, augmented by approximations whose accuracy guarantees are independent of $N$. Second, we develop a quantum spectral solver for regular linear ordinary differential equations based on the QUT. Under suitable boundary conditions and data-access assumptions, preconditioning keeps condition numbers bounded independently of the basis size, allowing the solution state to be prepared at polylogarithmic cost in system size and inverse error. Together, these contributions provide a framework for quantum spectral methods with the potential to solve linear differential equations efficiently.",
+      "authors": [
+        "Trong Duong",
+        "Norbert Hosters"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph"
+      ],
+      "published": "2026-11-04T15:29:05+00:00",
+      "link": "https://arxiv.org/pdf/2611.06651v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "Quantum spectral method for solving differential equations with efficient transform",
+      "llm_evidence_cn": "量子谱方法求解微分方程并构建高效变换",
+      "llm_evidence": "量子谱方法求解微分方程并构建高效变换",
+      "canonical_evidence": "量子谱方法求解微分方程并构建高效变换",
+      "llm_tldr_en": "A quantum spectral method for differential equations requiring an efficient transform between function values and expansion coefficients; they build a quantum ultraspherical transform enabling sparse, well-conditioned discretizations.",
+      "llm_tldr_cn": "量子求解微分方程是有前景的应用，而谱方法因其结构化离散适合量子求解，但需要函数值与展开系数振幅间的高效变换。本文构建了正交 ultraspherical 多项式上的量子 ultraspherical 变换，并据此发展出良态、稀疏的量子谱方法。该变换支撑了快速收敛且条件数良好的离散化，为量子微分方程求解器提供了关键组件，降低了数值稳定性和条件数方面的成本。",
+      "llm_tldr": "量子求解微分方程是有前景的应用，而谱方法因其结构化离散适合量子求解，但需要函数值与展开系数振幅间的高效变换。本文构建了正交 ultraspherical 多项式上的量子 ultraspherical 变换，并据此发展出良态、稀疏的量子谱方法。该变换支撑了快速收敛且条件数良好的离散化，为量子微分方程求解器提供了关键组件，降低了数值稳定性和条件数方面的成本。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for solving ordinary differential equations, partial differential equations, and time-dependent linear differential equations",
+      "matched_requirement_id": "req-1",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.09593v1",
+      "source": "arxiv",
+      "title": "A Hybrid Quantum-Classical Coarse-to-Fine Finite Element Solver for Heterogeneous Darcy Flow",
+      "abstract": "Quantum linear system algorithms offer theoretical potential for solving large sparse systems from PDE discretizations. However, applying them directly to fine-scale problems remains impractical on near-term hardware because of limited qubits, restricted circuit depth, and noise. They also prepare a quantum state rather than solution coefficients, whose recovery requires measurement and reconstruction. In this work, we develop a hybrid quantum-classical coarse-to-fine finite element framework for heterogeneous Darcy flow. We investigate whether a measured quantum coarse solution improves fine-grid initialization and reduces subsequent classical solver work. Rather than solve the full fine-scale system on a quantum device, we apply a method inspired by the Variational Quantum Linear Solver (VQLS) to the Galerkin coarse system. We reconstruct the approximate coarse solution from measurements, prolongate it to the fine grid, and use it to initialize a classical preconditioned iterative solve.} Numerical experiments on steady heterogeneous Darcy flow and a time-dependent SPE10-based problem show that measured quantum coarse solutions can improve fine-grid initialization, while classical correction recovers accurate pressure fields. The effect on classical solver iterations depends on the problem. All quantum computations were simulated using Qiskit Aer.",
+      "authors": [
+        "Kapil Chawla",
+        "Sanghyun Lee",
+        "Jonathan Valyou"
+      ],
+      "primary_category": "math.NA",
+      "categories": [
+        "math.NA",
+        "cs.NA"
+      ],
+      "published": "2026-11-06T15:25:26+00:00",
+      "link": "https://arxiv.org/pdf/2611.09593v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "quantum linear system algorithms for PDE discretizations and solution recovery",
+      "llm_evidence_cn": "用量子线性系统算法求解偏微分方程离散化并恢复解",
+      "llm_evidence": "用量子线性系统算法求解偏微分方程离散化并恢复解",
+      "canonical_evidence": "用量子线性系统算法求解偏微分方程离散化并恢复解",
+      "llm_tldr_en": "Proposes a hybrid quantum-classical coarse-to-fine finite element solver for Darcy flow, using measured quantum coarse solutions to initialize fine-grid classical solves and reduce work under near-term hardware constraints.",
+      "llm_tldr_cn": "量子线性系统算法在理论上可加速偏微分方程离散化产生的大型稀疏系统，但受量子比特数、线路深度和噪声限制，且测量后恢复解系数成本高。本文提出混合量子-经典由粗到细有限元框架，将量子粗网格解用于细网格初始化，以减少后续经典求解工作量。针对非均质达西流的实验表明，该方法可在近期硬件条件下利用量子粗解改善经典求解效率。其贡献在于把量子线性系统算法与实用偏微分方程求解流程衔接起来。",
+      "llm_tldr": "量子线性系统算法在理论上可加速偏微分方程离散化产生的大型稀疏系统，但受量子比特数、线路深度和噪声限制，且测量后恢复解系数成本高。本文提出混合量子-经典由粗到细有限元框架，将量子粗网格解用于细网格初始化，以减少后续经典求解工作量。针对非均质达西流的实验表明，该方法可在近期硬件条件下利用量子粗解改善经典求解效率。其贡献在于把量子线性系统算法与实用偏微分方程求解流程衔接起来。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for solving ordinary differential equations, partial differential equations, and time-dependent linear differential equations",
+      "matched_requirement_id": "req-1",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.18100v1",
+      "source": "arxiv",
+      "title": "Quantum algorithmic framework for finite element analysis of isotropic linear elastic materials via efficient block-encoding",
+      "abstract": "Quantum computing offers a promising approach to accelerating large-scale numerical analysis, including the finite element method. However, its practical application requires efficient quantum circuit implementations of discretized linear systems. In this study, we develop a quantum algorithmic framework for two-dimensional isotropic linear elastic materials discretized using the finite element method. The key contribution is an explicit construction of a normalized block-encoding of the shifted global stiffness matrix, which is essential for applying a quantum linear system solver based on the quantum singular value transformation with improved dependence on the condition number. By analytically diagonalizing the element stiffness matrix and expressing the global stiffness matrix through a factorized finite element assembly, we construct the required block-encoding using a constant number of ancilla qubits and a gate complexity logarithmic in the number of degrees of freedom. We further analyze the computational complexity of displacement state preparation, strain energy estimation, and low-resolution displacement reconstruction, identifying conditions under which polynomial quantum speedups may be achieved. Numerical experiments on cantilever beam problems verify the accuracy of the proposed quantum circuits and demonstrate agreement with conventional finite element solutions. These results establish an explicit and resource-efficient quantum framework for finite element analysis of isotropic linear elastic materials.",
+      "authors": [
+        "Yuki Sato",
+        "Ruho Kondo"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph"
+      ],
+      "published": "2026-11-13T12:27:25+00:00",
+      "link": "https://arxiv.org/pdf/2611.18100v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "explicit normalized block-encoding of stiffness matrix for QSVT linear solver",
+      "llm_evidence_cn": "为QSVT线性求解器显式构造刚度矩阵的归一化块编码",
+      "llm_evidence": "为QSVT线性求解器显式构造刚度矩阵的归一化块编码",
+      "canonical_evidence": "为QSVT线性求解器显式构造刚度矩阵的归一化块编码",
+      "llm_tldr_en": "This paper builds a quantum algorithmic framework for finite element analysis of 2D isotropic linear elastic materials, giving an explicit normalized block-encoding of the shifted global stiffness matrix for a QSVT-based linear solver with improved condition-number dependence.",
+      "llm_tldr_cn": "针对有限元离散线性系统在量子计算上缺乏高效电路实现的问题，作者面向二维各向同性线弹性材料提出量子算法框架。核心贡献是显式构造平移后全局刚度矩阵的归一化块编码，从而可调用基于量子奇异值变换的线性求解器，并改善对条件数的依赖。该工作给出电路与复杂度分析，展示了块编码与QSVT在科学计算中的可迁移应用。",
+      "llm_tldr": "针对有限元离散线性系统在量子计算上缺乏高效电路实现的问题，作者面向二维各向同性线弹性材料提出量子算法框架。核心贡献是显式构造平移后全局刚度矩阵的归一化块编码，从而可调用基于量子奇异值变换的线性求解器，并改善对条件数的依赖。该工作给出电路与复杂度分析，展示了块编码与QSVT在科学计算中的可迁移应用。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "block encoding techniques for accessing matrices in quantum algorithms",
+      "matched_requirement_id": "req-13",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.18881v1",
+      "source": "arxiv",
+      "title": "Double-Randomized Quantum Singular Value Transformations For Early Fault-Tolerant Quantum Computers",
+      "abstract": "The Quantum Singular Value Transformation (QSVT) is an algorithmic framework which encompasses a wide range of problems, including Hamiltonian dynamics, ground state preparation, Gibbs state preparation, amplitude amplification, and matrix inversion. For many areas of scientific interest such as quantum chemistry and condensed matter, the circuit depth of the block-encoding subroutine in QSVT can be formidable, limiting the scope of problems to which QSVT can be applied on early fault-tolerant hardware. We split linear operators $A$ into a core operator $A_0$ and a tail operator $A_\\epsilon$, block-encoding the normalized sum of $A_0$ and the average of $n_T$ randomly sampled terms from $A_\\epsilon$. We show that using randomized block-encodings of this form allows one to lower the circuit depth of QSVT while incurring a diamond norm error that scales as $\\mathcal{O}(C_P\\delta^2/n_T$), where $C_P$ is a prefactor which depends on the QSVT polynomial $P$ and $\\delta$ is the ratio of the $\\ell_1$ norms of the coefficient vectors of $A_\\epsilon$ and $A$. We then go on to show that if one samples QSVT circuits from a joint probability distribution of both random block-encodings and random polynomials (Double-Randomized QSVT), then the circuit depth savings of these two randomization techniques combine multiplicatively, with only additive error contributions. We numerically calculate error bounds for long-range Heisenberg and iron-sulfur complex Hamiltonians, showing that for a diamond norm error bound of $10^{-3}$, RBE-QSVT can reduce the number of Pauli terms needed for the block-encoding by an order of magnitude or more in several cases. This paves the way for demonstrations of QSVT on early fault-tolerant hardware.",
+      "authors": [
+        "Joel Bierman",
+        "Pawan Poudel",
+        "Yuan Liu"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph"
+      ],
+      "published": "2026-11-13T19:39:36+00:00",
+      "link": "https://arxiv.org/pdf/2611.18881v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "Double-randomized QSVT reducing block-encoding depth for matrix functions",
+      "llm_evidence_cn": "双重随机化 QSVT 降低矩阵函数的块编码深度",
+      "llm_evidence": "双重随机化 QSVT 降低矩阵函数的块编码深度",
+      "canonical_evidence": "双重随机化 QSVT 降低矩阵函数的块编码深度",
+      "llm_tldr_en": "QSVT block-encoding depth is prohibitive on early fault-tolerant hardware; the authors split operators into a core and randomly sampled tail terms, yielding double-randomized QSVT with reduced circuit depth.",
+      "llm_tldr_cn": "量子奇异值变换涵盖哈密顿动力学、矩阵求逆等众多任务，但其块编码子程序的电路深度在早期容错硬件上过于庞大。作者将线性算子拆分为核心算子与随机采样的尾部算子并做块编码，提出双重随机化 QSVT。该方法显著降低电路深度需求，扩展了 QSVT 可应用于化学与凝聚态等问题的范围，为近中期量子算法落地提供可行路径。",
+      "llm_tldr": "量子奇异值变换涵盖哈密顿动力学、矩阵求逆等众多任务，但其块编码子程序的电路深度在早期容错硬件上过于庞大。作者将线性算子拆分为核心算子与随机采样的尾部算子并做块编码，提出双重随机化 QSVT。该方法显著降低电路深度需求，扩展了 QSVT 可应用于化学与凝聚态等问题的范围，为近中期量子算法落地提供可行路径。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "quantum singular value transformation for matrix functions and polynomial approximation",
+      "matched_requirement_id": "req-14",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.29631v1",
+      "source": "arxiv",
+      "title": "Direct quantum simulation of compressible Navier-Stokes flow via finite homotopy linearisation",
+      "abstract": "We develop a direct quantum simulation algorithm for finite homotopy approximations to the non-isothermal compressible Navier-Stokes equations. A primitive-variable formulation gives polynomial residuals in the fields and their spatial and time derivatives, including density-weighted time derivatives. On a periodic grid, applying each spatial stencil uniformly to every factor in a shifted product preserves the dynamics of the finite homotopy hierarchy in an affine linearisation. Because each deformation equation depends only on lower homotopy orders, the lifted generator matrix is strictly block lower-triangular and hence nilpotent. The resulting finite-polynomial solution evaluates the final state directly without time-stepping error, while explicit short-time convergence conditions bound the homotopy truncation error on a fixed grid. In two-dimensional Taylor-Green flow, initial pressure balance removes the leading longitudinal acceleration and delays the onset of dilatational kinetic energy from quadratic to quartic in time. At Mach numbers 0.2 and 0.4, the fifth-order hierarchy reproduces viscous dissipation over a longer interval than pressure-dilatation at the same relative tolerance. We identify auxiliary variables representing the same evolving product, compile the finite-polynomial evolution into logical quantum circuits, and recover a signed velocity Fourier mode via Hadamard interference. Together, the Taylor-Green energy budgets quantify the accuracy windows of each homotopy order, while coarse-grid circuits verify the signed readout and measure gate counts. For higher-order evolution on finer grids, merging coincident stencil terms and combining block-encoded products along strictly increasing homotopy-order paths substantially reduce the predicted normalisation cost.",
+      "authors": [
+        "Ming-Yang Tan",
+        "Guo-Ping Guo",
+        "Zhao-Yun Chen"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph"
+      ],
+      "published": "2026-11-22T17:28:27+00:00",
+      "link": "https://arxiv.org/pdf/2611.29631v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "direct quantum simulation algorithm for compressible Navier-Stokes PDEs",
+      "llm_evidence_cn": "针对可压缩Navier-Stokes偏微分方程的直接量子模拟算法",
+      "llm_evidence": "针对可压缩Navier-Stokes偏微分方程的直接量子模拟算法",
+      "canonical_evidence": "针对可压缩Navier-Stokes偏微分方程的直接量子模拟算法",
+      "llm_tldr_en": "Develops a direct quantum simulation algorithm for compressible Navier-Stokes flow using finite homotopy linearisation that yields a nilpotent generator and avoids time-stepping.",
+      "llm_tldr_cn": "论文针对可压缩Navier-Stokes方程难以在量子计算机上直接求解的问题，提出基于有限同伦近似的直接量子模拟算法。作者采用原始变量表述得到多项式残差，在周期网格上通过仿射线性化构造严格块下三角、从而幂零的生成矩阵。结果使有限多项式解可直接计算末态而无需时间步进。该工作为非线性流体偏微分方程的量子求解提供了无需时间推进的新构造。",
+      "llm_tldr": "论文针对可压缩Navier-Stokes方程难以在量子计算机上直接求解的问题，提出基于有限同伦近似的直接量子模拟算法。作者采用原始变量表述得到多项式残差，在周期网格上通过仿射线性化构造严格块下三角、从而幂零的生成矩阵。结果使有限多项式解可直接计算末态而无需时间步进。该工作为非线性流体偏微分方程的量子求解提供了无需时间推进的新构造。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for solving ordinary differential equations, partial differential equations, and time-dependent linear differential equations",
+      "matched_requirement_id": "req-1",
+      "selection_source": "fresh_fetch"
+    }
+  ]
+}

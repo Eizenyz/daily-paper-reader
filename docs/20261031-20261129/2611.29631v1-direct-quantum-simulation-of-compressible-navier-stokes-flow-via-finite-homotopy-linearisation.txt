@@ -1,0 +1,698 @@
+Title: Direct quantum simulation of compressible Navier-Stokes flow via finite homotopy linearisation
+
+URL Source: https://arxiv.org/pdf/2611.29631v1
+
+Published Time: Tue, 24 Nov 2026 03:42:10 GMT
+
+Number of Pages: 25
+
+Markdown Content:
+# Direct quantum simulation of compressible Navier–Stokes flow via finite homotopy linearisation 
+
+Ming-Yang Tan 1, Guo-Ping Guo 1,2,3,4, and Zhao-Yun Chen 3,∗ 
+
+> 1
+
+Laboratory of Quantum Information, University of Science and Technology of China, Hefei, Anhui 230026, China  
+
+> 2
+
+Anhui Province Key Laboratory of Quantum Network, University of Science and Technology of China, Hefei, Anhui 230026, China  
+
+> 3
+
+Institute of Artificial Intelligence, Hefei Comprehensive National Science Center, Hefei, Anhui 230088, China  
+
+> 4
+
+Origin Quantum Computing Technology (Hefei) Co., Ltd., Hefei, Anhui 230026, China 
+
+Abstract 
+
+We develop a direct quantum simulation algorithm for finite homotopy approximations to the non-isothermal compressible Navier–Stokes equations. A primitive-variable formulation gives polynomial residuals in the fields and their spatial and time derivatives, including density-weighted time derivatives. On a periodic grid, applying each spatial stencil uniformly to every factor in a shifted product preserves the dynamics of the finite homotopy hierarchy in an affine linearisation. Because each deformation equation depends only on lower homotopy orders, the lifted generator matrix is strictly block lower-triangular and hence nilpotent. The resulting finite-polynomial solution evaluates the state at the final time directly without time-stepping discretisation error, while explicit short-time convergence conditions bound the homotopy truncation error on a fixed grid. In two-dimensional Taylor–Green flow, initial pressure balance removes the leading longitudinal acceleration and delays the onset of dilatational kinetic energy from quadratic to quartic in time. At Mach numbers 0 .2 and 0 .4, the fifth-order hierarchy reproduces viscous dissipation over a longer interval than pressure–dilatation at the same relative tolerance. We identify auxiliary variables that represent the same evolving product, compile the finite-polynomial evolution into concrete logical quantum circuits, and recover a signed velocity Fourier mode by Hadamard interference. Together, the Taylor–Green energy budgets quantify the time intervals over which a given homotopy order stays within relative accuracy tolerances, while coarse-grid logical circuits verify the signed readout and measure the gate counts of concrete circuit implementations. For higher-order evolution on finer grids, merging coincident stencil terms and combining block-encoded products along paths of strictly increasing homotopy order substantially reduce the predicted normalisation cost. 
+
+# 1 Introduction 
+
+In a compressible vortex, pressure–dilatation exchanges kinetic and internal energy while viscous stress dissipates kinetic energy. The strength and timescale of the first process can change with the initial pressure, even at a fixed initial velocity and identical transport coefficients. Studies of the compressible Taylor–Green problem have documented the growth of compressive motion and its coupling to pressure work [1]. Here we ask how initial pressure balance and Mach number affect both the onset of compressive motion and the time over which a low-order finite homotopy hierarchy resolves its energy transfer. 
+
+> ∗
+
+Corresponding author: Zhao-Yun Chen, chenzhaoyun@iai.ustc.edu.cn .
+
+1arXiv:2611.29631v1 [quant-ph] 22 Nov 2026 2 The Navier–Stokes equations in polynomial form 2
+
+The homotopy analysis method (HAM) [2, 3] organises nonlinear evolution into a hierarchy of deformation equations ordered by an embedding parameter. Quantum homotopy formulations have been developed for dissipative quadratic ordinary differential equations [4] and proposed more generally as the HAM–Schrödingerisation framework for nonlinear partial differential equations [5]. Xue et al. [6] developed product lifting for the Burgers and KdV hierarchies and pointed out cubic terms containing a time derivative in their Navier–Stokes outlook. For non-isothermal compressible flow, the density multiplies the time derivatives of velocity and internal energy, and retaining this mass matrix in the primitive-variable residuals keeps the equations polynomial. We close the resulting hierarchy under spatial and temporal derivatives by introducing auxiliary product variables, and use its strict lower-order dependence to evaluate the final state directly without introducing a temporal grid. We derive the fixed-grid product lifting and explicit short-time convergence conditions, and use one-dimensional calculations to check the assembled operator and measure the truncation error. The two-dimensional Taylor–Green calculations compare flows with identical initial velocity fields under two pressure initialisations and resolve their kinetic-energy budgets. The quantum algorithm evaluates the finite-polynomial final-time solution and uses Hadamard interference to recover a signed velocity Fourier mode. The logical circuit implementation measures the resources of concrete propagation and readout circuits, while the Taylor–Green results identify the Mach numbers and initial-pressure profiles over which the chosen homotopy order resolves the energy transfer. 
+
+# 2 The Navier–Stokes equations in polynomial form 
+
+We work in d ≥ 1 space dimensions with periodic boundary conditions. Let ρ be the density, 
+
+u = ( u1, . . . , u d) the velocity vector, and e the specific internal energy. The pressure, the Newtonian stress tensor, and the Fourier heat-flux vector close the system, 
+
+p = ( γ − 1) ρe, τ = μ(∇u + ( ∇u)T) + λ (∇· u) Id, q = −κ ∇e, (2.1) with ratio of specific heats γ, dynamic viscosity μ, second viscosity λ, coefficient κ relating heat flux to the internal-energy gradient, and d × d identity tensor Id.In the conserved variables ( ρ, ρ u, ρE ), E = e + |u|2/2, the standard conservation statement has fluxes that contain negative powers of the density once the closure (2.1) is substituted, since 
+
+u = ( ρu)/ρ ; the residuals are then rational rather than polynomial in the unknowns, and polynomial PDE machinery does not apply directly. The following primitive-variable form restores a polynomial structure in every dimension. 
+
+Proposition 1 (Polynomial primitive residuals) . The non-isothermal compressible Navier–Stokes equations have the mass, momentum and internal-energy residuals 
+
+Nρ : ∂tρ + u · ∇ ρ + ρ ∇· u = 0 , (2.2a) 
+
+Nuj : ρ ∂ tuj + ρ u · ∇ uj + ∂xj p − (∇· τ ) 
+
+> j
+
+= 0 , j = 1 , . . . , d, (2.2b) 
+
+Ne : ρ ∂ te + ρ u · ∇ e + p ∇· u − τ : ∇u + ∇· q = 0 . (2.2c) 
+
+Substitution of Eq. (2.1) expresses each residual as a polynomial of degree at most three in the physical fields and their derivatives. Each factor carries at most one time derivative and at most two spatial derivatives. Proof. The pressure is quadratic, and the stress and heat flux are linear in derivatives of the primitive variables. The density-weighted material derivatives and the pressure–dilatation term have at most 3 Related quantum approaches 3
+
+three factors. The stated derivative orders follow directly from the stress divergence and heat-flux divergence. To test closure for cubic products with a time derivative of the type discussed by Xue et al. [6], we also use an auxiliary kinetic-energy equation with residual 
+
+Nk =
+
+> d∑
+> j=1
+
+uj Nuj + 12 |u|2Nρ, k = 12 ρ|u|2. (2.3) Combining the time terms gives ∂tk. The same combination of the convective terms gives ∇ · (ku), so this equation is a differential consequence of the physical mass and momentum equations. Its polynomial expansion contains ( ρu j )∂tuj and terms of degree four, including 12 |u|2 u · ∇ ρ. In the deformation hierarchy the cubic term generates the time-differentiated product of homotopy orders 
+
+{0, 1, 1} tested in Table 1. The convergence, flow and quantum-resource benchmarks use only the physical mass, momentum and internal-energy equations, while the auxiliary kinetic-energy equation is reserved for the closure tests. The one-dimensional reduction, with the auxiliary kinetic-energy equation on the last line, reads 
+
+∂tρ + u ∂ xρ + ρ ∂ xu = 0 , (2.4a) 
+
+ρ ∂ tu + ρu ∂ xu + ∂xp − ∂xτ = 0 , (2.4b) 
+
+ρ ∂ te + ρu ∂ xe + p ∂ xu − τ ∂ xu + ∂xqx = 0 , (2.4c)  
+
+> u2
+> 2
+
+∂tρ + ( ρu ) ∂tu + u3 
+
+> 2
+
+∂xρ + 32 ρu 2 ∂xu + u ∂ xp − u ∂ xτ = 0 , (2.4d) with qx = −κ ∂ xe and τ = (2 μ + λ) ∂xu; the first three equations are the classical one-dimensional system in advective form, and the fourth is Eq. (2.3) expanded. 
+
+# 3 Related quantum approaches 
+
+Quantum algorithms for nonlinear fluids differ in their time-marching strategies and input–output models. Amplitude-estimation integration produces a classical trajectory [7], whereas steady-state quantum finite volumes combine quantum linear solvers with ℓ∞ tomography and classical updates [8]. Subsequent hybrid approaches pair iterative quantum linear solvers with classical computational fluid dynamics outer loops or subspace updates [9, 10], or advance unsteady compressible flow via implicit finite-volume steps and sparse spectral input–output [11]. Lattice Boltzmann and variational routes instead rely on intermediate tomography and re-encoding or classical parameter optimisation during evolution [12, 13], including space-time variational formulations tested on nonlinear fluid dynamics [14]. For direct linearisation, Carleman methods truncate an infinite tensor embedding; for dissipative quadratic ordinary differential equations, the corrected quantum convergence guarantee assumes both R < 1 and the forcing condition ∥F0∥ ≤ ∥ F2∥, with complexity also depending on the norm ratio ∥uin ∥/∥u(T )∥ [15]. The accuracy of a finite HAM lift instead depends on convergence of its underlying deformation series, for which Sec. 4 gives explicit finite-time sufficient conditions. Quantum representations of vortex filaments encode coherent structures from a given velocity field for reconstruction and analysis [16]. For time evolution, both the encoding of the lifted input vector and the chosen physical observable determine the cost of propagation and readout. Among quantum homotopy methods, the closest approach is the frozen–Oseen quantum homotopy analysis method (FOQHAM) [17], which freezes the semidiscrete Fréchet derivative G at a prescribed profile, uses ∂t − G as the auxiliary linear operator while retaining the known source terms and the 4 Deformation hierarchy and homotopy ordering 4
+
+nonlinear remainder, closes the hierarchy by product lifting, and reports classical finite-node tests of linear combinations of Hamiltonian simulation (LCHS) for one- and two-dimensional isothermal compressible flows with equation of state p = ρ and no independent internal-energy evolution equation. By contrast, the present work retains the non-isothermal internal-energy equation and the density-weighted time derivatives, and chooses L = ∂t as the auxiliary operator. This choice makes the entire lifted generator matrix strictly block lower-triangular in homotopy order, supporting the finite-polynomial solution of Sec. 8 without time-stepping discretisation. Beyond direct polynomial evaluation of a nilpotent generator, LCHS, Schrödingerisation and contour-based matrix decomposition provide complementary routes to general non-unitary linear dynamics [18–21]. 
+
+# 4 Deformation hierarchy and homotopy ordering 
+
+The linearisation algorithm of Sec. 5 applies to any polynomial system equipped with a strict order grading, in which each unknown factor carries a non-negative homotopy order and every residual monomial in the equation governing an order-i unknown has total order at most i − 1. The homotopy analysis method produces such a grading for Eqs. (2.2), which we now record explicitly. Embed the system in a scalar homotopy embedding parameter q ∈ [0 , 1], written in light italic to distinguish it from the heat-flux vector q of Sec. 2. Let U (0) be the initial guess, let L = ∂t be the linear auxiliary operator, and consider the zeroth-order deformation equation (1 − q) L(U (q) − U (0) ) = q h N (U (q)), U (q) = ∑
+
+> j≥0
+
+U (j) qj , (4.1) with convergence-control parameter h and truncation order m. Throughout, parenthesised super-scripts ( j) denote homotopy orders, avoiding confusion with field powers or component subscripts. Expanding in q and matching coefficients gives the deformation equations 
+
+∂tU (i) 
+
+> a
+
+= h
+
+> i−1∑
+> n=0
+
+[Na]n, i = 1 , . . . , m, (4.2) where a indexes the field components, the approximation retains U (0) , . . . , U (m), and [ Na]n is the coefficient of qn in Na(U (q)). Because every monomial of Eqs. (2.2) is a product of field factors and their derivatives, and a factor U (j) contributes homotopy order j regardless of its spatial or temporal derivative orders, each monomial of [ Na]n has order sum exactly n. Equation (4.2) is therefore strictly lower-triangular in homotopy order: every nonlinear monomial on the right-hand side of the equation for U (i) 
+
+> a
+
+has order sum at most i − 1. Monomials of order sum zero involve only U (0) and its spatial derivatives, known functions determined by the initial guess; they act as inhomogeneous forcing. Throughout the paper, we take the initial guess U (0) to be a time-independent spatial field, so its time derivative vanishes identically, ∂tU (0) ≡ 0, and every residual monomial carrying a zeroth-order time-differentiated factor is dropped from [ Na]n as the zero polynomial. Three consequences follow. First, the first-order deformation is driven by the residual evaluated on the initial field, 
+
+∂tU (1)  
+
+> a
+
+= h N a(U (0) ). Second, a first-order time derivative ∂tU (1) is a time-independent data function, 
+
+h [N ]0, whose own time derivative vanishes. Third, the lifting retains only product variables that remain after eliminating these identically zero terms, so monomials vanishing with ∂tU (0) generate no auxiliary variables. Boundary and initial conditions enter this deformation before any quantum solver is called. The initial guess U (0) must satisfy the prescribed initial and boundary data, and every deformation 4 Deformation hierarchy and homotopy ordering 5
+
+increment U (i) 
+
+> a
+
+, i ≥ 1, must satisfy the corresponding homogeneous conditions, so that every partial sum satisfies the same data. The periodic stencil enforces periodicity and we impose U (i) 
+
+> a
+
+(0) = 0 for each positive homotopy order. For nonperiodic data one may either put all inhomogeneous boundary values into U (0) or append affine ghost-cell constraints; the second option changes the stencil and must be included in the dimension, sparsity and boundary-oracle accounting. 
+
+4.1 Short-time convergence on a fixed grid 
+
+Consider the semidiscrete physical equations (mass, momentum and internal energy) on a finite periodic grid, and denote the time-independent initial vector by U (0) . In our semidiscrete scheme, first spatial derivatives are approximated by the second-order centred difference operator D, second spatial derivatives in the viscous and thermal terms are formed as the composition D2 = D ◦ D
+
+with five-point stencil ( fp+2 − 2fp + fp−2)/(4∆ x2), and the discrete pressure gradient is expanded by the product rule as ( γ − 1)( ρ De + e Dρ ) so that the semidiscrete residuals remain polynomial in the primitive variables. Write the semidiscrete residual as N (U ) = M (U ) ˙U − F (U ), where M
+
+has unit entries for density and local density entries for velocity and internal energy, and F is the vector-valued polynomial obtained by applying these spatial difference operators to the residual terms. We use the maximum norm ∥ · ∥ ∞ on the complexified grid vector space and its associated induced matrix norm. 
+
+Theorem 1 (Explicit short-time convergence bound) . Let U (0) have strictly positive density, and choose h < 0 with a0 = ∥I + hM (U (0) )∥∞ < 1. Choose r > 1 and δ > 0 less than the minimum initial density such that d0 = 1 − r(a0 + |h|δ) > 0. Let Fδ bound ∥F ∥∞ and Kδ bound the Lipschitz constant of F on the complex maximum-norm ball of radius δ about U (0) . Put 
+
+B = r|h|Fδ
+
+d0
+
+, K = r|h|Kδ
+
+d0
+
++ (r|h|)2Fδ
+
+d20
+
+. (4.3) 
+
+If T B ≤ δ and T K < 1, the HAM series converges on [0 , T ] at q = 1 to the physical semidiscrete solution. Its order-m tail satisfies 
+
+sup 
+
+> 0≤t≤T
+> ∥∥∥∥∥∥
+
+U (t) − U (0) −
+
+> m∑
+> j=1
+
+U (j)(t)
+
+> ∥∥∥∥∥∥∞
+
+≤ δ r −m
+
+r − 1 . (4.4) The constants are computable from the spatial stencil norms and polynomial coefficients. The maximum-norm ball includes grid perturbations near the largest discrete derivative scales, where the norm of the composite second-derivative operator D2 grows as ∆ x−2. For a Fourier mode of fixed wave number k, the centred first derivative has multiplier of magnitude | sin( k∆x)|/∆x ≤ | k|.At fixed order, the trigonometric initial data in our tests generate only finitely many harmonics in the deformation coefficients, so the same multiplier bound applies to them on all grids that resolve these harmonics. This explains why the observed same-grid error can vary weakly with resolution while the worst-case convergence time bound shrinks. A grid-uniform truncation theorem would also require uniform control of the physical solution and the homotopy tail. For example, a sufficient choice of h is −2/ max {1, max p ρ(0) (p)} < h < 0, where ρ(0) is the density component of 
+
+U (0) . The auxiliary kinetic-energy equation of Sec. 2 is driven one-way by the physical increments, and we denote its accumulated homotopy variable by KHAM to distinguish it from physical kinetic energy. Because the common auxiliary operator L = ∂t carries no density factor, the velocity and auxiliary kinetic-energy equations share the same scalar multiplier (1 − q) on their time derivatives and the same factor qh on their residuals in the zeroth-order deformation. Eliminating the residuals 5 Product lifting with spatial and temporal derivatives 6
+
+gives ∂tKHAM = u · ∂tu + ( |u|2/2) ∂tρ along the deformed trajectory, whose difference from the physical kinetic-energy derivative is (1 − ρ)u · ∂tu. We use KHAM only to test closure of the time-differentiated cubic product, and evaluate physical kinetic energy directly from the reconstructed ρ
+
+and u. Appendix C gives the proof and a conditional dissipative extension. 
+
+# 5 Product lifting with spatial and temporal derivatives 
+
+5.1 From one residual term to matrix entries 
+
+Continuing with parenthesised superscripts for homotopy order, let D be the centred first-derivative operator (with D2 = D ◦ D for second derivatives). In the one-dimensional momentum residual, the 
+
+q2 coefficient of ρuDu is 
+
+ρ(0) u(1) Du (1) + ρ(1) u(0) Du (1) + ρ(1) u(1) Du (0) 
+
++ ρ(0) u(0) Du (2) + ρ(0) u(2) Du (0) + ρ(2) u(0) Du (0) . (5.1) It enters ˙ u(3) with prefactor h by Eq. (4.2). Introduce the auxiliary product variable W (p) = 
+
+u(1) (p)Du (1) (p) for the first term. If row and column labels of Am comprise a product variable index and a grid point, the resulting entry is (Am)(u(3) ,p ),(W,p ) = hρ (0) (p) (5.2) for this contribution. The fourth term contributes ±hρ (0) (p)u(0) (p)/(2∆ x) to the columns ( u(2) , p ±1). These are the same-point and shifted stencil terms encoded in Appendix A. The cubic term ( ρu ) ˙ u in Nk supplies ρ(0) u(1) ˙u(1) at q2. It gives a second same-point entry, coupling the product variable u(1) ˙u(1) to k(3) . Here ˙ u(1) = h[Nu]0 is a known grid function, so, for example, ∂t(u(1) ˙u(1) ) = ( h[Nu]0)2. At higher order the analogous derivatives are evaluated recursively through the corresponding lower-order equations. A second-order time derivative can thus appear even though every input residual contains at most first-order time derivatives. 
+
+5.2 Product variables and closure 
+
+A product factor is a field component equipped with a homotopy order j and spatial and temporal derivative orders (possibly zero). A product variable index identifies the product of its positive-order factors, while zeroth-order factors contribute known coefficients computed from U (0) . An unreduced monomial enumeration retains those zeroth-order labels to trace the originating terms. The compact representation indexes only the positive-order product stored in the lifted vector: it absorbs every first-order time derivative and its spatial derivatives into the time-independent coefficients, discards time derivatives above the temporal polynomial degree of an increment, and reclassifies any term left with at most one evolving factor. Terms sharing the same evolving product then map to the same column. All contributions are still summed, and the reduction preserves the strict lower-order dependence of every equation. In the continuum, a product of differentiated factors is also the diagonal restriction of a product on independent copies of space-time, after applying each derivative to its own copy, and evaluating on the diagonal is linear in the function on the product space. The evolution of a product variable follows from the time product rule. For a factor ∂αx ∂βt U (j),we use ∂αx ∂βt R(j) for its rate, where ˙U (j) = R(j), and expand time derivatives by the product rule. A time derivative on a time-independent factor vanishes. Any generated factor with a higher-order 6 One-dimensional verification and physical truncation error 7
+
+time derivative may be retained or eliminated by substituting ∂β−1 
+
+> t
+
+R(j) for ∂βt U (j) and applying its spatial derivative. Each substitution replaces homotopy order j by a sum of orders at most j − 1. In particular, induction in j shows that U (j)(t) has polynomial degree in time at most j on a fixed grid, so time derivatives beyond that degree vanish on consistent states. In the continuum, spatial derivatives of R(j) can be expanded by the spatial Leibniz rule. On a discrete grid, a centred difference stencil does not satisfy the continuum Leibniz rule; instead, applying the stencil to a product evaluates the entire product at each shifted grid point, 
+
+Dα 
+
+> (r∏
+> i=1
+
+Fi
+
+> )
+
+(p) = ∑
+
+> η
+
+d(α)
+
+> ηr∏
+> i=1
+
+Fi(p + η). (5.3) The shift η is applied to every factor of the replaced monomial, while factors outside that monomial keep their original offsets. A product variable index on the grid can therefore include relative offsets. This distinction matters for comparing the lifting with the semidiscrete equations, because centred differences do not obey the continuum Leibniz rule. 
+
+Theorem 2 (Termination and exactness) . For a finite derivative-bearing polynomial hierarchy with time-independent zeroth-order data and strict lower-order dependence, product lifting terminates at each finite m. For smooth continuum states, or on the fixed grid with Eq. (5.3) , the lifted affine right-hand side agrees component by component with the time derivative of the consistent product values. On the fixed grid the consistent states form an invariant graph over the base deformation variables. Proof. Assign to each base variable its homotopy order, and to each auxiliary product variable the sum of the homotopy orders of its positive-order factors. Each substitution of a lower-order equation strictly decreases that sum. A term with zero positive-order factors contributes to the inhomogeneous source bm, and a term with one factor becomes a linear coupling to a single unknown after resolving any time derivative through lower-order equations. A term with at least two positive-order factors points to an auxiliary product variable of strictly lower order sum. Derivative expansion and each finite stencil create finitely many terms, so a variable of order sum j has substitution depth at most j. Each substitution is an identity on a consistent deformation state, including Eq. (5.3). The exact time derivative of its product values thus solves the affine system. Uniqueness for the finite-dimensional affine equation gives the invariant-graph statement. For any fixed m, the number of possible stencil offsets and the number of product variable indices per grid point are bounded independently of the resolution, and the finite substitution depth bounds both row and column sparsity. The size of the resulting list of auxiliary variables depends on m, on the residual polynomials, and on how higher-order derivatives are resolved, while grid size still affects the numerical coefficients and the cost of preparing their data. 
+
+# 6 One-dimensional verification and physical truncation error 
+
+The independent reference evaluates each U (j) as a time polynomial by multiplying the lower-order time polynomials in the deformation equations and integrating their coefficients, applying spatial stencils directly to grid data. To verify the lifting, we differentiate its consistent products using these same independent reference polynomials and compare every component with the assembled affine right-hand side Amy + bm. We also compare the full lifted vector at the final time against the reference products. The finite-grid initialisation includes products of time-differentiated factors, which can be nonzero even when all positive-order base increments vanish at t = 0. 6 One-dimensional verification and physical truncation error 8
+
+Table 1: One-dimensional product lifting at n = 8 using Eq. (5.3). Columns labelled Physical omit the auxiliary kinetic-energy equation; columns labelled Auxiliary include it. Each variable block holds n grid values. Rowwise residual and final-time error are maximum absolute deviations for the augmented system over t = 0 , 0.004 , 0.02. 
+
+Physical Auxiliary Rowwise Final-time 
+
+m Blocks Max row nnz Blocks Max row nnz residual error 1 3 0 4 0 0 02 6 11 8 11 2.78 × 10 −17 2.17 × 10 −19 
+
+3 25 28 41 38 2.78 × 10 −17 8.67 × 10 −19 
+
+4 331 52 492 96 8.88 × 10 −16 2.78 × 10 −17 
+
+5 4562 90 5881 193 1.07 × 10 −14 2.78 × 10 −16 1 2 3 4 5HAM truncation order m                   
+
+> 10 6
+> 10 5
+> 10 4
+> 10 3
+> Maximum physical-field error  (a) n= 16
+> T= 0.005
+> T= 0.02
+> T= 0.04
+> 12345HAM truncation order m
+> (b) T= 0.04
+> n= 8
+> n= 16
+> n= 32
+
+Figure 1: Maximum physical-field error of the one-dimensional HAM truncation compared with direct reference integration on the same periodic grid. Left, dependence on final time at fixed n = 16. Right, dependence on the number of cells at fixed T = 0 .04. The physical error experiment integrates the three original semidiscrete equations using an adaptive eighth-order Runge–Kutta integrator (DOP853) after dividing the momentum and internal-energy equations by the density. It uses the same centred spatial scheme as the HAM series (with D2 = D ◦ D), with γ = 1 .4, μ = 0 .01, λ = 0, κ = 0 .01, h = −0.8, and initial profiles 
+
+ρ0 = 1 + 0 .05 sin(2 πx ), u0 = 0 .1 sin(2 πx ) and e0 = 2 .5 + 0 .05 cos(2 πx ). Figure 1 measures the maximum difference in ρ, u, e at the final time and isolates the HAM truncation error for the chosen spatial discretisation. For r = 1 .5 and δ = 0 .1, estimating the polynomial and its Lipschitz constant by sums of stencil norms gives, by Theorem 1, an explicit convergence time bound of T = 0 .0092 at 
+
+n = 16. The maximum change on refining the reference tolerance was 3 .4 × 10 −13 . At n = 16 and 
+
+T = 0 .04, the error decreases from 5 .51 × 10 −3 at first order to 3 .18 × 10 −5 at fifth order. 
+
+6.1 Cost of the auxiliary degrees of freedom 
+
+The unreduced variable list counts monomials with distinct derivative orders, grid offsets and zeroth-order data labels separately. Table 2 measures the effect of identifying identical evolving products and absorbing time-independent first-order time derivatives into known coefficients. At fifth order, this reduction lowers the one-dimensional physical system from 4547 to 787 auxiliary product blocks. The physical totals in Table 1 also include 3 m positive-order base-increment blocks, one per 7 Energy transfer in two-dimensional Taylor–Green flow 9
+
+Table 2: Reduction of auxiliary product variables for the physical equations on an eight-point one-dimensional periodic grid at T = 0 .02. The operator is time independent. The displayed α is the sum of individual stencil-term bounds for the generator before merging.                            
+
+> Product blocks Max nonzeros (row/col) Unmerged stencil bound αmUnreduced Compact Unreduced Compact Unreduced Compact 316 10 28/39 27/34 251.1 226.2 4319 111 52/325 50/171 7138.6 5696.3 54547 787 90/3746 87/934 159188.2 89006.4
+
+physical field at each order; at m = 5, the 4547 unreduced product blocks and 15 base-increment blocks give the total of 4562. The maximum number of nonzeros per column drops by a factor of four, while the maximum per row changes only slightly, and the normalisation α of the factorised stencil block encoding also decreases. The rowwise algebraic residual for the compact representation against independently differentiated products stays below 9 × 10 −16 at fifth order. For context, a full symmetric Carleman basis of polynomial degree at most r on N0 grid unknowns has ∑rj=1  
+
+> (N0+j−1
+> j
+> )
+
+nonconstant monomials. The present lifting stores a fixed number of local product variable indices per grid point at a given homotopy order and stencil. These correspond to different truncations, so a resource comparison with a reduced Carleman construction must match the physical observable and its error, as well as the input and output models [15, 22]. 
+
+# 7 Energy transfer in two-dimensional Taylor–Green flow 
+
+7.1 Initial pressure balance 
+
+We consider the periodic square [0 , 2π]2 in units of the inverse fundamental wave number ℓ and velocity amplitude U∗. The initial density is unity and the initial velocity is 
+
+u0 = (sin x cos y, − cos x sin y). (7.1) We set γ = 1 .4, Re = 40 and Pe = 25, where Pe = U∗ℓ/χ 0 uses the internal-energy diffusivity at the reference density. In dimensional variables χ0 = κdim /ρ ∗ for the heat-flux law in Eq. (2.1). In the units used here, ρ∗ = 1 and κ = χ0/(U∗ℓ) = 1 /Pe. With the usual isobaric thermal diffusivity χ0/γ , the conventional Prandtl number is γPe /Re. The second viscosity is zero. With Ma = U∗/c 0, where c0 is the reference sound speed, the mean pressure in these units is 1 /(γMa 2). The two initialisations have the same velocity, density and mean pressure. The balanced one adds (cos 2 x + cos 2 y)/4 to the uniform pressure in the continuum, and the internal energy follows from the perfect-gas closure. At fixed initial density the pressure adjustment also specifies a temperature and entropy perturbation. This cancellation is analogous to data preparation for the periodic barotropic low-Mach limit, where appropriately scaled perturbations make the leading-order acoustic response negligible [23]. Here we impose only the initial longitudinal force balance in a finite-Mach, non-isothermal flow, and subsequent differences reflect the evolution of the complete initial states. In the centred-difference calculations the pressure perturbation is divided by cos ∆ x so that the pressure gradient exactly balances the second-harmonic advective acceleration generated by the fundamental velocity mode. The ratio of the second-harmonic modified wave number to twice the fundamental one is sin(2∆ x)/(2 sin ∆ x) = cos ∆ x, giving a pressure correction of 1 + O(∆ x2). 7 Energy transfer in two-dimensional Taylor–Green flow 10 
+
+Let P∥ denote the Fourier projection of the velocity onto the wave-vector direction at every nonzero mode, defining the dilatational velocity ud = P∥u. We monitor the spatially averaged specific kinetic energy of the dilatational velocity, E∥ = 12 ⟨| P∥u|2⟩ (hereafter the dilatational kinetic energy), which projects u directly, unlike the density-weighted total kinetic energy K = 12 ⟨ρ|u|2⟩.The initial velocity has zero divergence. With uniform pressure the advective term produces the longitudinal acceleration −(sin 2 x, sin 2 y)/2 in the continuum, giving E∥ = t2/8 + O(t3) in the present units. The balanced pressure cancels this advective acceleration, in which case ∂tρ|0 = 0 and ∂tu|0 = μ∆u0 = −2μu0 is solenoidal. The spatially varying balanced pressure at uniform density induces an initial internal-energy gradient through e0 = p0/(γ − 1). The energy equation and the perfect-gas law give 
+
+∂tp|0 = −u0 · ∇ p0 + ( γ − 1)Φ 0 + κ∆p0, Φ0 = 4 μ cos 2 x cos 2 y, (7.2) where Φ 0 = τ 0 : ∇u0 is the initial viscous heating. Differentiating the momentum equation and projecting along the wave vector gives 
+
+P∥∂2 
+
+> t
+
+u 
+
+> ∣∣∣0
+
+= −∇ Ψ, Ψ = 4 μp 0 + ∂tp|0 . (7.3) The 4 μp 0 term comes from viscous decay of both velocity factors in the advective term. Heat conduction changes the initial pressure rate even though the initial dilatation vanishes. In the axial second harmonics cos 2 x and cos 2 y, conduction contributes −κ to each coefficient of Ψ, while velocity decay and viscous heating contribute γμ in total. At Re = 40 and Pe = 25 the net coefficient is −0.005. Initial pressure advection also generates mixed harmonics at wave numbers (3 , 1) and (1 , 3), so longitudinal acceleration at this order persists when κ = 0. The leading longitudinal velocity now grows quadratically, giving E∥ = t4⟨|∇ Ψ|2⟩/8 + O(t5). The continuum coefficient of 
+
+t4 is 0 .0391 at the benchmark parameters and 0 .0397 when κ = 0 with the same initial fields and viscosity. 
+
+7.2 Reference calculations and finite-order accuracy windows 
+
+The kinetic-energy budget per unit area is 
+
+K = 12 ⟨ρ|u|2⟩, ˙K = Π − D , Π = ⟨p∇ · u⟩, D = ⟨τ : ∇u⟩, (7.4) where brackets denote a spatial average. We monitor the budget defect because the centred stencil does not satisfy a discrete product rule. The reference integrator solves the physical equations directly after dividing the momentum and internal-energy equations by density. The exact two-dimensional lifting applies Eq. (5.3) along each coordinate direction, and its rowwise residual and final-time comparisons on 8 2 points use independent time polynomials and include the auxiliary kinetic-energy equation at orders three and four. The physical error curves use 64 2 centred points, with independent Fourier differentiation and centred grid refinement separating the spatial error from the HAM truncation error. On the centred grid, the maximum absolute defect in the kinetic-energy budget is 2 .45 × 10 −4 at 64 2 over the four cases, whereas the Fourier calculations satisfy the budget to near roundoff on the two finer grids. For the uniform-pressure case at Ma = 0 .4, the maximum differences in Π versus the 128 2 Fourier result, at seven sample times, are 2 .09 × 10 −3, 5 .45 × 10 −4
+
+and 1 .38 × 10 −4 on 32 2, 64 2 and 128 2 centred grids respectively; the corresponding differences for D
+
+are 3 .46 × 10 −4, 8 .70 × 10 −5 and 2 .18 × 10 −5. The 64 2 and 128 2 Fourier calculations differ in Π by 1.02 × 10 −11 or less over these samples. Comparing against the same-grid reference thus isolates homotopy truncation even where the remaining spatial error is comparable to the one-percent 7 Energy transfer in two-dimensional Taylor–Green flow 11 
+
+pressure tolerance. Across both pressure initialisations, the 8 2 comparison through fourth order gives a maximum rowwise residual of 4 .2 × 10 −17 and a final-time vector error of 1 .8 × 10 −18 .Fits over 8 × 10 −4 ≤ tU ∗/ℓ ≤ 0.012 give exponents 1 .997–1 .998 for uniform pressure and 3 .996– 3.997 for balanced pressure. Zhang et al. [1] likewise obtained a quadratic onset of density-weighted dilatational kinetic energy for a solenoidal Taylor–Green velocity with a non-uniform, partially balancing initial pressure (second-harmonic coefficient 3 /16 in the present units, versus 0 for uniform and 1 /4 for balanced pressure), matching the early-time t2 exponent observed here for uniform initial pressure. The balanced initialisation isolates the cancellation of the leading longitudinal acceleration. Figure 2 shows that the smaller dilatational kinetic energy does not imply a longer window of relative accuracy for pressure work. We quantify each accuracy window by the last sampled time before the first crossing of a one-percent tolerance. The error in each observable is divided by its peak absolute reference value over 0 ≤ tU ∗/ℓ ≤ 0.44. For K we use the magnitude of the total reference kinetic-energy decay in the denominator, to distinguish an accurate decay curve from an accurate estimate of the dominant initial energy. With m = 5, h = −1, and uniform pressure, the pressure–dilatation windows are 0 .144 and 0 .260 at Ma = 0 .2 and 0 .4, respectively, while the corresponding viscous-dissipation windows are 0 .232 and 0.348. With balanced pressure the windows for Π are 0 .144 and 0 .204, while those for D are 0 .280 and 0.424. These finite-window results indicate that matching viscous decay can mask loss of the weaker and faster pressure-work signal. Lowering the Mach number at fixed transport coefficients shortens the pressure-work window in the advective units used here. Multiplying these times by c0/U ∗
+
+gives acoustic-time windows of 0 .72 and 0 .65 for uniform pressure, and 0 .72 and 0 .51 for balanced pressure, so the difference between the two pressure initialisations at Ma = 0 .4 persists in acoustic units. A parametric scan in the convergence-control parameter h shows different responses for pressure work and viscous dissipation. At Ma = 0 .4 and uniform pressure, h = −0.8, −0.9, −1 give pressure-work windows of 0 .216 , 0.268 , 0.260 and viscous-dissipation windows of 0 .372 , 0.412 , 0.348. With balanced pressure, the same values of h give pressure-work windows of 0 .204 , 0.168 , 0.204 and viscous-dissipation windows of at least 0 .440, at least 0 .440, and 0 .424; the preferred h therefore depends on the observable and the initial pressure. Figure 4 separates order convergence from spatial refinement. For the balanced Ma = 0 .4 case with r = 1 .5 and δ = 0 .1, Theorem 1 yields explicit fixed-grid convergence bounds, truncated downward to satisfy the theorem inequalities strictly, of T = 2 .61 × 10 −3, 1 .91 × 10 −3 and 1 .21 × 10 −3 at 32 2, 64 2 and 128 2. These bounds guarantee worst-case maximum-norm convergence on the complex ball, whereas the observable windows above measure the time interval over which a given homotopy order remains within the relative error tolerance for the actual smooth flow. We vary conductivity at fixed Re = 40 and Ma = 0 .4 for the balanced case. The coefficient 
+
+γμ − κ of each axial second harmonic passes through zero at Pe = Re /γ ≃ 28 .57. The mixed harmonics keep the continuum coefficient of t4 close to 0 .039 as Pe increases from 25 to 80. On the 64 2 grid at m = 5 and h = −1, the one-percent pressure-work windows at Pe = 25, 28 .57 and 80 are 0 .204, 0 .192 and 0 .180, while the dissipation windows are 0 .424, 0 .424 and 0 .428. Cancellation of the axial term at onset therefore leaves a substantial separation between the pressure-work and dissipation windows. Table 3 reports the generator dimension, effective nonzero fraction and unmerged block-encoding bound on the same 64 2 grid as the physical error curves. At fifth order, identifying identical evolving products reduces the number of auxiliary product blocks by a factor of 5 .61, though including the 4 m base increments leaves more than 30 million coordinates. The fraction of nonzero entries decreases with order as the matrix dimension grows, while both the total number of nonzeros and the unmerged stencil bound α increase. Nonzero counts are evaluated after summing coincident stencil-term contributions under the floating-point cancellation tolerance stated in Table 3, whereas 8 Finite-polynomial final-time solution and its quantum implementation 12 
+
+Table 3: Physical Taylor–Green lifting on the 64 2 centred grid for h = −1. The dimension is 
+
+N = 64 2(4 m + Cm), where Cm is the compact product-block count. The ranges span the two Mach numbers and both pressure initialisations. Coincident entries are summed before counting nonzeros, with a cancellation tolerance of 64 machine epsilons times the sum of magnitudes of the coincident terms. The normalisation α uses the separate stencil-term branches before merging. 
+
+Product blocks Compact generator ranges 
+
+m Unreduced Compact Compact dimension N nnz( Am)/N 2 Unmerged α
+
+3 40 26 155 648 [3 .49 , 3.58] × 10 −5 [4 .94 , 10 .49] × 10 3
+
+4 1408 518 2 187 264 [1 .82 , 1.85] × 10 −6 [5 .44 , 12 .91] × 10 5
+
+5 42 064 7500 30 801 920 [1 .63 , 1.66] × 10 −7 [2 .62 , 6.40] × 10 7
+
+α uses the individual branch bounds of Appendix A. These figures are classical matrix statistics rather than gate counts; Appendix B reports logical gate counts for coarser grids. 
+
+# 8 Finite-polynomial final-time solution and its quantum implemen-tation 
+
+Theorem 3 (Finite-polynomial solution at the final time) . For product lifting with L = ∂t, the fixed-grid affine equation is ˙y = Amy + bm, whose generator matrix Am is strictly block lower-triangular when ordered by homotopy order 1, . . . , m and therefore nilpotent with Amm = 0 . For every T ≥ 0, its exact solution at time T is given without time-stepping by 
+
+y(T ) = 
+
+> m−1
+
+∑
+
+> j=0
+
+T j
+
+j! Ajmy(0) + 
+
+> m−1
+
+∑
+
+> j=0
+
+T j+1 
+
+(j + 1)! Ajmbm. (8.1) 
+
+Proof. Every nonzero matrix entry of Am couples a column of strictly lower positive homotopy order to a row of larger order, and the highest order is m. Hence no nonzero product of m entries exists, so Amm = 0. Substitution of the finite matrix exponential eT A m = ∑m−1 
+
+> j=0
+
+T j Ajm/j ! into the variation-of-constants formula and integration of each monomial gives Eq. (8.1). Suppose Am has a block encoding with normalisation α and that the normalised initial and source vectors can be prepared, with their norms known. Products of j encodings have normalisation 
+
+αj . The two sums in Eq. (8.1) can be applied by linear combinations of unitaries (LCU) [24], with a state-preparation branch for each nonzero input and a SELECT branch for each retained power. Projecting onto the subspace with all success ancillas in |0⟩ yields the subnormalised vector y(T )/Z,where 
+
+Z = ∥y(0) ∥2
+
+> m−1
+
+∑
+
+> j=0
+
+(αT )j
+
+j!+ T ∥bm∥2
+
+> m−1
+
+∑
+
+> j=0
+
+(αT )j
+
+(j + 1)! . (8.2) In the exact-circuit model, post-selection onto the all-zero ancilla outcome succeeds with probability p = ∥y(T )∥22/Z2. The dimensionless product x = αT governs the weights of powers in 8 Finite-polynomial final-time solution and its quantum implementation 13 10 3 10 2 10 1
+
+tU * /
+
+10 13 
+
+10 11 
+
+10 9
+
+10 7
+
+10 5
+
+10 3
+
+> E /U2*
+
+(a) Dilatational kinetic energy 
+
+> Uniform pressure, Ma = 0.2 Balanced, Ma = 0.2 Uniform pressure, Ma = 0.4 Balanced, Ma = 0.4
+
+0.0 0.1 0.2 0.3 0.4 
+
+tU * /
+
+0.05 
+
+0.04 
+
+0.03 
+
+0.02 
+
+0.01 
+
+0.00 
+
+> p u
+
+(b) Pressure dilatation 
+
+0.0 0.1 0.2 0.3 0.4 
+
+tU * /
+
+0.0240 0.0245 0.0250 : u
+
+(c) Viscous dissipation 0.0 0.1 0.2 0.3 0.4 
+
+tU * /
+
+10 16 
+
+10 13 
+
+10 10 
+
+10 7
+
+10 4
+
+10 1
+
+> Normalised error
+
+(d) Fifth-order HAM error 
+
+Figure 2: Taylor–Green flow at Re = 40, Pe = 25. (a) Dilatational kinetic energy E∥/U 2
+
+∗ . Solid and dashed lines denote Ma = 0 .4 and 0 .2. (b,c) Pressure–dilatation and viscous dissipation at Ma = 0 .4. (d) Fifth-order HAM errors at h = −1 for Π (solid), D (dashed) and total kinetic energy 
+
+K (dotted, normalised by the reference decay magnitude), with the one-percent tolerance in grey. Across all panels, orange curves denote uniform initial pressure and blue curves denote balanced initial pressure. 8 Finite-polynomial final-time solution and its quantum implementation 14 U *   
+
+> 0246
+> x/
+> 0123456
+> y/
+
+Uniform pressure     
+
+> U*
+> 0246
+> x/
+
+Balanced pressure 
+
+> 0.4
+> 0.2
+> 0.0 0.2 0.4
+> p p
+
+Figure 3: Taylor–Green flow at tU ∗/ℓ = 0 .16 and Ma = 0 .4. Colour shows pressure relative to the spatial mean. Arrows show the velocity at every fifth grid point, with reference speed U∗. Both panels use the same scales. 1 3 5Order m     
+
+> 10 5
+> 10 4
+> 10 3
+> 10 2
+> 10 1
+> Maximum normalised error
+
+(a) Homotopy order at fixed grid     
+
+> Uniform pressure Balanced
+> 32 64 128 Points per direction 10 4
+> 10 3
+> Maximum absolute error
+
+(b) Spatial refinement 
+
+Figure 4: Homotopy and spatial error at Ma = 0 .4. (a) Maximum normalised HAM error relative to the 64 2 centred reference for 0 ≤ tU ∗/ℓ ≤ 0.16 with h = −1. Circles show Π and squares show D.(b) Spatial errors against the 128 2 Fourier reference at seven times for the uniform-pressure case. 8 Finite-polynomial final-time solution and its quantum implementation 15 
+
+Eq. (8.2). For fixed m ≥ 2 and x ≫ m, the highest-degree term gives 
+
+Z ∼ xm−1 
+
+> (
+
+∥y(0) ∥2
+
+(m − 1)! + T ∥bm∥2
+
+m!
+
+> )
+
+. (8.3) For example, the fifth-order compact one-dimensional encoding in Table 2 gives x ≃ 1.78 × 10 3
+
+and p ≃ 1.45 × 10 −21 at T = 0 .02 after inserting the source and final-time norms. At fixed ratio of the final-time norm to the factor in parentheses, the preparation probability falls as x−2( m−1) ,while changes in the final-time norm must be accounted for when that ratio varies. Independent post-selection takes 1 /p calls per accepted state on average, and with reversible input preparation, amplitude amplification takes O(1 /√p) calls for a nonzero target. Each call in the explicit serial 
+
+SELECT construction uses O(m2) controlled encoding invocations. In the fifth-order 64 2 Taylor–Green lifting at T = 0 .20, the unmerged stencil-term sum gives 
+
+αT between 5 .24 × 10 6 and 1 .28 × 10 7. The finite polynomials give ∥bm∥2 = 28 .78–32 .12 and 
+
+∥y(T )∥2 = 45 .40–86 .50, with y(0) = 0, and the resulting exact-circuit success probabilities are given in Table 4. Choosing ατ ≤ 1 would require 5 .24–12 .80 million segments with this encoding. Exact affine evolution composes over those segments without time-stepping discretisation error, though the overall cost must include intermediate state preparation or coherent reuse together with their success probabilities. 
+
+8.1 Reducing the normalisation 
+
+Stencil terms with identical row index, column index and periodic shift contribute to the same matrix entries. Combining their grid coefficients fg(p) first gives a single weighted-shift branch per group g, with normalisation αmerged = ∑ 
+
+> g
+
+max p |fg(p)|. The topology of the original stencil terms can still be used, while the value oracle now evaluates the merged sum or accesses its table. Given coherent row-location, column-location and finite-precision value oracles together with a known entry bound M ≥ max i,j |(Am)ij |, a sparse-access block encoding provides the alternative normalisation αsparse = √srsc M [25]. Here sr and sc bound the maximum number of nonzeros per row and per column by counting the merged shifts incident to each variable index, and the cost of turning these lists and values into coherent row and column access must be charged. The strict block lower-triangular structure of Am also restricts the matrix products needed in Eq. (8.1). While each deformation equation depends on lower orders, acting with Am on a vector moves weight along paths of strictly increasing homotopy order ( s → r with r > s ). Let Brs sum the merged branch bounds coupling source order s to target order r > s , and let βs be the norm of the order-s component of bm. Block-encoding each pair of orders separately and taking an LCU over paths of strictly increasing homotopy order gives, for y(0) = 0, 
+
+Zrank = T ∥bm∥2 +
+
+> m−1∑
+> j=1
+
+T j+1 
+
+(j + 1)! 1TBj β. (8.4) The zeroth power uses the full source, and the other terms prepare the corresponding order-restricted source components. Each entry of Bj bounds the sum of encoding weights along paths of length j,which avoids applying a large bound from a high-order block at every power. This requires SELECT 
+
+over order paths and the ability to prepare order-restricted sources. The coefficient and probability estimates in Table 4 assume exact oracle implementations for these operations. Merging lowers α by up to about two orders of magnitude in these cases, and restricting the products to paths of strictly increasing homotopy order yields a further improvement of several orders of magnitude in success probability. Even that exact-circuit probability calls for over 10 11 8 Finite-polynomial final-time solution and its quantum implementation 16 
+
+Table 4: Generator block-encoding factor α, polynomial LCU scale and single-interval all-zero-ancilla success probability at m = 5 and T = 0 .20 on the 64 2 Taylor–Green grid. Ranges span the four combinations of Mach number and initial pressure. Probabilities use the actual final-time and source norms. For y(0) = 0, the merged order-path construction normalises the source-integral polynomial in Eq. (8.1) directly via Eq. (8.4). All values are computed from the stencil terms and independent time polynomials.                                              
+
+> Block-encoding scheme Generator factor αPolynomial LCU scale Exact-circuit success probability Factorised stencil terms [2 .62 ,6.40] ×10 7Eq. (8.2) ( Z)[1 .25 ×10 −51 ,1.35 ×10 −48 ]Merged coefficients [3 .39 ,6.97] ×10 5Eq. (8.2) ( Z)[6 .29 ×10 −36 ,1.71 ×10 −33 ]Sparse access [2 .15 ,9.26] ×10 5Eq. (8.2) ( Z)[6 .51 ×10 −37 ,6.48 ×10 −32 ]Merged order paths Not used separately Eq. (8.4) ( Zrank )[1 .10 ×10 −25 ,2.75 ×10 −23 ]
+
+coherent calls at the best of the tested fifth-order points if the objective is preparing the full final-time quantum state by amplitude amplification. 
+
+8.2 Circuit implementations and observable cost 
+
+The factorised stencil implementation encodes Am without assembling its matrix and obtains its powers by repeated calls, whereas directly encoding a precomputed polynomial combines cancellations and coincident contributions before normalisation. For y(0) = 0 at third order, Appendix B groups the entries of P = I + T A 3/2 + T 2A23/6 by bitwise XOR mask i ⊕ j (each group supported on a permutation matrix) to form a direct block encoding. Its normalisation is 1 .462 and its all-zero-ancilla success probability is 0 .469 for the tested source. On the same grid at the same time, the factorised stencil implementation gives αA = 90 .65 for A3 and an effective polynomial normalisation 
+
+> ∑2
+> j=0
+
+(αAT )j /(j + 1)! = 2 .454, corresponding to an exact-circuit success probability of 0 .166. At larger orders the powers can couple more variable pairs and accumulate longer stencil shifts, so direct polynomial encoding must then account for constructing, storing and loading the polynomial coefficients. By contrast, the factorised implementation charges the stencil-term queries and repeated calls while inheriting the product normalisations in Eq. (8.2). At the same third-order grid, final time and signed observable, the tabulated-polynomial and factorised-stencil circuits use 25 866 and 294 491 logical Toffoli gates, respectively. Appendix B compares these implementations and gives a same-observable comparison with midpoint-quadrature LCHS. The stencil-term branches obtain their coefficients from zeroth-order fields and local grid functions derived from them. In oracq [26], a modular, typed Python framework for quantum scientific computing, separately bindable oracle interfaces for block-encoding the generator and preparing input states decouple the algorithm from the underlying data-access primitive. Concrete implementations can therefore use explicit QROM -style tables of address-controlled rotations, general sparse-matrix access via compatible hardware QRAM [27], or reversible arithmetic for analytic profiles evaluated from the grid address and a finite stencil at the chosen precision. Each implementation must account for data construction and loading, state preparation, reversible evaluation and gate synthesis. Appendix A describes the gate-based stencil implementation used for the logical counts. Physical reconstruction sums the base increments through a linear map and adds the known initial field. Unlike reduced-order quantum models targeting flow-field reconstruction and classification from existing data [28], we directly estimate a single signed velocity Fourier mode at the final time. Estimating a bounded-variance observable on the normalised state to additive precision 
+
+η at constant confidence takes O(η−2) post-selected copies by sampling, and recovering physical 9 Scope and conditional all-time convergence 17 
+
+values also requires the state norm and the norm of the linear functional. For the signed linear readout, repeated Hadamard tests for a physical tolerance ϵ cost O(Gshot Z2∥QTℓ∥22/ϵ 2) logical gates at fixed confidence, where Gshot includes preparation, SELECT and the probe circuit. A classical sparse implementation of the same affine polynomial uses at most m matrix–vector products. Any advantage for this observable requires the total quantum cost, including oracle construction and the accuracy of the homotopy approximation at the requested resolution, to be smaller than the cost of evaluating the observable classically. For any nonzero nilpotent matrix Am, the Hermitian part is traceless and nonzero, so it has a positive eigenvalue. In the original coordinate norm the homogeneous propagator eT A m thus cannot be passed directly to the dissipative LCHS identity [18, 19]. For the comparison in Appendix B, we append a constant coordinate equal to one, place bm in the last column of the enlarged generator, and shift the enlarged matrix by the largest eigenvalue of its Hermitian part, which introduces an exponential rescaling of the final amplitude. Evaluating Eq. (8.1) directly uses the original stencil terms and source-state preparation while retaining the nilpotence of Am.
+
+# 9 Scope and conditional all-time convergence 
+
+The smooth periodic benchmarks isolate time homotopy truncation by comparison with same-grid solutions of the non-isothermal equations. Periodicity gives periodic finite-difference stencils and a Fourier basis for longitudinal projection and for diagnosing the null space of the grid derivative. The Taylor–Green cases vary the initial pressure balance and Mach number while holding the velocity and transport coefficients fixed. The short-time estimate applies on a ball with positive density; strong gradients can enlarge its fixed-grid Lipschitz bound and shorten the explicit convergence interval. Kinetic-energy-consistent split discretisations of the convective fluxes [29] provide a route to reducing the budget defect. Equation (5.3) applies to any finite shift stencil, including polynomial split fluxes after expanding their local products, though the resulting semidiscrete hierarchy would have to be derived for those fluxes. Changing the divergence and gradient pairing, for instance by staggering, can remove the alternating (checkerboard) pressure-gradient null mode, whereas replacing only the viscous and thermal second derivatives leaves this first-derivative null mode in the density–velocity coupling. Any replacement stencil requires its own consistency and stability analysis. The homotopy-order grading covers all derivative-bearing polynomial residuals for the compress-ible perfect-gas system and its Euler limit. For example, time-independent, local affine ghost-cell rules can be substituted at the homotopy order of the relevant increment, with prescribed data in order zero as in Sec. 4. This preserves the strict lower-order structure and hence the nilpotence of Am whenever the resulting boundary stencils retain the lower-order dependence of the interior equations, though boundary stencil terms and their access costs must then be recomputed. Apressure projection, a tabulated constitutive law and vacuum require separate analyses. A dissipative auxiliary operator offers a route toward a time-independent sufficient condition. Appendix C formulates this route in terms of an inverse bound in the same trajectory spaces used to control the nonlinear remainder. An acoustic energy with diagonal density, velocity and internal-energy weights does not immediately give a strict negative logarithmic norm, because a mean-zero pure density perturbation has zero instantaneous dissipation in this norm. Compensated energies can transfer viscous and thermal dissipation to density through the acoustic coupling [30]. On the even periodic grid here, the alternating mode ( −1) p also lies in the kernel of both D and the composite second-derivative operator D2 = D ◦ D; it survives removal of the constant mode and prevents a strictly decaying semigroup on the full mean-zero subspace. A uniform global 10 Conclusions 18 
+
+estimate for a revised scheme would therefore have to address the exact discrete spectrum and the nonlinear treatment of conserved mean modes. Changing the auxiliary operator introduces same-order coupling terms, so the closure and final-time evaluation need their own analysis for that extension. 
+
+# 10 Conclusions 
+
+Product lifting preserves the finite HAM dynamics of the non-isothermal compressible Navier–Stokes equations on the invariant set where every auxiliary variable equals its defining product. Tracking higher-order generated time derivatives and applying Eq. (5.3) makes this construction verifiable component by component against the semidiscrete hierarchy, while Theorem 1 provides an explicit fixed-grid convergence bound linking the finite hierarchy to the physical semidiscrete solution. Because the lifted generator matrix Am is strictly block lower-triangular in homotopy order, it is nilpotent ( Amm = 0) and yields the finite-polynomial final-time solution (8.1) together with a modular quantum implementation verifiable amplitude by amplitude. In the two-dimensional Taylor–Green benchmarks, the kinetic-energy budgets clearly separate the relative accuracy window for pressure work from that for viscous dissipation: initial pressure balance delays the onset of the dilatational kinetic energy E∥ from quadratic to quartic in time, thermal diffusion modifies the axial harmonics of the delayed longitudinal acceleration, and pressure advection excites persistent mixed harmonics, so an accuracy check based solely on kinetic-energy decay would miss the shorter pressure-work window. For the finite-order semidiscrete flow, evaluating Eq. (8.1) directly recovers a signed velocity Fourier mode at the final time without introducing time-stepping discretisation error. Merging coincident stencil coefficients and combining block-encoded products along paths of strictly increasing homotopy order substantially lower the normalisation cost of this lifting, though fifth-order evolution on the fine grid still incurs a substantial state-preparation cost; establishing grid-uniform control of the homotopy error and reducing the costs of block encoding, data preparation and observable readout remain the next steps towards practical quantum simulation of compressible flows. 
+
+# A From stencil descriptors to a block encoding 
+
+In the circuit implementation, each product variable index of Sec. 5 is stored as a label (called a signature in the implementation), and each stencil term is represented by a five-tuple stencil descriptor. Use the tensor index ( ν, p ) for a signature ν and a grid point p. Each descriptor gives a row signature ν, a column signature ν′, an offset η, a scalar a, and a list of known factors gi. Its location and value contributions are 
+
+ℓcol = ( ν′, p + η (mod n)) , v = a ∏
+
+> i
+
+gi(p). (A.1) In several dimensions the periodic shift is applied componentwise, and the list of factors includes their own offsets and derivative orders. A row query enumerates the descriptors of ν, sums contributions to the same matrix entry, and skips terms that cancel to zero. A column query reverses the shift and interchanges row and column index roles. Sources are evaluated from the terms with no evolving factor, including the first-order time derivatives. Equation (5.2) has η = 0 and a single density factor, whereas the two entries for ρ(0) u(0) Du (2) use η = ±1 and place the signed difference weights in a. Substituting a time-differentiated linear coupling recursively composes the corresponding descriptors, adding the shifts and moving the evaluation points of its data factors. B Circuit execution and LCHS comparison 19 
+
+Table 5: Concrete logical circuit simulation at m = 2 , T = 0 .02 for the physical equations. Here p is the all-zero-ancilla success probability, and Error is the maximum absolute deviation of rescaled final-time amplitudes.                       
+
+> nDimension Qubits Toffoli αpError 424 14 4158 14.44 0.764 1.73 ×10 −18
+> 848 15 7620 28.75 0.604 3.65 ×10 −18
+
+The compiled quantum circuit uses these descriptors directly in the block encoding. For each descriptor, a reversible branch tests the input index ν′, performs the inverse grid shift, and maps the index to ν. Controlled single-qubit rotations encode the amplitudes gi(p)/B i, with Bi = max p |gi(p)|,onto the |0⟩ state of dedicated success ancilla qubits whose joint |0⟩ outcome gives the product amplitude; branches with a zero factor are dropped. Applying LCU over descriptors, including the sign of a, gives a block encoding with α = ∑ 
+
+> edges
+
+|a| ∏ 
+
+> i
+
+Bi, with unused indices and register entries padded to the next power of two flagged. At fixed order and stencil pattern, the descriptor list before pruning zero factors is independent of the number of grid points. Each data factor is a grid function with one value per point, such as a zeroth-order field, a spatial derivative or an absorbed first-order time derivative computed from the zeroth-order data. The factorised stencil implementation evaluates the branches without assembling or storing the lifted matrix. The order-two circuits in Appendix B use point-controlled rotations as explicit gate tables for the factors and gate-based preparation of the source, and their logical counts include these gates. A compatible hardware QRAM or reversible analytic evaluator can implement the same branch amplitudes through the modular interface, with its own data, precision and gate costs. 
+
+# B Circuit execution and LCHS comparison 
+
+Within the modular oracq framework introduced in Sec. 8 [26], Eq. (8.1) is represented by a program with declared oracle interfaces (called slots in oracq ) for the generator block encoding and for preparing each nonzero input state. We instantiate these interfaces with the concrete descriptor-generated block encoding and gate-based preparation of the evaluated source vector. For the two order-two examples, y(0) = 0, so only the source state-preparation interface is required. This order tests a nonzero Ambm, the two-term source-integral polynomial, and the reversible encoding of signed coefficients, while the order-three and higher closure tests in Table 1 test the auxiliary product variables. The reference simulator checks the rescaled amplitudes on the all-zero ancilla subspace against independent time polynomials on the full register padded to a power of two. The resource estimates in Table 5 are logical gate counts for these concrete circuit implementations. 
+
+B.1 Third-order circuit and a signed physical observable 
+
+The compact lifting at m = 3 and n = 4 uses nine base-increment blocks and the ten compact product blocks reported in Table 2. Each block holds four grid values, giving (9 + 10) × 4 = 76 values, and in this test y(0) = 0. We assemble the sparse coefficients of the matrix polynomial 
+
+P = I + T A 3/2 + T 2A23/6 at T = 0 .02 and group its entries by bitwise XOR mask i ⊕ j (each group supported on a permutation matrix) to construct a direct block encoding. This tabulated coarse-grid implementation incurs classical preprocessing and sparse storage. We also compile the factorised stencil implementation at the same order, grid and final time. The third-order circuit B Circuit execution and LCHS comparison 20 
+
+Table 6: Logical resources per signed readout at m = 3, n = 4 and T = 0 .02. Work ancillas count the additional decomposition ancillas reported for multiply controlled gates. Rotations are listed before synthesis to a discrete gate set. The rescaling multiplies the Hadamard test expectation value to give the increment. The probability for the factorised implementation uses the independently evaluated final-time norm and the circuit normalisation.                   
+
+> Circuit implementation Qubits Work ancillas Toffoli Rotations pRescaling Tabulated polynomial 16 14 25 866 960 0.469 0.02512 Factorised descriptors 36 16 294 491 6290 0.166 0.04218
+
+takes the prepared b3, so the desired final-time vector is T P b 3; it tests propagation involving the actual lifted products without preparing the final solution as input. Let Q be the linear map that sums the velocity-increment blocks, and let ℓp = (2 /n ) sin(2 πp/n ). The physical observable is ℓT(u0 + Qy (T )). In the circuit, a separate probe state is prepared proportional to QTℓ, and its inverse preparation maps the selected inner product onto the amplitude of the all-zero computational basis state. A Hadamard test with a controlled circuit converts this real signed inner product to the difference of two ancilla probabilities. If Z denotes the chosen circuit normalisation, multiplication by Z∥ QTℓ∥2 gives the signed increment, to which we add the known initial coefficient. Unlike direct basis sampling, this procedure retains the sign. Sampling the Hadamard test ancilla to standard error ϵ requires a number of runs proportional to ϵ−2, with the physical error carrying the same normalisation multiplier. The simulated coefficient from the tabulated polynomial circuit is 0 .1005431827, agreeing with the independent time polynomial to the displayed precision. The matrix entries from the factorised descriptors agree with the assembled rows to 2 .78 × 10 −16 . Projecting the simulated descriptor branches onto the all-zero ancilla subspace and summing the rescaled contributions agrees with the independent final-time vector to 1 .08 × 10 −19 . Table 6 gives resource counts including the source and probe. The factorised circuit uses three controlled generator calls in one serial SELECT , one for the linear branch and two for the quadratic branch. The tabulated circuit applies one encoding of 
+
+P and stores 546 nonzero polynomial coefficients in preprocessing. 
+
+B.2 A two-dimensional readout 
+
+On an 8 2 Taylor–Green grid with balanced initial pressure at Ma = 0 .4, we compile the order-two physical lifting using separate periodic shifts for the two coordinates. The probe extracts the signed coefficient of sin(3 x + y) in the longitudinal velocity along the centred-difference wave vector, which points along (1 , 1) on this grid. At T = 0 .02 the independent deformation polynomial gives 
+
+−2.8658 × 10 −5, consistent with the delayed mixed-mode response derived in Sec. 7. The factorised circuit has 512 lifted coordinates and uses 21 logical qubits, 14 additional gate-decomposition ancillas, 144 238 Toffoli gates and 4074 unsynthesised rotations per signed readout. The all-zero-ancilla success probability inferred from the final-time norm is 0 .3654. The descriptor matrix agrees with the independent stencil rows to 4 .44 × 10 −16 . Simulating each implemented descriptor branch and projecting onto the all-zero ancilla subspace gives the same signed coefficient and a maximum final-time vector error of 2 .10 × 10 −19 . The gate count is for the complete Hadamard circuit, whereas the numerical check uses branch projection and contraction. C Convergence proof and a conditional dissipative extension 21 
+
+B.3 Comparison with midpoint-quadrature LCHS 
+
+For LCHS we use the same m = 3 , n = 4 lifting, final time T = 0 .02 and signed velocity coefficient. Appending a constant coordinate equal to one (placing bm in the last column of the enlarged generator) yields a largest Hermitian-part eigenvalue σ = 3 .6573 and requires undoing the shift by 
+
+eσT . We integrate the Cauchy-kernel identity [18] using the midpoint rule after the substitution 
+
+k = tan( πx ), evaluating each Hamiltonian branch by classical diagonalisation. The absolute signed-coefficient errors at 2048, 8192 and 16 384 quadrature nodes are 1 .32 × 10 −4, 1 .01 × 10 −5 and 2.81 × 10 −6, where the last is the first tested quadrature node count below the target quadrature error 10 −5 (at fixed spatial grid n = 4). That quadrature would use 16 384 controlled Hamiltonian simulations per serial SELECT , with maximum T ∥Hk∥2 ≃ 1.53 × 10 3. A controlled parameterised simulator could multiplex these branches, and its cost would depend on the Hamiltonian oracle, the range of k and the synthesis accuracy. The observable Hadamard rescaling is 1 .318 for this shifted construction. These are branch counts and scales for the specified quadrature; improved LCHS kernels [19], alternative Hamiltonian simulation or a different source representation can change them, and a gate-count comparison would require concrete circuit implementations for those operations. FOQHAM and Carleman lifting would additionally require a shared physical discretisation, matched observable error and explicit input oracles. 
+
+# C Convergence proof and a conditional dissipative extension 
+
+Proof of Theorem 1. With U (0) stationary, the zeroth-order deformation reads 
+
+D(q, U ) ˙U = −qhF (U ), D(q, U ) = I − q(I + hM (U )) . (C.1) For |q| ≤ r and ∥U − U (0) ∥∞ ≤ δ, one has ∥q(I + hM (U )) ∥∞ ≤ r(a0 + |h|δ). The Neumann series gives ∥D−1∥∞ ≤ d−10 . The resolvent identity and ∥M (U ) − M (V )∥∞ ≤ ∥ U − V ∥∞ give 
+
+∥D(q, U )−1 − D(q, V )−1∥∞ ≤ r|h|d−20 ∥U − V ∥∞. Therefore the deformed vector field has norm at most B and Lipschitz constant at most K on the ball. Picard iteration of the time integral from U (0) maps the trajectory ball into itself since T B ≤ δ,and contracts since T K < 1. The estimates are uniform on the complex q disk. The iterates are holomorphic in its interior and continuous up to the boundary, as is the uniform limit. At q = 0 the limit is the time-independent U (0) . Matching Taylor coefficients yields Eq. (4.2) with homogeneous initial increments. Cauchy estimates on the time-supremum norm, using radii approaching r, give sup t ∥U (j)(t)∥∞ ≤ δr −j for j ≥ 1. At q = 1 the equation reduces to M (U ) ˙U = F (U ). The solution is real by uniqueness and remains in the positive-density ball. Summing the Cauchy bounds gives Eq. (4.4). 
+
+Proposition 2 (Uniform dissipative criterion) . Let w = U − U (0) have homogeneous initial data, and split the residual as N (U (0) + w) = N (U (0) ) + Lw + R(w) where R(0) = 0 and L = ∂t − A . On a complex trajectory ball, assume that L−1R is holomorphic and Lipschitz with constant K∗, and that ∥L−1N (U (0) )∥ ≤ D∗. Assume these bounds hold uniformly in the window length. If some r > 1
+
+and δ > 0 satisfy 
+
+rR ∗ < 1, r|h|D∗ + rR ∗δ ≤ δ, R∗ = |1 + h| + |h|K∗, (C.2) 
+
+then the modified HAM series has the geometrically bounded tail of Eq. (4.4) in the chosen trajectory norm on each finite window, with constants independent of the window length. REFERENCES 22 
+
+Proof. Applying L−1 to the zeroth-order deformation gives 
+
+w = q
+
+> [
+
+(1 + h)w + hL −1N (U (0) ) + hL −1R(w)
+
+> ]
+
+. (C.3) For |q| ≤ r, Eq. (C.2) gives self-mapping and contraction on the trajectory ball. Uniform Picard convergence gives holomorphic dependence on q. The Cauchy argument of Theorem 1 then applies with the assumed trajectory norm. For example, on a stable subspace on which ∥etA∥ ≤ Cse−σt in a common state norm, the Duhamel operator on continuous forcings has norm at most Cs/σ . The bound follows by integrating the exponential kernel, and contains no factor of T . If the nonlinear remainder maps this trajectory space into the forcing space with Lipschitz constant Lrem , then K∗ ≤ CsLrem /σ . For a quasilinear continuum problem, an appropriate smoothing or maximal-regularity estimate must justify this mapping in the presence of derivative terms. A spectral gap alone does not supply that estimate. To see where the dimensionless flow numbers enter, write Re = U∗ℓ/ν , Pe = U∗ℓ/χ , and Ma = U∗/c s for velocity scale U∗, length ℓ, kinematic viscosity ν, thermal diffusivity χ, and reference sound speed cs. If a particular discretisation and trajectory ball admit σ ≥ cd min( ν, χ )/ℓ 2 and 
+
+Lrem ≤ CN U∗/ℓ , then K∗ ≤ (CsCN /c d) max(Re , Pe). The constants may depend on Mach number, perturbation regularity, density bounds, and the discrete energy. This is the sense in which a dissipation-to-nonlinearity ratio analogous to the Carleman criterion [15] would arise. Those two estimates and the self-mapping bound must be proved for the chosen scheme to assert a particular dimensionless threshold. The even-grid obstruction in Sec. 9 rules out the stated positive gap on its full mean-zero subspace. 
+
+# References 
+
+[1] Xiaoyue Zhang, Jin Zhang, and Le Fang. Energy exchange in two-dimensional compressible Taylor–Green vortex flows. Physical Review Fluids , 10(12):123401, 2025. doi:10.1103/7rgl -glml .[2] Shijun Liao. Beyond Perturbation: Introduction to the Homotopy Analysis Method , volume 2 of Modern Mechanics and Mathematics . Chapman & Hall/CRC, Boca Raton, FL, 2003. 
+
+doi:10.1201/9780203491164 .[3] Shijun Liao. On the homotopy analysis method for nonlinear problems. Applied Mathematics and Computation , 147(2):499–513, 2004. doi:10.1016/S0096-3003(02)00790-7 .[4] Cheng Xue, Yu-Chun Wu, and Guo-Ping Guo. Quantum homotopy perturbation method for nonlinear dissipative ordinary differential equations. New Journal of Physics , 23(12):123035, 2021. doi:10.1088/1367-2630/ac3eff .[5] Shijun Liao. HAM-Schrödingerisation: A generic framework of quantum simulation for any nonlinear PDEs. Advances in Applied Mathematics and Mechanics , 18(1):1–10, 2026. doi: 10.4208/aamm.OA-2024-0242 .[6] Cheng Xue, Xiao-Fan Xu, Xi-Ning Zhuang, Tai-Ping Sun, Yun-Jie Wang, Ming-Yang Tan, Chuang-Chao Ye, Huan-Yu Liu, Yu-Chun Wu, Zhao-Yun Chen, and Guo-Ping Guo. Quan-tum homotopy analysis method with quantum-compatible linearization for nonlinear partial differential equations. Science China Physics, Mechanics & Astronomy , 68(10):104702, 2025. 
+
+doi:10.1007/s11433-024-2584-2 .REFERENCES 23 
+
+[7] Frank Gaitan. Finding flows of a Navier–Stokes fluid through quantum computing. npj Quantum Information , 6(1):61, 2020. doi:10.1038/s41534-020-00291-0 .[8] Zhao-Yun Chen, Cheng Xue, Si-Ming Chen, Bing-Han Lu, Yu-Chun Wu, Ju-Chun Ding, Sheng-Hong Huang, and Guo-Ping Guo. Quantum approach to accelerate finite volume method on steady computational fluid dynamics problems. Quantum Information Processing , 21(4):137, 2022. doi:10.1007/s11128-022-03478-w .[9] Zhao-Yun Chen, Teng-Yang Ma, Chuang-Chao Ye, Liang Xu, Wen Bai, Lei Zhou, Ming-Yang Tan, Xi-Ning Zhuang, Xiao-Fan Xu, Yun-Jie Wang, Tai-Ping Sun, Yong Chen, Lei Du, Liang-Liang Guo, Hai-Feng Zhang, Hao-Ran Tao, Tian-Le Wang, Xiao-Yan Yang, Ze-An Zhao, Peng Wang, Sheng Zhang, Ren-Ze Zhao, Chi Zhang, Zhi-Long Jia, Wei-Cheng Kong, Meng-Han Dou, Jun-Chao Wang, Huan-Yu Liu, Cheng Xue, Peng-Jun-Yi Zhang, Sheng-Hong Huang, Peng Duan, Yu-Chun Wu, and Guo-Ping Guo. Enabling large-scale and high-precision fluid simulations on near-term quantum computers. Computer Methods in Applied Mechanics and Engineering , 432:117428, 2024. doi:10.1016/j.cma.2024.117428 . Part B. [10] Chuang-Chao Ye, Ning-Bo An, Teng-Yang Ma, Meng-Han Dou, Wen Bai, De-Jun Sun, Zhao-Yun Chen, and Guo-Ping Guo. A hybrid quantum-classical framework for computational fluid dynamics. Physics of Fluids , 36(12):127111, 2024. doi:10.1063/5.0238193 .[11] Xi-Ning Zhuang, Zhao-Yun Chen, Ming-Yang Tan, Jiaxuan Zhang, Chuang-Chao Ye, Tian-Hao Wei, Teng-Yang Ma, Cheng Xue, Huan-Yu Liu, Qing-Song Li, Tai-Ping Sun, Xiao-Fan Xu, Yun-Jie Wang, Yu-Chun Wu, and Guo-Ping Guo. A pathway to practical quantum advantage in solving Navier–Stokes equations. arXiv:2509.08807, 2025. URL https://arxiv.org/abs/ 2509.08807 .[12] Ljubomir Budinski. Quantum algorithm for the Navier–Stokes equations by using the streamfunction-vorticity formulation and the lattice Boltzmann method. International Journal of Quantum Information , 20(2):2150039, 2022. doi:10.1142/S0219749921500398 .[13] Michael Lubasch, Jaewoo Joo, Pierre Moinier, Martin Kiffner, and Dieter Jaksch. Variational quantum algorithms for nonlinear problems. Physical Review A , 101(1):010301, 2020. doi: 10.1103/PhysRevA.101.010301 .[14] Teng-Yang Ma, Chuang-Chao Ye, Meng-Han Dou, and Zhao-Yun Chen. Variational quantum nonlinear solver for nonlinear dynamics: Implementation and investigation. Physics of Fluids ,38(4):047125, 2026. doi:10.1063/5.0315568 .[15] Jin-Peng Liu, Herman Øie Kolden, Hari K. Krovi, Nuno F. Loureiro, Konstantina Trivisa, and Andrew M. Childs. Efficient quantum algorithm for dissipative nonlinear differential equations. Proceedings of the National Academy of Sciences , 118(35):e2026805118, 2021. 
+
+doi:10.1073/pnas.2026805118 . See the 2026 correction to the supporting information at 
+
+https://doi.org/10.1073/pnas.2615307123 .[16] Chenjia Zhu, Ziteng Wang, Shiying Xiong, Yaomin Zhao, and Yue Yang. Quantum implicit representation of vortex filaments in turbulence. Journal of Fluid Mechanics , 1014:A31, 2025. 
+
+doi:10.1017/jfm.2025.10278 .[17] Jinhao Yuan, Leyu Chen, Tiegang Liu, and Kun Wang. Quantum Frozen–Oseen homotopy analysis method with LCHS for solving nonlinear partial differential equations. arXiv:2609.39170, 2026. URL https://arxiv.org/abs/2609.39170 .REFERENCES 24 
+
+[18] Dong An, Jin-Peng Liu, and Lin Lin. Linear combination of Hamiltonian simulation for nonunitary dynamics with optimal state preparation cost. Physical Review Letters , 131(15): 150603, 2023. doi:10.1103/PhysRevLett.131.150603 .[19] Dong An, Andrew M. Childs, and Lin Lin. Quantum algorithm for linear non-unitary dynamics with near-optimal dependence on all parameters. Communications in Mathematical Physics ,407(1):19, 2026. doi:10.1007/s00220-025-05509-w .[20] Shi Jin, Nana Liu, and Yue Yu. Quantum simulation of partial differential equations via Schrödingerization. Physical Review Letters , 133(23):230602, 2024. doi:10.1103/PhysRevLet t.133.230602 .[21] Chao Wang, Huan-Yu Liu, Cheng Xue, Xi-Ning Zhuang, Menghan Dou, Zhao-Yun Chen, and Guo-Ping Guo. Quantum simulation of non-Hermitian special functions and dynamics via contour-based matrix decomposition. Quantum Science and Technology , 11(3):035027, 2026. 
+
+doi:10.1088/2058-9565/ae7b7e .[22] Xiangyu Li, Xiaolong Yin, Nathan Wiebe, Jaehun Chun, Gregory K. Schenter, Margaret S. Cheung, and Johannes Mülmenstädt. Potential quantum advantage for simulation of fluid dynamics. Physical Review Research , 7(1):013036, 2025. doi:10.1103/PhysRevResearch.7. 013036 .[23] Sergiu Klainerman and Andrew Majda. Singular limits of quasilinear hyperbolic systems with large parameters and the incompressible limit of compressible fluids. Communications on Pure and Applied Mathematics , 34(4):481–524, 1981. doi:10.1002/cpa.3160340405 .[24] Dominic W. Berry, Andrew M. Childs, Richard Cleve, Robin Kothari, and Rolando D. Somma. Simulating Hamiltonian dynamics with a truncated Taylor series. Physical Review Letters , 114 (9):090502, 2015. doi:10.1103/PhysRevLett.114.090502 .[25] András Gilyén, Yuan Su, Guang Hao Low, and Nathan Wiebe. Quantum singular value transformation and beyond: exponential improvements for quantum matrix arithmetics. In 
+
+Proceedings of the 51st Annual ACM SIGACT Symposium on Theory of Computing , pages 193–204. Association for Computing Machinery, 2019. doi:10.1145/3313276.3316366 .[26] Zhao-Yun Chen, Ming-Yang Tan, and Guo-Ping Guo. oracq: A modular framework for implementing and analyzing quantum scientific computing algorithms. arXiv:2610.41431, 2026. URL https://arxiv.org/abs/2610.41431 .[27] Zhao-Yun Chen, Cheng Xue, Xi-Ning Zhuang, Tai-Ping Sun, Huan-Yu Liu, Ye Li, Yu-Chun Wu, and Guo-Ping Guo. Scalable program implementation and simulation of the large-scale quantum algorithm: 1024 × 1024 quantum linear solver and beyond. arXiv:2303.06890, 2023. URL https://arxiv.org/abs/2303.06890 .[28] Yu Fang, Cheng Xue, Tai-Ping Sun, Xiao-Fan Xu, Xi-Ning Zhuang, Yun-Jie Wang, Chuang-Chao Ye, Teng-Yang Ma, Jia-Xuan Zhang, Huan-Yu Liu, Yu-Chun Wu, Zhao-Yun Chen, and Guo-Ping Guo. PolyQROM: Orthogonal-polynomial-based quantum reduced-order model for flow field analysis. arXiv:2504.21567, 2025. URL https://arxiv.org/abs/2504.21567 .[29] Sergio Pirozzoli. Generalized conservative approximations of split convective derivative operators. 
+
+Journal of Computational Physics , 229(19):7180–7190, 2010. doi:10.1016/j.jcp.2010.06. 006 .REFERENCES 25 
+
+[30] Yasushi Shizuta and Shuichi Kawashima. Systems of equations of hyperbolic-parabolic type with applications to the discrete Boltzmann equation. Hokkaido Mathematical Journal , 14(2): 249–275, 1985. doi:10.14492/hokmj/1381757663 .

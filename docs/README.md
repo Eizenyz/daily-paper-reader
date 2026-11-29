@@ -48,17 +48,17 @@
 <section class="dpr-home-dashboard-card dpr-home-report-card">
   <div class="dpr-home-dashboard-header">
     <div>
-      <span class="dpr-home-dashboard-kicker">2026-11-08 ~ 2026-11-17</span>
+      <span class="dpr-home-dashboard-kicker">2026-10-31 ~ 2026-11-29</span>
       <h3 class="dpr-home-dashboard-title">今日汇总</h3>
     </div>
-    <strong class="dpr-home-dashboard-count">共 0 篇</strong>
+    <strong class="dpr-home-dashboard-count">共 8 篇</strong>
   </div>
   <dl class="dpr-home-dashboard-stats">
     <div class="dpr-home-dashboard-stat"><dt>累计更新</dt><dd>1 次</dd></div>
     <div class="dpr-home-dashboard-stat"><dt>精读</dt><dd>0</dd></div>
-    <div class="dpr-home-dashboard-stat"><dt>速读</dt><dd>0</dd></div>
+    <div class="dpr-home-dashboard-stat"><dt>速读</dt><dd>8</dd></div>
   </dl>
-  <p class="dpr-home-dashboard-body">最近更新：2026-11-17 02:14:41 UTC<br>状态：成功</p>
+  <p class="dpr-home-dashboard-body">最近更新：2026-11-29 07:31:17 UTC<br>状态：成功</p>
 </section>
 <section class="dpr-home-dashboard-card dpr-home-brief-card">
   <div class="dpr-home-dashboard-header">
@@ -69,7 +69,7 @@
     <strong class="dpr-home-dashboard-count">AI</strong>
   </div>
   <div class="dpr-home-dashboard-body">
-<p>今日无新推荐，系统未产出可展示论文。</p>
+<p>本期速读了 8 篇量子计算论文，其中 3 篇高分研究聚焦于用 HHL 算法求解一维平流方程、用薛定谔化模拟耗散声波与弹性波，以及面向生物分子系统的端到端微分方程量子算法。最值得关注的是量子数值方法与真实物理、生物场景结合的趋势，这 3 篇均获 9.0 分。普通读者可先了解 HHL 算法与薛定谔化的基本思路，再关注这些算法在规模与噪声条件下的可行性。</p>
   </div>
 </section>
 <section class="dpr-home-dashboard-card dpr-home-deep-card">
@@ -91,12 +91,12 @@
       <span class="dpr-home-dashboard-kicker">今日累计</span>
       <h3 class="dpr-home-dashboard-title">速读推荐</h3>
     </div>
-    <strong class="dpr-home-dashboard-count">0 篇</strong>
+    <strong class="dpr-home-dashboard-count">8 篇</strong>
   </div>
   <div class="dpr-home-dashboard-body">
-<p class="dpr-home-dashboard-empty">今日暂无推荐。</p>
+<ul class="dpr-home-dashboard-paper-list"><li><span class="dpr-home-dashboard-paper-title" title="Quantum HHL Algorithm for Solving 1D Linear Advection Equation Using Explicit and Implicit Finite Difference Schemes">Quantum HHL Algorithm for Solving 1D Linear Advection Equation Using Explicit and Implicit Finite Difference Schemes</span></li><li><span class="dpr-home-dashboard-paper-title" title="Quantum simulation of dissipative acoustic and elastic waves by Schr\&quot;odingerization: absorbing boundaries and explicit polynomial-size circuits">Quantum simulation of dissipative acoustic and elastic waves by Schr\&quot;odingerization: absorbing boundaries and explicit polynomial-size circuits</span></li><li><span class="dpr-home-dashboard-paper-title" title="End-to-End Quantum Algorithm for Differential Equations: Application to Simulating a Biomolecular System">End-to-End Quantum Algorithm for Differential Equations: Application to Simulating a Biomolecular System</span></li></ul>
   </div>
-
+  <div class="dpr-home-dashboard-tags"><span class="dpr-home-dashboard-tag">quantum-ode <strong>6</strong></span><span class="dpr-home-dashboard-tag">quantum-algo <strong>2</strong></span></div>
 </section>
 </div>
 
