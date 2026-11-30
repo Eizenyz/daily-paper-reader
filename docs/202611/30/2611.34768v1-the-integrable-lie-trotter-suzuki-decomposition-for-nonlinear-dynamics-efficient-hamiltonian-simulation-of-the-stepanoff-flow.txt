@@ -1,0 +1,2924 @@
+Title: The integrable Lie-Trotter-Suzuki decomposition for nonlinear dynamics: Efficient Hamiltonian simulation of the Stepanoff flow
+
+URL Source: https://arxiv.org/pdf/2611.34768v1
+
+Published Time: Thu, 26 Nov 2026 03:45:05 GMT
+
+Number of Pages: 32
+
+Markdown Content:
+# The integrable Lie-Trotter-Suzuki decomposition for nonlinear dynamics: Efficient Hamiltonian simulation of the Stepanoff flow 
+
+Ilon Joseph, 1 Ivan Novikau, 1 Michael R. Montgomery, 2 Joanna Slawinska, 2 and Dimitrios Giannakis 2
+
+> 1) Lawrence Livermore National Laboratory, Livermore, California 94550, USA
+> 2) Department of Mathematics, Dartmouth College, Hanover, New Hampshire 03755, USA
+> (*Electronic mail: joseph5@llnl.gov)
+
+We propose an efficient unitary numerical time integration strategy for nonlinear dynamical systems: the integrable Lie-Trotter-Suzuki decomposition (I-LTS) . First, express the generator as a sum of integrable parts. Second, approxi-mate the full evolution operator using a Lie-Trotter-Suzuki (LTS) decomposition of the desired approximation order in time step. The I-LTS construction ensures that the full evolution operator can be represented as a product of terms that each have an efficient explicit tensor product factorization that can be handled efficiently with tensor network and/or quantum block-encoding methods. Next, we apply this method to an important non-integrable point example of a dynamical system: the Stepanoff flow on the torus. First, we derive an efficient unitary quantum algorithm for simulating the Stepanoff flow that can be thought of as a unitary classical version of a quantum map. Then, we pro-vide a detailed description of the encoding of the two-dimensional system into an efficient quantum circuit, including an efficient block-encoding for all required operators. An efficient Hamiltonian simulation algorithm is constructed using a sequence of alternating quantum Fourier transforms (QFT) and Quantum Signal Processing (QSP) circuits. Finally, the circuit is simulated using a numerical emulator of fault-tolerant quantum computers, and the results are found to be consistent with several alternative classical computational methods. While efficient, the need for Trot-terization introduces fundamental complexity in requiring small enough time step for an accurate approximation and solving for the transfer operator requires one to confront the linear scaling of the advection operator with grid size.   
+
+> I. INTRODUCTION A. Unitary representations for nonlinear dynamics
+
+Quantum computers have been predicted to be quite pow-erful and a key advantage is their capacity to encode ex-ponentially large amounts of information. This capabil-ity can potentially be leveraged to solve differential equa-tions with high spatial and temporal resolution. As a re-sult, quantum computers are starting to emerge as promising tools for simulating nonlinear dynamical systems of practical importance 1–6 .However, due to the no-cloning theorem 7, they are limited in their ability to perform nonlinear operations by the axioms of quantum mechanics. Any iterative nonlinear quantum al-gorithm must incur an exponential cost in memory as the number of iterations increases 8,9 . Thus, many researchers have been working to develop efficient techniques for simu-lating nonlinear dynamics on quantum computers using ap-proaches that do not require iterative nonlinear operations 4.The key to the Koopman–von Neumann approach 1,4,5 and the closely related Carleman embedding approach 2–4,6 is the realization that one can generate intrinsically linear repre-sentations of the system by simulating the conservation of probability in phase space. These methods focus attention on the various forms of the advection equation for scalars, prob-ability density functions (PDFs), and wavefunctions. While there are unitary finite difference and finite element represen-tations for these equations, they tend to have rather poor nu-merical properties 10 and are rarely used in applications with-out adding some form of dissipation to the evolution 5.Hence, in this work, we determine an alternate uni-tary approximation for the Koopman-von Neumann (KvN) evolution operator, based on a Lie-Trotter-Suzuki (LTS) decomposition 11,12 for the generator, that is much better behaved while still being efficient to block-encode. The 
+
+integrable-LTS (I-LTS) decomposition results from repre-senting the generator as a sum of integrable parts and apply-ing an LTS product decomposition of a given approximation order. In Sec. II, we prove that there are many ways to repre-sent an arbitrary vector field on a manifold as a sum of vector fields, each of which is integrable. The I-LTS decomposition is then simply a product of evolution operators, each corre-sponding to an evolution operator for one of the integrable vector fields in the sum. Because the Lie bracket of any two vector fields simply generates another vector field, the LTS decomposition corresponds to the exact evolution operator of another nearby vector field that approximates the flow of in-terest. Finally, we note that the I-LTS decomposition applies to quantum dynamics equally well, and, even in the context of quantum dynamics, it affords the same complexity reduc-tion. The I-LTS strategy of breaking any given Hamiltonian op-erator into a sum of completely integrable parts leads to an efficient algorithm for the time evolution operator based on the LTS decomposition. This is because the eigenvalues and eigenfunctions for any integrable evolution operator have a simple tensor product form that can be determined with a coordinate transformation to constants of the motion and subsequent Fourier transformation. Hence, each individual evolution operator in the LTS product has an explicit block-encoding that both classical tensor network and quantum al-gorithms can exploit. We note that operator splitting methods have certainly been used for advection-type operators in the past. For exam-ple, a similar technique was recently proposed by Ref. 13 for approximating the Koopman evolution operator via series of arXiv:2611.34768v1 [quant-ph] 25 Nov 2026 2nonlinear maps, where a different map is used for each com-ponent of the flow. They also made valuable contributions by studying the impact of high-order LTS product formulae for the Lotka-Volterra, Van der Pol, and Lorenz systems. Here, we focus more on the Koopman-von Neumann evolution op-erator (which is closer to the Perron-Frobenious transfer op-erator / Schrödinger picture). We also emphasize that it is the integrability of the individual components that reduces the complexity, so that the minimal number of terms depends on determination of an optimal integrable decomposition.  
+
+> B. Key results for the Stepanoff flow
+
+In order to understand how the I-LTS decomposition per-forms in practice, we explore the key point example of a relatively simple yet non-integrable example of a dynami-cal system: the Stepanoff flow on the torus. 14,15 In fact, we fully develop, analyze, and numerically verify the implemen-tation of a quantum Hamiltonian simulation algorithm for the Stepanoff flow. Similar I-LTS Hamiltonian simulation algo-rithms can be developed for more complicated chaotic flows, such as the Lorenz attractor, e.g. based on the integrable de-compositions given in Appendix A. We chose to focus on this system as a prototypical nonlin-ear dynamical system exhibiting non-trivial dynamical com-plexity, yet possessing a number of attractive features that aid the development and implementation of quantum and ten-sor network algorithms. In particular, the Stepanoff flow is equivalent to a Hamiltonian system because it is gener-ated by a smooth divergence-free vector field. Moreover, it has a compact phase space and the velocity components are simply first degree trigonometric polynomials with a single fixed point (zero of the vector field) at the origin. Finally, this system also has the minimal state space dimension, two, required for non-integrable smooth dynamics in continuous time. Put together, these facts make the Stepanoff flow a natural testbed for the development of quantum and tensor network algorithms for simulation of classical nonlinear dy-namics. From a dynamical standpoint, the Stepanoff flow is topo-logically conjugate (equivalent) to a time-reparameterized rotation system on the torus, where the function that deter-mines the reparameterization of time becomes singular at the fixed point. This feature creates dynamical complexity, including non-integrability and sensitive dependence on ini-tial conditions. At the same time, the divergence-free na-ture of the Stepanoff vector field means that the generator of the flow is a self-adjoint Hamiltonian operator acting on the Hilbert space of square-integrable observables with respect to the ergodic Haar measure, i.e. the area measure, on the torus. Furthermore, by virtue of the fact that the vector field coordinates are trigonometric polynomials, the Hamiltonian is represented by a sparse banded matrix in the Fourier basis of this Hilbert space with analytically computable elements. Recent work 16,17 employed the Stepanoff flow to test the prediction skill of quantum-inspired techniques for approx-imating the Koopman evolution of observables of measure-preserving ergodic flows using tensor networks and bosonic Fock spaces. In this work, we develop an explicit gate-based quantum algorithm, featuring a block-encoding of the Stepanoff Hamiltonian at its core. The I-LTS decomposition provides an efficient quan-tum encoding using a combination of mixed real-space and Fourier-space coordinates, which yields a diagonal form for each of the generators of the integrable flows in the decom-position. The initialization of the two-dimensional problem is implemented using quantum circuits that compute sim-ple trigonometric functions. These circuits are then used by two Quantum Singular Value Transformation (QSVT) 18,19 
+
+circuits to construct the initial two-dimensional probability distribution on the torus. This distribution is evolved in time using a sequence of alternating Quantum Fourier Transform (QFT) 20–22 and Quantum Signal Processing (QSP) 23,24 cir-cuits. The resulting quantum state encodes the probability distribution after dynamical evolution by the Stepanoff flow at the specified time instant. The circuit is constructed using a limited set of gates, such as Pauli gates, the Hadamard gate, the Phase gate, and the rotation gates Ry and Rz. All of these gates are allowed to be controlled by multiple qubits. Al-though the proposed circuit is implemented using standard well-established quantum algorithms such as QSP, QSVT, QFT, amplitude amplification (AA), and amplitude estima-tion (AE) techniques, a significant contribution of this work is to provide the explicit combination of these methods for modeling a nontrivial flow such as Stepanoff. The quantum circuit is simulated on a classical emulator of fault-tolerant quantum computers using the numerical QuCF framework 25 based on the QuEST toolkit 26 . The results of the QuCF simulations are compared with those obtained from direct numerical integration of the Stepanoff flow. The numerical simulations show good agreement between the ex-act classical evolution and the approximate QHS evolution, both in terms of the direct comparison of the classical and QuCF signals, and in the comparison of spatially integrated functions computed using the standard AE procedure 27 . The scaling of the constructed quantum circuit is analyzed both analytically and numerically. The primary factor limiting quantum speedup is the Courant–Friedrichs–Lewy (CFL) condition, which is reflected in the growth of the spectral norm of the generator and, consequently, in the increase of the number of time steps that must be simulated to achieve a specified time interval.  
+
+> C. Quantum algorithms for differential equations
+
+Over the past decade, numerous quantum algorithms have been proposed for time integration of both quantum and classical systems. Quantum methods which perform QHS include the LTS decomposition 11,12 as well as state-of-the-art block-encoding-based techniques 28 such as QSP 23,24 and QSVT 18,19 , to name a few. The latter two algorithms are universal for approximating functions of operators and are used to construct polynomials in either the real eigenval-ues or the singular values of a matrix. They can be em-ployed to build modular components for designing more ad-vanced algorithms aimed at modeling dissipative and nonlin-3ear problems on quantum computers. Recently, these meth-ods have been extended to handle complex eigenvalues 29 ,enabling general quantum eigenvalue processing. In addi-tion, the first theoretical and practical principles have been proposed for working with multiple matrices within a single QSP circuit 30–33 , potentially enabling the encoding of multi-variable functions. Another possible quantum algorithmic approach to time integration is the time-marching method 34 , which also allows one to simulate the evolution of dissipative systems. In this approach, similar to classical time integration, the time in-terval is discretized with Nt time points. Then, evolution of the simulated system at each time instant is computed via a simple matrix-vector multiplication, ut+1 = Au t , where the generally nonunitary matrix A depends on the spatial and temporal discretization steps. This matrix is mapped onto a quantum circuit using block-encoding techniques such as the Linear Combination of Unitaries (LCU) or sparse-matrix encoding methods. One of the main disadvantages of this ap-proach is the rapid decline in the circuit’s success probability. This issue can potentially be mitigated by using compression gadgets, but this still requires log 2 Nt ancillary qubits. To date, quantum algorithms have been tested and ana-lyzed on a variety of classical initial-value problems. For in-stance, the time-marching method was used to simulate the advection-diffusion equation 35 , Burger’s equation 36 , and the Lorentz strange attractor 37 , to name a few. Hybrid classical-quantum variational solvers were proposed for modeling the Poisson equation 38 , Laplace equation 39 , Maxwell’s equa-tions with adaptive mesh refinement 40 , the steady-state heat equation 41 , the advection-diffusion equation 42–44 , the incom-pressible Navier-Stokes equations 45 , and even for calibrating large-scale radio telescopes 46 . Quantum methods attracted significant attention as potential tools for modeling fluid systems 47–55 , seismological processes 56–61 , electromagnetic wave phenomena 62–67 , general wave problems 68–70 , and plasma systems 4,71–75 . For example, QSP and QSVT al-gorithms were explored for simulating initial-value fluid plasma 76,77 and boundary-value kinetic problems 78,79 . Be-cause kinetic problems are high-dimensional, they are sub-stantially more demanding than fluid problems and are there-fore particularly interesting for potential acceleration by quantum computers 80–86 . The efficient encoding of multi-dimensional problems is a separate issue that must be re-solved to provide the optimal mapping of classical problems of practical interest onto quantum circuits, and, we turn to this issue next. Efficient encoding of the generator of the evolution oper-ator or of the matrix of a system of linear equations into a quantum circuit plays a central role in many fault-tolerant quantum algorithms 5,78,79,87–92 and is crucial for ensuring quantum advantage over the best possible classical algo-rithms. The core idea of this procedure is to construct a quan-tum circuit whose unitary matrix representation contains the target nonunitary matrix as a sub-block. Moreover, the re-sulting circuit, also referred to as a block-encoding oracle, must scale polylogarithmically with the matrix size to main-tain efficiency. Otherwise, quantum algorithms that rely on an oracle to represent the problem generator can lose their quantum speedup. Thus, the potential to achieve an expo-nential speedup factor in many quantum methods, including those based on QSP, strongly depends on finding an efficient block-encoding. A key issue is that an efficient encoding is not guaranteed for arbitrary problems. In fact, an efficient block encoding does not generically exist for a generic problem specifica-tion; e.g. it would not exist for a Hermitian operator with oth-erwise random entries. However, many physics problems are typically described by well-structured sparse matrices that are well-suited to efficient block-encoding. This is one of the key reasons why even classical fluid and plasma prob-lems are promising candidates for simulation with quantum algorithms. Block-encoding can be considered a discrete optimization problem, where a numerical algorithm, potentially an artifi-cial intelligence and machine-learning (AI/ML) based algo-rithm, must extract patterns in the positions and values of ma-trix elements. Once these patterns are identified, the matrix can be mapped onto a quantum circuit by encoding the pat-terns themselves, rather than encoding each matrix element individually. For an arbitrary matrix whose nonzero ele-ments are either randomly distributed or that vary seemingly randomly without a promise of smoothness or any other dis-cernible pattern, efficient block-encoding is most likely not possible. In such cases, the number of gates in the oracle typ-ically scales linearly with the number of nonzero elements in the matrix; i.e. exponentially in the number of qubits, which is why any quantum speedup would then be reduced to poly-nomial at best. Significant effort is currently being devoted to developing advanced numerical frameworks for constructing efficient block-encoding oracles 93–103 . The encoding may involve de-scribing the matrix structure, i.e., the positions of nonzero elements in a matrix, and computing polynomials 30,104–107 ,which, for example, describe the dependence of matrix ele-ments on spatial coordinates.  
+
+> D. Outline
+
+This paper is organized as follows. In Section II, we in-troduce the I-LTS decomposition for dynamical systems and prove that this technique can be applied to arbitrary vector fields in a local contractible region of space. For example, Appendix A lists several examples of integrable decompo-sitions for the chaotic Lorenz 1963 flow. We also show that the I-LTS decomposition has an explicit tensor product struc-ture that is relatively easy for tensor network and quantum algorithms to exploit. In Section III, we derive and simu-late a quantum algorithm for the Stepanoff flow based on the I-LTS decomposition that is exponentially efficient in com-plexity per time step. We prove that this exponential savings holds even for an explicit end-to-end algorithm that includes the measurement of a fixed number of physical observables. Finally, Section IV provides concluding remarks. 4  
+
+> II. THE INTEGRABLE LIE-TROTTER-SUZUKI (I-LTS) DECOMPOSITION A. Overview of the I-LTS Decomposition
+
+We now derive an efficient strategy for developing a uni-tary numerical discretization of the evolution operator and its generator, based on the Lie-Trotter-Suzuki (LTS) decompo-sition. The key idea of the integrable LTS (I-LTS) decom-position is to represent the generator as a sum of completely integrable parts 108–110 and the evolution operator as an LTS product of evolution operators corresponding to each of the integrable generators. Each of the integrable parts gener-ates a relatively efficient evolution that can be simplified with separation of variables and solved for in terms of constants of the motion. Hence, the spectrum of each integrable oper-ator completely factorizes into a tensor product form, e.g. of one-dimensional spectra, and the set of eigenfunctions can be formed from a tensor product of constants of the motion. Thus, it is relatively cheap to apply the I-LTS evolution op-erator because applying each integrable evolution simply re-quires a coordinate transformation, a Fourier transform, and a phase shift, as well as the inverse of these transformations. Finding a unitary approximation is valuable because each generator is a type of advection operator, i.e. a first-order differential operator, and such operators are difficult to treat numerically. Unfortunately, unitary discretizations of first-order differential operators have poor numerical properties due to a near degeneracy of high and low frequency spa-tial harmonics. This degeneracy is exact for the central-difference operator on a rectangular grid with constant mesh size and approximately holds for any anti-Hermitian finite difference or finite element approximation. While some of the issues can partially be cured with the use of pseudo-spectral methods, there is no general theory of how to use such methods to guarantee convergence. Another issue is that there is no guarantee that a numeri-cal approximation preserves structural properties of the ex-act solutions. For example, because the generator is a first-order differential operator, it has the property that the prod-uct of any two eigenfunctions must again be an eigenfunction whose total eigenfrequency is the sum of the two individual eigenfrequencies. This gives the spectrum of the evolution operator a group structure that can potentially be exploited by tensor network and/or quantum algorithms 17 . However, it is also known that a complete factorization of all eigenfunc-tions into a tensor product form only occurs for the case of completely integrable systems. This is because it is only in the integrable case that there is a sufficiently large symme-try group to solve the system with separation of variables. In this case, the orbit of the action of the symmetry group on points of the manifold is a measurable neighborhood of phase space. Then, the Hilbert space decomposes into a ten-sor product factorization of separable degrees of freedom for each coordinate direction. We shall prove that the I-LTS decomposition represents evolution by an approximate I-LTS generator, which is still a first-order differential operator. Hence, it retains the same tensor product structure of products of eigenfunctions. The I-LTS decomposition is most efficient when the individual components approximately commute with one another. The symmetric case, where all components exactly commute, is the case where the first-order LTS approximation is exact. Thus, the “best” I-LTS decompositions seek to determine an approximate symmetry group for the flow of interest. The I-LTS decomposition takes an operator-theoretic point-of-view that allows one to blend the product of inte-grable evolution operators to form an approximate total evo-lution operator in a manner that is quite different from an analysis of individual trajectories. Perhaps surprisingly, I-LTS constructs the approximate evolution operator from in-tegrable generators that are not necessarily tangent to the flow of interest. By choosing each of the parts to be com-pletely integrable, each individual operator has a spectrum that is the product of the point spectrum along the flow and a continuous spectrum across the flow. While the ge-ometry of the total flow may be quite complicated – espe-cially if it is chaotic – analyzing the I-LTS evolution oper-ator may be more straightforward because each of the op-erators in the product has a spectrum whose properties are well-understood. Next, in Section II B, we describe the many forms that the evolution operator can take for observables, probability den-sities, and wavefunctions. Then, in Section II C, we derive the I-LTS decomposition and, in Section II D, we prove that I-LTS decompositions exist for any contractible region of a manifold. Finally, in Sec. II E, we consider different contri-butions to the complexity of the I-LTS-decomposition.  
+
+> B. Evolution by any name: Koopman, Perron-Frobenius, Koopman-von Neumann
+
+In this work, we consider evolution operators that corre-spond to the motion along trajectories defined by a set of differential equations. While there are different notions of the evolution operator, they are all consistent with each other and, due to the uniqueness of solutions to differential equa-tions, must agree as to which trajectory results from which initial condition. 
+
+Flow of a Vector Field. For simplicity, we will confine the discussion here to the concrete case of a flow, Ψ, defined by a set of ordinary differential equations (ODEs) on a man-ifold, M. The flow map, Ψτ : M → M, where, here, time is parameterized by the generalized coordinate τ, is generated by an autonomous vector field, V = V · ∇. In any local chart, with coordinates z = {z j}, the ODEs are defined to satisfy 
+
+dz/dτ = V(z). (1) In fact, the equations of motion are more clearly stated as PDEs 
+
+∂τ z(τ, z0)|z0 = V(z(τ, z0)) (2) where the initial conditions are used as coordinates. In or-der to clearly indicate the time at which the coordinates are evaluated, we will often use a subscript notation, where we 5define 
+
+zτ (z0) := z(τ, z0) = Ψτ (z0) (3) where Ψτ represents the flow map at at time τ.This formulation is general because, if the velocity is not autonomous, i.e. independent of the physical time coordi-nate, t, one can append time to the overall set of coordi-nates z′ = {t, z} and consider an evolution on the extended phase space Ψτ : R × M → R × M, where V ′ = V′ · ∇′ where 
+
+V′ = V t {1, V}, when parameterized by τ.The flow Ψτ represents a nonlinear transformation of the coordinates of the manifold. Solving the set of ODEs re-quires applying the generally nonlinear velocity field to the nonlinear transformation of the coordinates. To take advan-tage of computational tools that are optimized for linear op-erations, such as tensor networks and quantum algorithms, let us now turn towards linear representations of the action of the flow, i.e. the evolution operator. 
+
+Action on Scalar Functions. In order to understand the action of the flow on spaces of functions on a manifold, first consider the simplest form of this action: the advection equa-tion for scalar functions, s : R × M → R, that are conserved in time. For simplicity, here, we consider scalar functions that are smooth s ∈ C 1(R × M). For the standard formulation of the advection equation, the scalar field, s(τ, zτ ), is consid-ered at fixed final position , zτ . The advection equation for a conserved scalar function is 
+
+∂τ s(τ, zτ ) = −V s (τ, zτ ) = −V · ∇s(τ, zτ ) = −V · ds(τ, zτ ).
+
+(4) in terms of the exterior derivative d.The components of the flow, V = {V z j
+
+}, are given by the action of the flow on coordinate z = {z j}, so that 
+
+V z j
+
+:= V · ∇z j. (5) When the coordinate system is clear, we will sometimes shorten this notation to V j := V z j
+
+.
+
+Action on Scalar Observables. However, in considering ODEs such as Eq. 1, a scalar observable, such as a coordinate in a coordinate system, is considered at fixed initial position ,
+
+z0(τ, z) = Ψ−1 
+
+> τ
+
+(z) = Ψ−τ (z). (6) Using the chain rule, 
+
+ddτ z0
+
+> zτ
+
+= −V · ∇z0 = − ddτ zτ
+
+> z0
+
+= −V · ∇zτ , (7) hence, the observable s(τ, z0), satisfies an advection equation with the opposite sign of the flow 
+
+∂τ s(τ, z0) = V s (τ, z0) = V · ∇s(τ, z0) = V · ds(τ, z0). (8) This is the generator of the Koopman evolution operator , also known as the composition operator . To express all other equations below at fixed initial condition, one simply re-verses the sign of V and takes the complex conjugate of the generator (for Schrödinger-like equations that are complex). 
+
+Koopman Evolution Operator. The spatial adjoint of the Perron-Frobenius generator is the generator for the evolution of scalar observables. The corresponding evolution opera-tor is known as the Koopman evolution operator. The key difference is that the Koopman operator defines the evolu-tion at fixed initial position . Using the chain rule, at fixed initial position, the spatial components of the velocity sim-ply change sign from V → − V, and, for the extended phase space generator V → V t (1, −V). Hence, this transforms the scalar advection equation to the form 
+
+∂τ s|z0 = + V · ∇s. (9) In quantum mechanics, expressing the evolution of observ-ables in this manner is known as the “Heisenberg picture”. It is obvious that one can also write the Liouville and KvN equations at fixed initial position 4, but since this is not com-monly used, we will not write the explicit form here. 
+
+Action on Tensors and Differential Forms. A connec-tion defines the differential gradient operator ∇ which de-fines parallel transport on a manifold. The operator V = V·∇
+
+is the generator for the evolution of a conserved tensor. The objects of most interest to us here are differential forms, ω,e.g. that define probabilities in phase space. Assuming that the connection has no torsion, then the natural action of the generator on a differential form is independent of the specific choice of connection. In this case, the appropriate action is simply the Lie derivative, which can be expressed as 
+
+LV ω = V · dω + d(V · ω) (10) in terms of the exterior derivative, d, using Cartan’s formula. 
+
+Action on Volume Forms and PDFs. The space-time ad-joint of the scalar observable equation is the Liouville equa-tion which generates the evolution of the probability distri-bution function (PDF), f = f dz1 ∧ dz2 ∧ · · · ∧ dzd , which is a volume-form on the manifold. The evolution of the volume form at fixed final position is 
+
+∂τ f = −d(V · f ) = −d ⋆ (V f ) (11) where, in the last equality, we introduce the Hodge ⋆ opera-tor, which converts k-forms to (d − k)-forms and vice-versa. The action on the PDF, f , which is the component of the volume form, f , is 
+
+∂τ f = V † f = −∇ · (V f ) (12) where V † f = −∇ · (V f ) is the adjoint of V . This is the gen-erator of the Perron-Frobenius evolution operator for proba-bility measures at fixed final position. 
+
+Action on Wavefunctions. A wavefunction is the “square root” of a probability measure, 
+
+ψ = eiθ pf = ψpf / f (13) together with a choice of complex phase, θ . This implies that it represents an object known as a half-form in geometric quantization 111,112 terminology which is actually the square root of a volume form. It can be proven 1 that a wavefunction 6with a conserved probability density must satisfy a general-ized Koopman-von Neumann (KvN) equation. At fixed final position, the KvN equation is 
+
+∂τ ψ − iL ψ = 12 (V † −V )ψ
+
+= − 12 (V · ∇ + ∇ · V) ψ = − 12 {V·, ∇} ψ (14) where L is a real phase space function. The KvN equation is essentially a “semiclassical version” of the Schrödinger equation for nonlinear dynamics. For Hamiltonian flows ,there is a unique choice: L must be the Lagrangian (divided by Planck’s constant) in order to represent the semiclassical limit of a generalized Schrödinger equation 113 .
+
+Relation between Evolution Operators. Using the uniqueness of the trajectories for each initial condition, all of the evolution operators corresponding to the generators above are simply related to each other. Aside from the ques-tion of which representation is used (Koopman vs. KvN vs. Perron-Frobenious), the only difference is that the differ-ent phase space objects: scalars, wavefunctions, and PDFs, transform as different powers of the Jacobian of the transfor-mation. The Hermitian part of the generator of all of these evolution equations has the form of scalar advection driven by a source 
+
+ρ−1dρ/dt = ρ−1 (∂t + V · ∇) ρ/dt = −α∇ · V (15) where α = 0, 1/2, 1 corresponds to the different cases of in-terest for scalar advection, KvN, and PDF advection. This equation is satisfied by different powers of the Jacobian of the transformation between the initial coordinates, z0, and the final coordinates, zτ ,
+
+J 0 
+
+> τ
+
+= ( J τ 
+
+> 0
+
+)−1 := det 
+
+ ∂ z0
+
+∂ zτ
+
+
+
+. (16) Hence, the general solution can be expressed as 
+
+ρτ (τ, zτ ) = ρ0(z0)( J 0 
+
+> τ
+
+)α (17) where ρ0(z0) := ρ(τ = 0, z0) is a conserved scalar function. For example, a scalar function that is conserved along the flow must have the solution 
+
+s(τ, z) = s(0, z0). (18) This generates a corresponding solution for the probability density, f (τ, z), via 
+
+f (τ, z) = s(τ, z)J 0 
+
+> τ
+
+= s(0, z)J 0 
+
+> τ
+
+. (19) It also generates a corresponding KvN wavefunction ψ(τ, z),via 
+
+ψ(τ, z) = s(τ, z)  J 0
+
+> τ
+
+1/2 = s(0, z)  J 0
+
+> τ
+
+1/2 . (20) For a wavefunction, one must be careful to match the branch of the square root of the Jacobian across points where the Jacobian becomes singular in an appropriate sense. See 113 for the derivation and for a detailed discussion of how these choices should be made in order to match semiclassical the-ory. 
+
+Hilbert Space Inner Product. Consider defining an inner product on phase space through integration over the volume of an orientable manifold. There is a natural pairing between volume forms and scalar functions 
+
+⟨s, f⟩ :=
+
+> Z
+
+s∗(z)f[z] = 
+
+> Z
+
+s∗(z) f (z)dd z. (21) This can be considered a pairing between the scalar function, 
+
+s ∈ C∞, and the PDF of the volume form, f ∈ L 1, with the definition that 
+
+⟨s, f ⟩ :=
+
+> Z
+
+s∗(z) f (z)dd z. (22) holds in any coordinate system. However, because there is an asymmetry in the geometric objects in this pairing, it repre-sents a duality between two different function spaces rather than a standard Hilbert space inner product. Now consider the pairing between two half-forms, ϕ and 
+
+ψ, defined via 
+
+⟨ϕ, ψ⟩ :=
+
+> Z
+
+ϕ∗(z)ψ(z) = 
+
+> Z
+
+φ ∗(z)ψ(z)dd z. (23) As an inner product for the wavefunctions, the definition is 
+
+⟨φ , ψ⟩ :=
+
+> Z
+
+φ ∗(z)ψ(z)dd z (24) in any coordinate system. Hence, in this case, we can con-sider the wavefunctions, φ and ψ, i.e. the components of the half-forms, to be elements of H 1 = L 2 with the standard volume for any coordinate system. A key point is that since each of the Eqs. 21-24 supply a volume form, the result transforms correctly to any coordi-nate system. In particular, if the fields are Lie dragged via the appropriate advection equation, then the inner product is constant in time. This is because the fields are simply ad-vected scalar functions multiplied by a Jacobian factor that supplies the required change in volume element. An explicit calculation shows that the integrand in Eq. 22 is dynamically invariant 
+
+s(τ, zτ ) f (τ, zτ )dzτ = s(0, z0) f (0, z0)J τ 
+
+> 0
+
+dzτ
+
+= s(0, z0) f (0, z0)dz0. (25) Similarly, if the wavefunctions satisfy the KvN equation, the phase factors precisely cancel and the inner product is con-stant in time. Hence, the integrand in Eq. 24 is dynamically invariant 
+
+φ ∗(τ, zτ )ψ(τ, zτ )dzτ
+
+= eiS ∗(τ,zτ φ ∗(0, z0)e−iS (τ,zt )ψ(0, z0)|J τ 
+
+> 0
+
+|dzτ
+
+= φ ∗(0, z0)ψ(0, z0)dz0. (26) A related pathway to defining an inner product for the L 2
+
+function space is to first choose a preferred volume form, ν,where, in any coordinate chart, one can express the volume 7form as ν[z] := ν(z)( ∧dz)d = ν(z)dzd where the compo-nent ν(z) ∈ L 1. In particular cases with additional structure, such as Hamiltonian or volume-preserving dynamics, there may be natural or distinguished choices of volume form that are of interest, typically because this represents a dynami-cally invariant volume form, and, hence, can be used to de-fine a dynamically invariant inner product. An ergodic mea-sure defined by a volume form is another case of interest. However, in these settings, it is usually the case that the Ja-cobian is constant in time, in which case, it is less important to keep track of these Jacobian factors. For two scalar fields, r, s, this yields an inner product of the form 
+
+⟨r, s⟩ :=
+
+> Z
+
+r∗(z)s(z)ν[z] = 
+
+> Z
+
+r∗(z)s(z)ν(z)dd z. (27) In this case, one should assume that the scalar functions are elements of H 1 = L 2 with respect to this volume form. This inner product is constant in time for any two scalar func-tions that satisfy the advection equation (without sources), as long as the volume form is also dynamically invariant. The proof is the same as that given in Eq. 25. If there is a preferred choice of volume form, ν[z], then any other volume form can be expressed as 
+
+f = f (z)ν[z]/ν(z) = f (z)dd z. (28) In this form the Hodge dual of the PDF, (⋆f [z]) = f (z)/ν(z)
+
+appears as the component. Hence, a natural inner product is 
+
+⟨g, f ⟩ :=
+
+> Z
+
+(⋆g[z]) ∗f [z] = 
+
+> Z
+
+g(z)∗ f (z) ν[z]
+
+|ν(z)|2 . (29) This can also be written as an inner product for the PDFs 
+
+⟨g, f ⟩ :=
+
+> Z
+
+g∗(z) f (z) ν[z]
+
+|ν(z)|2 =
+
+> Z
+
+g∗(z) f (z) dd z
+
+ν(z) . (30) Here, it should be assumed that the PDFs are elements of 
+
+H 1 = L 2 with respect to the volume form ν[z]/ν2(z) = 
+
+dd z/ν(z). This inner product is constant in time if all three volume forms are dynamically invariant. The same construction can be developed for half-forms. In this case, one can formally write any half-form as 
+
+ψ = ψ (ν/ν)1/2 = ψ
+
+
+
+dd z
+
+1/2
+
+. (31) so that the scalar component is now ψ/ν1/2. Now the inner product becomes 
+
+⟨ϕ, ψ⟩ :=
+
+> Z
+
+φ ∗(z)ψ(z) ν[z]
+
+|ν(z)| =
+
+> Z
+
+φ ∗(z)ψ(z)dd z. (32) This shows that the result is the same as Eq. 24 and, hence, is independent of the choice of preferred volume form, ν.Again, for KVN solutions, the inner product is constant in time. Even when the solutions satisfy the appropriate advection equations, if the choice of volume form, ν, is not dynami-cally invariant, then the scalar inner product 27 and the PDF inner product 30 are not constant in time. In order to force the inner product to be constant in time, one would need to change the volume form so that it becomes dynamically in-variant. To do this, one should choose the volume form to be the same as it was at an initial point in time, given by 
+
+z0(z) = Ψ−τ (z). For the scalar case in Eq. 27, this yields 
+
+ν[z0] = J 0 
+
+> τ
+
+ν[z] (33) which requires multiplying by the inverse Jacobian J 0 
+
+> τ
+
+=
+
+det ∂ z0/∂ z. For the PDF case in Eq. 30, this yields 
+
+ν[z0]/ν2(z0) = J τ 
+
+> 0
+
+ν[z]/ν2(z). (34) which requires multiplying by the Jacobian J τ 
+
+> 0
+
+=
+
+det ∂ z/∂ z0. Due to the explicit reference to the Jacobian from initial to final coordinates, neither of these conditions are as natural as the duality pairing 22, which corresponds to the KvN inner product 24. Yet, if the volume form, ν, is already dynamically invariant, then these compensating fac-tors are correctly supplied by Eqs. 27 and 30, and there is no need introduce additional Jacobian factors. 
+
+Unitary Evolution. If the flow is divergence-free, then the Jacobian remains unity for all time. In this case, all three generators are skew-Hermitian, and, with an appro-priate choice of BCs, all three generators are skew-adjoint. Hence, all three evolution operators are unitary and, there-fore, equivalent. If the flow is not divergence-free, then the KvN evolu-tion operator is the only skew-Hermitian form for the gen-erator with the standard Hilbert space inner product. How-ever, the other forms simply lead to a different rescaling of the solutions with the Jacobian, by a factor  J 0
+
+> τ
+
+±1/2,and, hence, of the natural inner product by the inverse fac-tor,  J 0
+
+> τ
+
+∓1. Hence, while there can be sources and sinks of particles, there is no loss in information flow. In other words, the generalized eigenvalue problem posed by Eq. 15 for ψ = ( J τ 
+
+> 0
+
+)1/2s = ( J 0 
+
+> τ
+
+)1/2 f is skew-Hermitian because it has the KvN form of with α = 1/2. Relative to the appropri-ate density, the three forms are skew-Hermitian, and, again, an appropriate choice of boundary conditions can make the operators skew-adjoint. Another way of stating this fact is that the Jacobian itself allows one to define a dynamically invariant, though typ-ically non-autonomous, measure on the phase space. For large classes of differential equations, the Jacobian and, hence, the dynamically invariant measure it produces, is well-defined for any finite time. This is because, if the differ-ential equations are continuous of order C k, then the solution to Eq. 15 implies that the Jacobian is C k for finite times. 
+
+Evolution Operator. If boundary conditions are chosen that ensure the KvN generator is skew-adjoint, 114 then the KvN evolution operator is unitary and the spectral theorem holds. In this case, the KvN evolution operator has an eigen-function/distribution expansion of the form 
+
+Uτ (x, y) = 
+
+> Z
+> R
+
+μ[λ ]e−iλ τ ψλ (x)ψ∗ 
+
+> λ
+
+(y) (35) where μ[λ ] is the appropriate spectral measure over the eigenvalues, indexed by λ . If we define corresponding scalar 8eigenfunctions, sλ = ( J 0 
+
+> τ
+
+)1/2ψλ , and d-form eigendensi-ties, fλ = ( J τ 
+
+> 0
+
+)1/2ψλ , then we can also define a similar-ity transformation of the KvN evolution operator for scalar functions 
+
+U(0) 
+
+> τ
+
+(x, y) = 
+
+> Z
+
+μ[λ ]e−iλ τ sλ (x) f ∗ 
+
+> λ
+
+(y) (36) 
+
+=
+
+> Z
+
+μ[λ ]e−iλ τ sλ (x)s∗ 
+
+> λ
+
+(y)J 0 
+
+> τ
+
+(y) (37) and a similarity transformation of the KvN evolution opera-tor for d-form densities 
+
+U(d) 
+
+> τ
+
+(x, y) = 
+
+> Z
+
+μ[λ ]e−iλ τ fλ (x)s∗ 
+
+> λ
+
+(y) (38) 
+
+=
+
+> Z
+
+μ[λ ]e−iλ τ fλ (x) f ∗ 
+
+> λ
+
+(y)J τ 
+
+> 0
+
+(y). (39) The fact that they are consistent follows precisely from the different weights of the Jacobian factor that each form car-ries. In fact, these operators are similarity transformations of one another, since 
+
+Uτ (x, y) =  J 0 
+
+> τ
+
+(x)1/2 U(0) 
+
+> τ
+
+(x, y)  J 0 
+
+> τ
+
+(y)−1/2 (40) 
+
+= ( J τ 
+
+> 0
+
+(x)) 1/2 U(d) 
+
+> τ
+
+(x, y) ( J τ 
+
+> 0
+
+(y)) −1/2 . (41) Note that these operators differ from the usual Koopman and Perron-Frobenious evolution operators by the presence of these Jacobian factors. The Jacobian factors ensure that these operators are similar to the KvN operator. There are also multiple equivalent forms for the resolution of the identity 
+
+δ (x − y) = 
+
+> Z
+
+μ[λ ]ψλ (x)ψ∗ 
+
+> λ
+
+(y) (42) 
+
+=
+
+> Z
+
+μ[λ ]sλ (x) f ∗ 
+
+> λ
+
+(y) = 
+
+> Z
+
+μ[λ ]sλ (x)s∗ 
+
+> λ
+
+(y)J 0 
+
+> τ
+
+(y)
+
+(43) 
+
+=
+
+> Z
+
+μ[λ ] fλ (x)s∗ 
+
+> λ
+
+(y) = 
+
+> Z
+
+μ[λ ] fλ (x) f ∗ 
+
+> λ
+
+(y)J τ 
+
+> 0
+
+(y).
+
+(44) Here, the second line is for scalar functions and third line is for probabilty densities. These forms explicitly illustrate the duality of 0-form and d-form eigenfunctions. 
+
+Eigenfunctions. As we shall see, for the completely in-tegrable systems defined below, the unitary part of the evo-lution operator is determined by a transformation to a new set of coordinates, ζ = {ξ, η}, that are either constants of the motion dη/dτ = 0 or that evolve uniformly in the time parameter, i.e. they are isochronous coordinates 115,116 that satisfy dξ/dτ = Ω(η), where Ω is constant along each tra-jectory, i.e. it is only allowed to depend on the constants of the motion. Clearly, in these coordinates, the trajecto-ries simplify to ητ = η0 and ξτ = ξ0 + Ω(η)τ. For the KvN/Liouville/Schrödinger picture of evolution at fixed fi-nal position, the phase depends on ξ0 = ξτ − Ωτ. In contrast, for the dual KvN/Koopman/Heisenberg picture of evolution at fixed initial position, the phase depends on ξτ = ξ0 + Ωτ.Thus, for the respective eigenfunctions, the only difference is a change in the sign of the phase evolution with time pa-rameter τ.The importance of the eigenfunctions of the Koopman op-erator 115,116 and their relation to isochronous coordinates has found several important uses in data-driven methods for dy-namical systems. In this context, Ref. 115, makes the im-portant distinction between ischronal coordinates for phase angles and isostable coordinates for Lyapunov functions that are analogous to action variables in Hamiltonian dynamics. The distinction between these types of variables is crucial for understanding the topology that is natural for the eigenfunc-tions. In the following, we refer to this as the dynamically in-variant isochronous topology because it is the topology that is intrinsic to the dynamical system itself. Hence, the dis-tinction between isostables and isochrons is induced by the dynamically invariant isochronous topology.   
+
+> C. The I-LTS Decomposition
+> 1. I-LTS Decomposition of the Evolution Operator
+
+The key assumption that allows one to develop an explicit factorization of the evolution operator with favorable prop-erties is the fact, in a locally contractible region of a mani-fold, a general non-integrable vector field can always be ex-pressed as a linear combination of integrable flows . For each of the integrable flows, one can explicitly find a symmetry group that is large enough to perform separation of variables and solve for the eigenfunctions explicitly over a given re-gion of phase space. The full evolution operator can then be constructed efficiently using the I-LTS decomposition which expresses the full evolution as a product of the individual evolution operators for each of the integrable flows. While a vector field can also be written as a sum of non-integrable flows, this does not typically reduce the complexity of con-structing an approximate evolution operator. Assume that the generator of the KvN evolution operator can be represented as a sum of completely integrable terms: 
+
+H = i
+
+> 2
+
+ V † −V  = ∑
+
+> ℓ
+
+Hℓ (45) 
+
+= i 
+
+> 2
+
+# ∑
+
+> ℓ
+
+
+
+V † 
+
+> ℓ
+
+−Vℓ
+
+
+
+= − i 
+
+> 2
+
+# ∑
+
+> ℓ
+
+Vℓ · ∇ + ∇ · Vℓ, (46) where each Hℓ = i(V † 
+
+> ℓ
+
+−Vℓ) is completely integrable. Then, the exact evolution operator, 
+
+U = e−iH τ = e(V †−V )τ/2 = e−(∇·V+V·∇)τ/2, (47) can be approximated efficiently using the Lie-Trotter-Suzuki (LTS) decomposition. For example, choosing an arbitrary ordering of the individual factors 
+
+ULTS (∆τ) = ∏
+
+> ℓ
+
+e−iH ℓ∆τ = ∏
+
+> ℓ
+
+e(V †  
+
+> ℓ−Vℓ)∆τ/2
+
+(48) leads to an approximation, ULTS ≃ U, that is first order accu-rate in time step, ∆τ. Higher order LTS decompositions 12 use more complicated operator product ordering with specific 9time splittings to achieve any desired order of convergence with time step. Of course, if each of the individual generators 
+
+Hℓ, commutes with all of the others, then this approximation is exact, so that HLTS = H and ULTS = e−iτHLTS = U = e−iτH .We note that, when there are only two operators in the sum, the second order LTS is particularly efficient because it uses the same formula as first order LTS for the bulk of the calculation, but only takes a 1/2 time step for the initial and final operators. Thus, it achieves second order convergence with only first order complexity. If the vector fields in the I-LTS decomposition are smooth 
+
+C∞ vector fields and the evolution operator acts on smooth 
+
+C∞ functions, then for small enough time steps, ∆τ, the operator logarithm of the scalar evolution operator con-verges 117–119 
+
+−iH (0)
+
+> LTS
+
+(∆τ) := 1
+
+∆τ log 
+
+
+
+U(0)
+
+> LTS
+
+(∆τ)
+
+
+
+(49) 
+
+= VLTS = VLTS (∆τ) · ∇. (50) Moreover, the second line indicates that it is equal to a nearby first order differential operator VLTS (∆τ), up to an approx-imation error that vanishes in a particular limit, discussed further below. The propagator for n time steps, i.e. for time 
+
+t = n∆t, is simply defined by the n-fold product of single time step evolution operators, so that 
+
+ULTS (τ, ∆τ) := ULTS (n∆τ, ∆τ) = Un
+
+> LTS
+
+(∆τ). (51) Thus, with respect to integer time slices, the propagator sat-isfies the simple 1-parameter group relation 
+
+ULTS (τ, ∆τ) = e−iτHLTS (∆τ) := e−τVLTS (∆τ). (52) Note, however, that, if there are nontrivial commutators, then the generator of the evolution operator, HLTS (∆τ) = 
+
+−iVLTS (∆τ) · ∇, still explicitly depends on ∆τ and, again, the approximation only becomes exact in the limit ∆τ → 0. Determination of the first order differential operator 
+
+HLTS = −iV LTS that reproduces ULT S at discrete time steps requires certain assumptions in order to be made mathemat-ically rigorous. Moreover, in general, no such first order dif-ferential operator exists since, even for M = S1 (see warning 6 from Ref. 120), the exponential map fails to be locally onto from the space of smooth sections of vector fields, viewed as sections of the tangent bundle, Γ(T M ), to the diffeomor-phism group on the manifold, Diff (M), which includes flows that arise from dynamical systems. Instead of an exact im-plementation of ULT S , we can generate a first order differen-tial operator that reproduces ULTS up to an arbitrarily small error. 117 
+
+The Magnus expansion is a continuous analog of the Baker-Campbell-Hausdorff (BCH) formula that represents the formal solution for −iH LTS .119 Convergence of both the Magnus and BCH series are difficult to prove due to the combinatorial growth in the number of terms that ap-pear 117,118 unless the operators in the expansion form a finite-dimensional Lie algebra. 118 The Dyson series for the propagator dU /dτ = −iHU is a Volterra series that has the form of a time-ordered product and the Magnus expansion seeks to take a formal logarithm of this Volterra series. Fol-lowing Ref. 117, which refers to the manipulation of such time-ordered products as “chronological calculus,” the action of ULT S (∆τ) can be approximated in the topology of uniform convergence with respect to all derivatives by the exponen-tial of truncations of the Volterra-Dyson series. Proposition 4.1 of Ref. 117 states conditions for convergence. Using no-tation that closely follows 117, define the vector field 
+
+Yτ := ∑
+
+> ℓ
+
+VℓΘ(τℓ − τ)Θ(τ − τℓ−1) (53) which is piecewise continuous in time, where τℓ = ℓ∆τ/n for 
+
+n I-LTS components and Θ is the unit step function. Then, form the vector field 
+
+V MLT S (∆τ) :=
+
+> M
+
+# ∑
+
+> m=1
+
+V (m)
+
+> LT S
+
+(∆τ,Yτ ) (54) where 
+
+V (m) 
+
+> LTS
+
+(∆τ,Yτ ) =  
+
+> Z∆τ
+> 0
+
+dτ1 
+
+> Zτ1
+> 0
+
+dτ2 · · ·  
+
+> Zτm−1
+> 0
+
+dτmgm(Yτ1 , · · · ,Yτm )/∆τ (55) and the gm’s are polynomials in terms of the Lie bracket. In this case, the action of the evolution operator eV MLT S ∆τ φ con-verges to U(0)
+
+> LTS
+
+(∆τ)φ provided  
+
+> Z∆τ
+> 0
+
+∥Yτ ∥s+mdτ < 1 (56) where ∥·∥ s+m is a norm defined as the maximum absolute value of the vector field and any of its partial derivatives up through order s + m.117 Clearly, in order for this definition to remain finite, all the vector fields {Vℓ} involved, as well as the state φ they act on via Vℓ(φ ) = Vℓ · ∇(φ ), must be C∞
+
+smooth. Higher order terms in the Magnus series, gm, and higher order LTS approximations include corrections due to com-mutators of the individual Hℓ terms. From a structural point of view, these commutators always have the form of another vector field 
+
+Cℓk = [ Vℓ,Vk] = ∑
+
+> jk
+
+V i 
+
+> ℓ
+
+(∂iV jk )∂ j −V ik (∂iV j 
+
+> ℓ
+
+)∂ j, (57) where the operators in parenthesis only act on terms within the parenthesis. By induction, all commutator terms always simply add corrections to generate a nearby vector field. Thus, the solution to dU LTS /dτ = −YτULTS has the form 
+
+HLTS (∆τ) = −iVLTS ,M (∆τ) · ∇ := i
+
+∆τ log Volt M (ULTS (∆τ)) ,
+
+(58) where log Volt M is the truncation of the formal logarithm de-fined by the Volterra series. Thus, the I-LTS approximation proposed here is equivalent to determining the exact flow for a modified vector field, up to an arbitrarily small error. With 10 this understanding, we assume that one can take ∆τ small enough that convergence is guaranteed and that the error van-ishes in the limit M → ∞.Other relevant commutators also produce the same VLTS 
+
+because they have the same commutator structure aside from the order in which the partial derivatives are taken. For ex-ample, the term 
+
+Dℓk =
+
+h
+
+V † 
+
+> ℓ
+
+,V †
+
+> k
+
+i
+
+= ∑
+
+> jk
+
+∂i(V i 
+
+> ℓ
+
+∂ jV jk ) − ∂i(V ik ∂ jV j 
+
+> ℓ
+
+), (59) has the form of the divergence of a vector field and has the exact same index structure as Cℓk. The only change is the ordering with respect to the placement of the partial deriva-tives and the velocity components. Hence, the solution to 
+
+dU LTS /dτ = Y † 
+
+> τ
+
+ULTS can be expressed as ULTS = eV †
+
+> LT S ∆τ
+
+using the same VLTS , assuming it converges. Aside from derivative ordering, the commutators 
+
+h
+
+Vℓ,V †
+
+> k
+
+i
+
+and 
+
+h
+
+V † 
+
+> ℓ
+
+,Vk
+
+i
+
+,also have the same index structure. Thus, the solution to the Koopman-von Neumann equation dU LTS /dτ = ( Y † 
+
+> τ
+
+−
+
+Yτ )ULTS has a similar form of the solution ULTS (∆τ) = 
+
+e(V † 
+
+> LT S −VLT S )∆τ
+
+in terms of the same vector field, VLTS .The approximate Koopman eigenfunctions for ULTS (∆τ)
+
+are simply the eigenfunctions of the new Koopman generator 
+
+HLTS (∆τ). Thus, the approximate Koopman eigenfunctions still retain the group structure discussed in 16. Since HLTS 
+
+is a first order differential operator, any product of its eigen-functions is also an eigenfunction. Thus, the tensor product factorization properties employed in 17 are retained by this approximation. Moreover, if the integrable vector field de-composition is chosen to respect the symmetry group of the original vector field, then the tensor product structure will also be determined by the symmetry group. Our approach of expressing the generator for an arbitrary evolution in terms of a sum of integrable parts can be ex-tended to any evolution operator, whether it be classical, quantum, or stochastic, or any combination thereof. While operator splitting is a standard tool in applied mathematics, PDE theory, and numerical simulation, and the LTS decom-position is a standard tool in group theory, quantum mechan-ics, and quantum algorithms, here, we emphasize that the class of integrable decompositions lead to the least com-putational complexity when tensor network and/or quantum block-encoding techniques are employed. This is because each term in the I-LTS operator product has a simple tensor product factorization that allows for very efficient time inte-gration methods, called “fast-forwarding” algorithms in the quantum algorithms community. This implies that each evo-lution operator in the I-LTS product can be fast-forwarded for any choice of time step, so that each term in the product is a single unitary. Of course, the overall number of Trotter time steps must still be set by the desire to achieve a given accuracy. Moreover, a key advantage of this decomposition is that if the flow admits a symmetry group that is not large enough to render the flow integrable, this symmetry group can still be used to significantly reduce the complexity of the I-LTS decomposition. The symmetry group defines constants of the motion, η = {η j}, that satisfy V · ∇η j = 0. Hence, using η
+
+as coordinates allows separation of variables to be employed to simplify the representation. This then allows the number of terms in the I-LTS evolution operator product expansion to be significantly reduced. The key step needed to prove that these methods are ef-ficient is to determine an efficient transformation of bases between the different Hilbert spaces needed for each term in the I-LTS product. In fact, the assumption that each evolu-tion operator in the product is integrable implies that there is an efficient basis transformation that also possesses an ef-ficient inverse. For example, this transformation could be based either on the FFT, the Quantum Fourier Transform (QFT) 21,22 , the quantized tensor network Fourier Transform (QTNFT) 121,122 , or through other efficient unitary transfor-mations to bases of other special functions. Thus, due to the integrability assumption, each transformation between Hilbert spaces that is needed to pass between terms in the I-LTS decomposition, as well as their inverses, are always efficiently computable. Finally, when the total generator/evolution operator is not integrable, there will still be an inherent complexity in time evolution because the overall operator is not fast-forwardable. Thus, one must integrate the system using an I-LTS product formula that is sufficiently small ∆τ, and, hence, a sufficiently large number of time steps, to achieve a given accuracy. This inherent computational complexity will al-ways remain for simulating chaotic dynamics.  
+
+> 2. Completely Integrable Flows
+
+Investigation of global complete integrability is an active area of research that combines differential geometry, topol-ogy, and foliation theory. 123,124 The definition of complete integrability by quadratures is that the equations of motion in any chart of the manifold can be determined by quadratures for some special set of coordinates. 109,110,125–127 While the Frobenious theorem implies that this is always true locally, the global definition also requires that the solutions can be globally extended in a well-defined manner. Typically, this is only possible if a set of symmetries exists that allows one to smoothly generate families of new solutions from a given solution. For example, at least locally, any vector field that is an ele-ment of a solvable Lie algebra that acts transitively on a given manifold is completely integrable by quadratures. 125,127 This implies that in any local neighborhood, one can find a (non-unique) canonical coordinate system, z = {z j}, in which the equations of motion have the general solvable quasilinear form 126,127 
+
+dz j/dτ = V j(z j, z j+1, . . . , zd ) (60) 
+
+= z jc j(z j+1, . . . , zd ) + b j(z j+1, . . . , zd ). (61) While this holds for complex solvable Lie algebras, for the real case, the structure in Eq. 61 applies to either 1 or 2 coor-dinates at a time, so that the c j(η)’s should be interpreted as either 1 × 1 or 2 × 2 matrices, respectively. 125 For complete integrability to hold globally, the solvable form is required to 11 smoothly agree across transition regions between local charts in a manner that is globally well-defined. This allows one to solve for the equations of motion via a three stage procedure of first finding the canonical coordinate system in each chart, then solving the equations of motion locally, and finally glu-ing solutions across transition regions. Yet, for many integrable systems of interest, compact in-variant manifolds must be isomorphic to a torus. 124,128 The solution for the motion on the torus generically involves the multivalued angle coordinates on the torus. To correctly ac-count for the periodicity conditions on the angle variables, one should renormalize the corresponding coordinates in the solution so that they have the correct angular frequency of revolution, dξ j/dτ = Ω j. In principle, the frequency can potentially depend on arbitrary constants of the motion that satisfy the solvable form of the solution, Ω j(ζ j+10 , . . . , ζ d 
+
+> 0
+
+).In order to simplify the discussion of the eigenfunctions, we shall restrict our attention to the case Ω j(η) alone. Hence, in practice, we consider a restricted notion of com-plete integrability that corresponds to the definition of broad integrability, 124 also known as “integrability in the broad sense,” as first defined by Bogoyavlenskij. 129 This signifi-cantly simplifies the derivation of the structure of KvN eigen-functions, and, hence, of the eigenfunctions of the I-LTS de-composition. We refer to this as abelian integrability be-causde it assumes an abelian Lie algebra of symmetries. 
+
+Definition 1 ((p, q)-Abelian Integrable System 124). A
+
+(p, q)-abelian integrable system on a manifold, M, is de-fined by p smooth global vector fields, Xi, in involution and q
+
+smooth global constants of the motion, η = {η j}, that satisfy 
+
+[Xi, Xj] = 0 (62) 
+
+Xi · dη j = 0. (63) In addition, assume the nondegeneracy conditions 
+
+X1 ∧ · · · ∧ Xp̸ = 0 (64) 
+
+dη1 ∧ · · · ∧ dηq̸ = 0 (65) hold almost everywhere. A level set, N, defined by η =
+
+constant , is regular if the nondegeneracy conditions hold throughout the set. The map η : M → Rq is proper if it is a proper topological map almost everywhere, and, hence the level sets are regular almost everywhere. Zung proves 124 that abelian integrable systems satisfy a version of the Liouville-Arnold theorem. 
+
+Theorem 2 (Liouville-Arnold (p, q)-Integrability 124). 
+
+Consider a abelian (p, q) integrable system as defined above. In any tubular neighborhood, U(N) of a regular and proper compact level set, N, there is a free torus action 
+
+ρ : T p ×U(N) → U(N) (66) unique up to automorphisms of T p. Hence, N is diffeomor-phic to T p, and U(N) is diffeomorphic to T p × Bq. Thus, there are p periodic coordinates, ξ = {ξi}, in which Xi =
+
+∑ j X ji (η)∂ξ j . Moreover, any vector field of the form 
+
+V = ∑
+
+> j
+
+V j(η)Xj (67) is completely integrable and can be expressed as 
+
+V = ∑
+
+> j
+
+Ω j(η)∂ξ j . (68) 
+
+Proof. Zung 124 proves the theorem for V = X1. By di-rect computation, any smooth V of the assumed form, V =
+
+∑ j V j(η)Xj, satisfies the assumptions required of X1. Hence, one can always choose X1 = V of this form. For (p, q)-abelian integrable vector fields, the equations of motion dξ/dτ = Ω(η) lead to the the solution 
+
+ξ j 
+
+> τ
+
+= ξ j 
+
+> 0
+
++ Ω j(η)τ. (69) The frequency is defined by the angular average of the ve-locity 1
+
+Ω j(η) = lim 
+
+> Θ→∞
+
+12Θ 
+
+> ZΘ
+> −Θ
+
+dθ j
+
+V θ j (70) where θ j is any choice of angular coordinates with the same winding numbers as ξ j. Similarly, for any coordinate ξ k that is not multivalued, it may still be useful to perform a similar normalization with respect to some reference coordinate and define a similar frequency Ωk(η).For example, any 2 d-dimensional Hamiltonian system that is completely integrable in the Liouville-Arnold sense has a commuting Poisson algebra of invariants of type 
+
+η.109,110 In this case, the solvable Lie algebra is abelian, as in the definition of broad (p, q)-integrability 124 . For simplic-ity, consider a system in canonical coordinates, z = {q, p},where the Poisson bracket has the canonical form. First, to normalize the solution, a set of action invariants J(η) = {J j}
+
+can be determined using the action integral 2πJ j = S j 2π 
+
+> 0
+
+S j =
+
+> Z
+
+dθ j(∂θ j q) · p (71) where, here, the coordinate θ j is any choice of coordinate such that V θ j
+
+is non-vanishing almost everywhere along the trajectory. Assuming the Hamiltonian, H(J), is autonomous, the frequency for coordinate ξ j, is determined by 
+
+Ω j(J) = ∂J j H. (72) For every constant of the motion, J j, we can define a canon-ically conjugate coordinate by quadrature via 
+
+ξ j = Ω j(J) 
+
+> Z
+
+dθ j
+
+V θ j (z j, J) = ∂ S j
+
+∂ J j . (73) Thus, the solution is ξ j = ξ j 
+
+> 0
+
++ Ω j(J)τ.
+
+The Non-Compact Case. In the Hamiltonian case, it has been proven 123 that for non-compact level sets N with com-plete orbits for all Xi, the solution manifold is of the form 
+
+T p−r × Rr for some 0 ≤ r ≤ p. In a tubular neighborhood of 
+
+N, where the leaves of U(N) are diffeomorphic, then there is an abelian action of T k × Rd−k on U(N), and, U(N) is diffeomorphic to T p−r × Rr × Bq. One expects a generaliza-tion of this result to apply to more general non-Hamiltonian abelian-integrable systems. 12 To be precise, for noncompact domains, one should split the coordinates into ξ = {ϑ, x}, where ϑ are angles and x
+
+are noncompact coordinates. When non-compact coordi-nates arise, x j ∈ R, it may also be convenient to normalize the motion by a constant velocity/frequency, Ω j(η). This leads to the same structure for the vector field in Eq. 68 and, hence, to the same structure for the solutions to the equations of motion. For notational simplicity, we will not distinguish between these two types of coordinates in the following.  
+
+> 3. Eigendecomposition for Completely Integrable Flows
+
+An eigenfunction with respect to parameter τ must satisfy 
+
+i∂τ φ = ωφ , (74) and, hence, φ (τ, z) = φ0(z)e−iωτ . According to the defini-tion, a abelian integrable system has a set of canonical coor-dinates ζ = {ξ, η} in which the only nontrivial equations of motion have the form 
+
+dξ/dτ = Ω(η) (75) and hence the solution has the form 
+
+ξτ = ξ0 + Ω(η)τ ητ = η0. (76) Thus, nontrival eigenfunctions must have the form 
+
+sκ(ζ) = a(η)eiκ·ξ0 = a(η)eiκ·(ξτ −Ωτ) = a(η)eiκ·ξτ −iωτ 
+
+(77) where κ represents a dual vector of Fourier harmonics in ξ
+
+and the total frequency is ω = κ·Ω. Because the dependence on η is arbitrary, the spectrum is continuous in these coordi-nate directions. Hence, the KvN operator has eigendistribu-tions 
+
+sκ,η0 (ζ) = δ (η − η0)eiκ·ξ0 = δ (η − η0)eiκ·(ξτ −Ωτ). (78) For the I-LTS decomposition, each Vℓ is assumed to be completely integrable. Hence, for each Vℓ, one can find coordinates that rectify each flow, and, for each dynami-cally invariant region of phase space, there are coordinates, 
+
+ζℓ = {ξℓ, ηℓ}, such that Vℓ(ζ j 
+
+> ℓ
+
+) = Vℓ · ∇ζ j 
+
+> ℓ
+
+= Ω j 
+
+> ℓ
+
+(η) is con-stant in time. For each phase space region covered by ζℓ, the trajectories are completely described by the relations 
+
+ζ j 
+
+> ℓ, τ
+
+= ζ j 
+
+> ℓ, 0
+
++ Ω j 
+
+> ℓ
+
+(η)τ, (79) where ζ j 
+
+> ℓ, τ
+
+is the j-th coordinate at time τ. Thus, for each dy-namically invariant region for Vℓ, the KvN eigendistributions for Vℓ can be written in terms of Fourier harmonics as 
+
+sℓ, κ(τ, ζℓ) = eiκ·ζℓ, 0 = eiκ·(ζℓ−Ωℓτ) = ei ∑ j κ j (ζ j    
+
+> ℓ−Ωj
+> ℓτ)
+
+(80) where κ = {κ j} represents a vector of wavenumbers for the Fourier transformation. Clearly, the frequency is ωℓ = κ jΩ j 
+
+> ℓ
+
+.By Pontryagin duality, either a Fourier series or a Fourier transform is necessary for a complete set of eigenfunctions, depending on whether the range of ζ j 
+
+> ℓ
+
+is compact or not. The latter case occurs when the spatial range is infinite or if the trajectory asymptotically approaches a fixed point in the past or future, e.g. if the trajectory lies on a separatrix, so that the temporal dynamics cannot be considered to be peri-odic except on an infinite domain. This is precisely the point at which the dynamically invariant isochronous topology is needed to understand whether there are proper eigenfunc-tions or only eigendistributions. Since both the coordinate transformations ζℓ, and the fre-quencies depend on the invariants, Ωℓ(ηℓ), it is computation-ally advantageous to keep the dependence on the ηℓ coordi-nates local in space rather than performing a Fourier trans-formation. In this case, we label the generalized Koopman eigendistributions with the following notation 
+
+sℓ, κ,η0 (τ, ζℓ) = δ (ηℓ − η0)eiκ·(ξℓ−Ωℓτ) (81) 
+
+= δ (ηℓ − η0)ei ∑ j κ j (ξ j   
+
+> ℓ−Ωj
+> ℓτ)
+
+. (82) Thus, in this case, the eigendistributions are local Dirac delta-functions in ηℓ and Fourier harmonics in ξℓ. 
+
+> 4. Efficient Path-Ordered Evolution Operator
+
+Now, let Φℓ : z → ζℓ = {ξℓ, ηℓ}, denote the coordinate transformation needed to determine the integrable coordinate system for each Vℓ, and let Fℓ : s(ξℓ, ηℓ) → sκ(ηℓ), denote the Fourier transform in the non-isolating coordinates, ξℓ.An m-stage LTS operator product expansion has the form of a path-ordered product of terms 
+
+ULTS = e−iτmHm · · · e−iτ2H2 e−iτ1H1 = P ∏
+
+> ℓ
+
+e−iτℓHℓ . (83) Here, the path-ordering operator, P, indicates that consecu-tive terms along the path are added to the left. Each evolu-tion operator in the product can be diagonalized with a sim-ple series of transformations. The complete expression for 
+
+ULTS (z′, z) := ⟨z′|ULTS |z⟩ is 
+
+ULTS (z′, z) = Φ−1 
+
+> m
+
+◦ F −1 
+
+> m
+
+e−iτmHm FmΦm ◦ · · · ◦ Φ−12 F −12 e−iτ2H2 F2Φ2 ◦ Φ−11 F −11 e−iτ1H1 F1Φ1 (84) which can be expressed as 
+
+ULTS (z′, z) = P ∏
+
+> ℓ
+
+Φ−1 
+
+> ℓ
+
+F −1 
+
+> ℓ
+
+e−iτℓHℓ FℓΦℓ. (85) Again, it is more computationally efficient to only apply the Fourier transformation to the non-isolating invariants, ξℓ, as described above, and to leave the remaining isolating coor-dinates, ηℓ, in a local representation. We note that, because each coordinate transformation Φ j and inverse transforma-tion Φ−1 
+
+> j
+
+can be performed efficiently, transformations be-tween coordinate systems Φ jk = Φk ◦ Φ−1 
+
+> j
+
+can also be per-formed efficiently. Similarly, since the required Fourier transformations F j and their inverses F −1 
+
+> j
+
+can be performed efficiently, functional transformations between coordinate 13 systems and their Fourier transformations can also can be performed efficiently. The Fourier transformations (FTs), F ±1 
+
+> ℓ
+
+in these equa-tions are relatively inexpensive because of the FFT, which scales as N log (N) for a data vector of size N. Classically, an approximate FFT can be evaluated very inexpensively ei-ther using sparse FFTs or, if the data is intrinsically low-rank, by using a low-rank tensor network decomposition. For example, quantized tensor network FT’s (QTNFTs) ex-ist for classical computers that exploit the low-rank struc-ture of the FFT in quantized tensor train format 121,122 . The QFT for quantum computers is an even more efficient ap-proach that only scales as [log 2(N)] 2 for an exact result 21,22 
+
+and log 2(N) log 2(log 2(N)) for an approximate result.   
+
+> D. Existence of local I-LTS Decompositions
+> 1. Autonomous 1D Vector Fields are Integrable
+
+An explicit solution for the flow can be given for any au-tonomous vector field, V(z) = {V z(z)}, in 1D. As in previous sections, we use the coordinate τ to represent the parameteri-zation of time and assume V z(z) is independent of τ. To treat the non-autonomous case where V z(τ, z) has an explicit time dependence, one can use the extended phase space formal-ism, where t is appended to the coordinate system. In this case, the solution has the form given in the next section on general vector fields in one higher dimension. 
+
+Solution of 1D ODE. For an autonomous 1D vector field, 
+
+V z(z), the ODE to be solved is 
+
+dz /dτ = V z(z). (86) To solve this equation, we note that, when V z does not have an explicit dependence on τ, then the solution can be ob-tained with a simple coordinate transformation from z to an isochronous coordinate ξ defined by 
+
+ξτ = 
+
+> Zzτ
+> z0
+
+dz /V z(z). (87) In this new coordinate system, the velocity V ξ = 1 and, so the constant of the motion is simply 
+
+ξ0 = ξτ − τ. (88) 
+
+Solution of 1D Advection. The scalar advection equation is simply 
+
+ds /dτ = ( ∂t +V z(z)∂z) s. (89) This corresponds to advection with the velocity 
+
+dz /dτ = V z(z). (90) The evolution operator from time 0 to τ, with the final posi-tion z held fixed, is defined by 
+
+s(τ, z) = U(0) 
+
+> τ
+
+s(0, z) = s(0, z0), (91) where z0 := z(τ = 0) is the initial position at time τ = 0. 
+
+Isochronous Metric and Distance. In 1D, the isochronous 1-form, dξ , defines an isochronous metric, 
+
+gξ ξ = 1, and, inverse metric, gξ ξ = 1, for parallel transport along the flow. Hence, the isochronous metric in the original 
+
+z coordinate is 
+
+gzz = gξ ξ (dξ /dz )2 = 1/(V z)2 (92) 
+
+gzz = gξ ξ (dz /dξ )2 = ( V z)2 (93) and the isochronous Jacobian is 
+
+J (z) = √gzz = dξ /dz = 1/V z(z). (94) Clearly, the isochronous metric defines an isochronous dis-tance function 
+
+∆ξ =
+
+> Z
+
+dξ = 
+
+> Z
+
+dξ
+
+dz dz = 
+
+> Z
+
+√gzz dz =
+
+> Z
+
+J dz . (95) Because the evolution of ξ is linear in time, the isochronous Jacobian plays a role that is similar to that of J 0 
+
+> τ
+
+, discussed above. 
+
+Isochronous Topology. Define the isochronous topology through the isochronous distance function. In this topology, a 1D manifold breaks into multiple components depending on the number of fixed points of the vector field V z(z) and the topology of the original manifold. If V z has no fixed points, then the manifold is homeomorphic to itself in the isochronous topology. Any connected 1D real manifold must be homeomorphic to a circle, a line segment, or the real line. To obtain an ac-curate count of the number of fixed points, assume that the original manifold is orbitally complete; i.e. that all orbits are contained within the manifold. However, if V z has ns isolated fixed points, then, in the isochronous topology, the manifold breaks into multiple components consisting of line segments and fixed points. For example, if the original manifold is homotopic to a circle, the number of line segments equals 
+
+ns, while, if the original manifold is a line segment, then the number of line segments is ns − 1. Because there is no com-munication between these individual dynamically invariant components, they are disconnected in the isochronous topol-ogy and can be treated as separate sets. 
+
+Isochronous Hilbert Space. To determine the Hilbert space of interest, one must first define the function spaces and their boundary conditions. If the manifold in the isochronous topology is a circle or line segment, and peri-odic boundary conditions are imposed, then it is natural to use the standard Hilbert space of complex square-integrable functions, H 1 = L 2, on the respective spaces. For example, for the circle, S1, the inner product is defined via 
+
+⟨φ , ψ⟩ = 
+
+> I
+> S1
+
+φ ∗(ξ )ψ(ξ )dξ . (96) When the time interval for traversing the line segment is fi-nite, then the Hilbert space is isomorphic to that of the circle. However, if V z(z) has isolated nondegenerate fixed points, then, in the isochronous topology, the manifold is composed 14 of disconnected subsets: the subset of discrete fixed points and the subset of line segments that are homeomorphic to the entire real line, each of which has infinite measure. For each fixed point, p, the standard Hilbert space metric is simply 
+
+⟨φ , ψ⟩p = φ ∗(p)ψ(p), while for each line segment, Γ, the standard Hilbert space inner product is 
+
+⟨φ , ψ⟩Γ = 
+
+> Z
+> R1
+
+φ ∗(ξ )ψ(ξ )dξ . (97) Because these sets are disconnected in the isochronous topol-ogy, any weighted combination of these standard inner prod-ucts can be used. These considerations show that, whenever there are dy-namically invariant sets that are homeomorphic to the entire real line, e.g. due to the presence of fixed points, then the infinite length of the line generates a continuous spectrum. This can be handled with the well-equipped (fully-rigged) Hilbert space 130 approach of nested function spaces. In this setting, the appropriate set of test functions is the standard Schwartz space 131 of rapidly decaying complex functions on the real line, S (R1). The space that is dual to the test func-tions, S ∗(R1), under the inner product 97 is the standard space of tempered distributions. Hence, the Gelfand triple is the set of nested function spaces 
+
+S ⊂ H1(R) ⊂ S ∗. (98) For the problems of interest below, the dual basis consists of generalized eigendistributions. As we shall see, these take the form of Fourier modes on the real line and Dirac point masses at the fixed points. 
+
+Eigenfunctions / Eigendistributions. For 1D spaces of finite measure, such as the circle and line, the advection equation has constant speed in the isochronous {τ, ξ } co-ordinate system 
+
+ds /dτ = ( ∂τ + ∂ξ )s = 0. (99) Because the constant flow is divergence free with respect to the isochronous measure, dξ , the advection operator is skew-symmetric. Choosing periodic boundary conditions (BCs) then yields a skew-adjoint operator. Other types of BCs of interest can often be handled by determining the answer for periodic BCs and then using an appropriate linear combina-tion of harmonics. For periodic boundary conditions, the KvN eigenfunctions are simply Fourier harmonics 
+
+sκ (τ, ξ ) = eiκξ 0 = eiκ(ξ −τ) = eiκξ −iωτ , (100) with wavenumber κ and eigenfrequency ω = κ. For a circle or line segment, these are genuine eigenfunctions. For the real line, these are eigendistributions. For the fixed points themselves, the KvN equation is ad-vection at zero speed. Assuming these are isolated fixed points, then the eigendistributions are Dirac delta functions at these points; i.e. for fixed point ξ j, the eigendistribution is 
+
+δ (ξ − ξ j).
+
+Example: Linear Source/Sink. Let us now examine the form of the solution near a source or sink, so that the velocity takes the form 
+
+V z = γz. (101) In this case, 
+
+ξτ − ξ0 = ln (z/z0) = γ(τ − τ0), (102) which can also be stated as 
+
+zτ /z0 = eξτ −ξ0 = eγ(τ−τ0). (103) Given any initial scalar field s0(z0) := s(τ = 0, z0) we can determine the solution at the final time via 
+
+s(τ, zτ ) = s(τ = 0, z0) = s0(z0) = s0(zτ e−γτ ). (104) Note, however, that because the transformation has a log-arithmic singularity, there are four disjoint dynamically in-variant sets that must be treated separately: the negative real line z < 0, the fixed point at z = 0, the positive real line z > 0, and the fixed points at ±∞.
+
+Eigenfunctions in original coordinates. The same con-siderations also yield the solution to the KvN and Liouville equations. In the original coordinates, the eigenfunctions for the Liouville and KvN equations carry powers of the Jaco-bian. The key point is that, if the Jacobian of the transforma-tion is 
+
+J (z) = dξ /dz = 1/V z(z), (105) then the solutions to the Liouville equation for the PDF, 
+
+f (τ, z), equations is simply 
+
+f (τ, z) = J (z)s(τ, z) = J (z)s(0, z0), (106) where s(τ, z) is a solution to the scalar advection equation 91. Using the same notation, the solution to the KvN equation, 
+
+ψ(τ, z), is simply 
+
+ψ(τ, z) = ( J (z)) 1/2 s(τ, z) = ( J (z)) 1/2 s(0, z0). (107) For example, near a source or sink, the Jacobian is J (z) = 
+
+1/V z(z) = 1/γz. Thus, the solutions and eigenfunctions for the KvN wavefunction and Liouville PDF simply have the form of a solution to the scalar advection equation that are then multiplied by z−1/2 and z−1, respectively. More generally, assume there are ns isolated nondegen-erate singular points where the velocity either vanishes or blows up. If one compactifies the real line, then this number should include the point(s) at infinity when it is also singu-lar. On the circle, there are 2 ns invariant sets defined by the 
+
+ns singular points themselves and the ns regions between the singular points. One the extended real line, this increases to 2ns +1 invariant sets because there are ns +1 singular points. The advection equation for each invariant set can be solved with a transformation to the new coordinate ξ in that particu-lar region. The Koopman eigenfunctions for each nontrivial invariant set is given by Fourier harmonics in coordinate ξ .The set of eigenfunctions always has the tensor product form discussed in 16. However, since there are 2 ns disjoint 15 invariant sets, multiplying eigenfunctions from distinct re-gions yields a result that simply vanishes, so, in order to avoid over-counting, these should not be included. In this case, ns of the invariant sets are homeomorphic to R, and starting from κ = 1, all eigenfunctions can be generated as powers of (s1(ξ )) κ for κ ∈ R. For the ns fixed points, only the Dirac delta point mass is necessary, but considering frac-tional powers 0 < κ < 1 can still have an interesting interpre-tation (e.g., see the appendices of 113). In fact, because an RKHS and an RKHA have well-defined reproducing kernels, fractional powers of such kernels are well-defined and have recently found important uses in developing efficient tensor network representations of the Koopman operator 16,132 . 
+
+> 2. Local I-LTS Decompositions on Manifolds
+
+In this section, we prove a theorem showing that the I-LTS decomposition always exists for any autonomous vec-tor field, V (z), in any contractible region of a smooth man-ifold. In particular, this holds true for any region of Rd that is homeomorphic to the d-ball. According to the lemma, the I-LTS decomposition requires at most d components for d
+
+spatial dimensions. If the vector field is not autonomous, then we append time, t, to the coordinate system, z = {t, z},and solve for an autonomous flow in d + 1 dimensions gen-erated by the vector field V (τ, z) = V t (z){1, V(z)}. Thus, a corollary of this lemma is that, in a contractible region of a smooth manifold, an I-LTS decomposition always exists for any non-autonomous vector field that requires at most d + 1components for d + 1 space-time dimensions. The impor-tance of this theorem is that an I-LTS decomposition can be much easier to work with than exact Koopman eigenfunc-tions. 
+
+Theorem 3 (Local I-LTS decompositions exist). Consider the flow of a vector field, V = V · ∇, on a real d-dimensional manifold, M. In any contractible local chart, R, with coordi-nates z = {z j}, the flow can be expressed in this coordinate basis as V = ∑ j V z j
+
+∂z j . Hence, V can be expressed as the sum of d integrable vector fields V = ∑ℓ Vℓ, where 
+
+Vℓ = δ j 
+
+> ℓ
+
+V z j
+
+(z)∂z j (108) only retains the single component j = ℓ (no sum here). This integrable decomposition determines a family of I-LTS prod-uct expansions for the evolution operator that determines the flow. 
+
+Proof. Consider a general autonomous vector field in a con-tractible region of a d-dimensional real manifold. Within each coordinate chart of the manifold, with coordinates, 
+
+z = {z j}, the generator of the evolution operator has the form 
+
+V = V · ∇ :=
+
+> d
+
+# ∑
+
+> j=1
+
+V z j
+
+∂z j =: i ∑
+
+> ℓ
+
+Hℓ. (109) In this case, for any choice of coordinates, one can determine an I-LTS decomposition by breaking the advection operator into the d different individual parts that correspond to the different components of the vector field 
+
+Vℓ = iH ℓ = δ j 
+
+> ℓ
+
+V z j
+
+∂z j (110) (no sum intended). Using the results for the 1D vector field above, for each individual term of the form Hℓ, the solution is given by a coordinate transformation to 
+
+ξ j 
+
+> ℓ, τ
+
+= ξ j 
+
+> ℓ, 0
+
+− δ j  
+
+> ℓ
+> Zzj
+> 0
+
+dz j/V j(τ, z) = ξ j 
+
+> ℓ, 0
+
++ ( τ − τ0)δ j 
+
+> ℓ
+
+.
+
+(111) Hence, for each coordinate system, we can identify the time-varying coordinate ξℓ, τ = ξ ℓℓ, τ and the constant coordinates, 
+
+ηℓ, τ = ηℓ, 0 = {ξ j̸ =ℓℓ, τ } = {ξ j̸ =ℓℓ, 0 }. Thus, for each vector field 
+
+Vℓ, the solution in these coordinates is of the form ζℓ, τ =
+
+{ξℓ, τ , ηℓ, 0}
+
+For a unitary LTS-decomposition, use any Lie-Trotter-Suzuki decomposition based on the individual factors, 
+
+Uℓ(∆τ) = e(V † 
+
+> ℓ−Vℓ)∆τ/2
+
+. For example, for the first order LTS expansion, choose ULTS (∆τ) = ∏ℓ Uℓ(∆τ).
+
+Scalar advection. In the new coordinate system given by 
+
+ζℓ = {ξ j 
+
+> ℓ
+
+}, the solution to the scalar advection equation for each Vℓ is simply 
+
+sℓ(τ, ζℓ, τ ) = U(0) 
+
+> ℓ
+
+(τ)s(0, ζℓ, 0) = s(0, ζℓ, 0). (112) This can also be restated in the original coordinate system as 
+
+sℓ(τ, zτ ) = U(0) 
+
+> ℓ
+
+(τ)sℓ(0, z0) = sℓ
+
+ 0, z0(ζℓ, 0) . (113) 
+
+Local Eigendecomposition. For each integrable flow Vℓ,the building blocks of the Koopman eigenfunctions are sim-ply Fourier harmonics in the ζ coordinates 
+
+sℓ, κ(τ, ζ) = sℓ, κ(0, ζℓ, 0) = eiκ·ζℓ, 0 (114) 
+
+= eiκ·ζℓ, τ −iκℓτ = eiκ·ζℓ, τ −iωℓτ , (115) where, for each operator Hℓ, the local eigenfrequencies are simply ω j 
+
+> ℓ
+
+= δ j 
+
+> ℓ
+
+κ j. As discussed in Sec. II C, it is actually more convenient to use the eigendistribution representation 
+
+sℓ, κ,η0 (τ, ζ) = δ d−1(ηℓ − η0)eiδ j     
+
+> ℓκjξj
+> ℓ, 0
+
+(116) 
+
+= δ d−1(ηℓ − η0)eiκℓ(ξ ℓℓ, τ −τ). (117) 
+
+Global Eigendecomposition. In order to determine a global Koopman eigenmode over the entire manifold, one must use linear combinations of these local eigenmodes to match boundary conditions over the transition regions be-tween charts and to satisfy the global boundary conditions. For example, satisfying global boundary conditions will re-quire satisfying some form of periodicity around closed loops in phase space, etc. For any completely integrable flow, this can be performed with relatively little computational cost thanks to the simple expression of the eigenmodes in terms of Fourier harmonics. 16 Thus, for the I-LTS decomposition, this computation can be performed for each of the integrable subflows, Vℓ, with rela-tively little cost. However, since the original flow, V , and the approxi-mate flow VLTS , are both generically chaotic, determining their eigenmode decomposition is much more challenging because the spectrum of a chaotic flow is continuous. For ex-ample, a chaotic flow has a dense set of periodic orbits, and, each periodic orbit defines a valid generalized eigendistribu-tion. Yet, the I-LTS decomposition implies that there is an efficient computational algorithm for applying the evolution operator to a vector and, hence, an efficient computational method for determining the eigenmodes using standard nu-merical methods.  
+
+> E. Complexity of the I-LTS Decomposition
+
+The LTS operator product expansion of the propagator in-dicates that there are multiple forms of complexity. First, there are different integrable components, {Vℓ}, that sum to form the generator. Second, an ordering must be chosen for the individual integrable evolution operators in the LTS product formula, {e−τVℓ }. Third, there are different regions, 
+
+{Rr}, that may need to be treated separately. Fourth, bound-ary conditions must be applied globally in order to determine global eigenfunctions. In fact, the coordinate transformations, ζℓ = {ξℓ, ηℓ} =
+
+Φℓ(z), present another important source of complexity. An integrable system can have countably many distinct dynam-ically invariant regions that must be treated separately. For example, an autonomous Hamiltonian system possesses sep-aratrices that separate the maxima and minima of the Hamil-tonian function. Each dynamically invariant region, whose boundary is defined by the separatrices between the dif-ferent regions, must be handled with a separate coordinate transformation. This gives the Koopman, KvN, and Perron-Frobenious operators a direct sum structure that represents a fundamental source of complexity. From this perspective, if one attempts to approximate a chaotic dynamical system with a series of integrable dynamical systems, it is the self-similar structure of the dynamically invariant regions that represents the fundamental computational challenge because they are knotted together with ever-increasing complexity as the winding numbers are allowed to increase.  
+
+> III. QUANTUM I-LTS ALGORITHM FOR THE STEPANOFF FLOW
+
+In this section, we derive and simulate a quantum algo-rithm for the Stepanoff flow based on the I-LTS decompo-sition that is exponentially efficient in complexity per time step. In fact, this exponential savings holds even for an ex-plicit end-to-end algorithm that includes the measurement of a fixed number of physical observables. First, in Sec. III A, we introduce the Stepanoff flow and reformulate the system through an integrable decomposition to simplify its encoding  
+
+> (a) (b)
+
+FIG. 1: (a) The initial condition (121) for ψ(θ , φ ,t = 0).(b) The initial condition (138) for ψ(θ ′, φ ′,t = 0) in the modified coordinates (128) where θ ′ = θ + φ and φ ′ = φ .into a quantum circuit. Then, in Sec. III B we present an ef-ficient quantum circuit for performing QHS of the Stepanoff flow based on the I-LTS decomposition. Notably, the com-plexity of the I-LTS decomposition only grows quadratically with the number of qubits per dimension, while the complex-ity of a standard Pauli decomposition grows exponentially fast, in fact, faster than linearly with the number of states. Fi-nally, in Sec. III C amplitude estimation is used to determine the expectation values for observables over the probability density function after evolution by the Stepanoff flow.   
+
+> A. The Stepanoff Flow
+> 1. Real space representation
+
+We consider the temporal evolution of the distribution 
+
+ψ(θ , φ ,t) under the Stepanoff flow V on the torus 14–16 ,dθ
+
+dt = V θ , dφ
+
+dt = V φ , (118a) 
+
+V θ = V φ + β (1 − cos φ ), (118b) 
+
+V φ = α[1 − cos (θ − φ )] . (118c) This can also be described by the Hamiltonian 
+
+H = α [θ − φ − sin (θ − φ )] − β [φ − sin φ ] (119) with the Poisson bracket {φ , θ } = 1, so that θ is the mo-mentum conjugate to φ . For simplicity, in the following, we consider the case where β = 1 − α.The Eulerian linear form of the Stepanoff flow, i.e. the Koopman – von Neumann (KvN) embedding 1, can be writ-ten as 
+
+∂t ψ = −V · ∇ψ, V · ∇ = V θ ∂θ +V φ ∂φ . (120) As an initial state of the KvN wavefunction, we take the fol-lowing localized periodic function: 
+
+ψ(θ , φ , 0) = g(θ )
+
+g(π)
+
+g(φ )
+
+g(π) , (121a) 17 
+
+FIG. 2: Structure of the matrix ˆ K, Eq. (125), showing the positions of the matrix nonzero elements in the case of 
+
+N = 4. The black lines indicate the N × N blocks, while the blue lines highlight the main diagonals within each block. 
+
+g(θ ) = exp  κ sin (θ /2)2 − 1. (121b) The parameters α = √20 and κ = 1 are used in all numerical simulations. These initial conditions are shown in Fig. 1(a). 
+
+2. Fourier space representation 
+
+An alternative approach proposed in Ref. 16 is to simu-late the system in Fourier space. The real space coordinates, 
+
+(θ , φ ), are discretized using N grid points in each dimen-sion, and an integer index, x, is used to arrange the resulting 
+
+N2 elements of the discretized density ψx into the form of a vector: 
+
+ψx(t) ≡ ψ(θx1 , φx2 ,t), x = x2N + x1, N = 2n,(122a) 
+
+x1 = 0, 1, . . . (N − 1), x2 = 0, 1, . . . (N − 1), (122b) 
+
+θx1 = ∆θ x1, ∆θ = 2π/(N − 1), (122c) 
+
+φx2 = ∆φ x2, ∆φ = 2π/(N − 1). (122d) The corresponding generator of the dynamical system in Fourier space is ˆKrc = ⟨eir·θ |iV · ∇|eic·θ ⟩ = ⟨e−ir·θ iV · ∇eic·θ ⟩θ ,φ , (123) where θ = ( θ , φ ) and ⟨·⟩ θ ,φ indicates the average over both angles. The vectors r = ( r1, r2) and c = ( c1, c2) store row and column indices, respectively, to indicate positions in the discretized Fourier space. The scalar row and column in-dices, r and c, are 
+
+r = ( r2 + N/2)N + ( r1 + N/2), (124a) 
+
+c = ( c2 + N/2)N + ( c1 + N/2), (124b) where r1, r2, c1, c2 = −N/2, −N/2 + 1, . . . , 0, 1, . . . , N/2 − 1. As a result, the discretized Stepanoff flow in Fourier space is described by the N2 × N2 matrix ˆKr,c = ec1,c2 δr1,c1 δr2,c2
+
++ ec1,c2
+
+
+
+δr1,c1+1δr2,c2−1 + δr1,c1−1δr2,c2+1
+
+
+
++ ec1 δr1,c1
+
+
+
+δr2,c2−1 + δr2,c2+1
+
+
+
+, (125) where the following discrete functions are used to describe the matrix elements: 
+
+ec1,c2 = −(c1 + αc2), (126a) 
+
+ec1,c2 = α
+
+2 (c1 + c2), (126b) 
+
+ec1 = 1 − α
+
+2 c1. (126c) The dynamics of this system is described by 
+
+ψ(t) = F −1e−i ˆ Kt F ψ(0), (127) where F denotes the Fourier transform with respect to both 
+
+θ and φ . As seen from Fig. 2, the matrix ˆ K can be split into 
+
+N × N blocks where each block contains N × N elements. The generator is Hermitian and sparse. This means that system (127) can potentially be simulated using a standard QSP circuit. However, the matrix (125) poses challenges for quantum circuit encoding due to its non-diagonal elements, which depend on the monotonically increasing indices c j.
+
+3. Restoring symmetry with a coordinate transformation 
+
+To simplify the encoding, we perform the following coor-dinate transformation: 
+
+θ ′ = θ − φ , φ ′ = φ . (128) This allows for localizing the dependence on each angle within each flow component: dθ ′
+
+dt = V θ ′
+
+= V θ −V φ = β (1 − cos φ ′), (129a) dφ ′
+
+dt = V φ ′
+
+= α(1 − cos θ ′). (129b) This can be derived from the Hamiltonian 
+
+H = α  θ ′ − sin θ ′ − β  φ ′ − sin φ ′ (130) with the Poisson bracket {φ ′, θ ′} = 1, so that θ ′ is the mo-mentum canonical to φ ′. Again, for simplicity, we only con-sider the case β = 1 − α below. In the new coordinates (128), the KvN equation is simply 
+
+∂t ψ = −V · ∇ψ, V · ∇ = V θ ′
+
+∂θ ′ ψ +V φ ′
+
+∂φ ′ ψ (131) The matrix elements in Fourier space are recast as ˆMrc = ⟨eir·θ ′
+
+|iV · ∇|eic·θ ′
+
+⟩ = ⟨e−ir·θ ′
+
+iV · ∇eic·θ ′
+
+⟩θ ′,φ ′ ,
+
+(132) 18 
+
+FIG. 3: Top row: the distribution ψ(θ , φ ,t) at various time points t, obtained from classical simulations in real-Fourier space, Eq. (142), with ∆t = 0.01. The distribution is normalized to one. Middle row: results from classical simulations in real space, Eq. (118). Bottom row: the difference between the classical simulations in real space and real-Fourier space. In all simulations, the parameters n = 9, κ = 1, and α = √20 are used. where θ ′ = ( θ ′, φ ′) and 
+
+V · ∇eic·θ ′
+
+= V θ ′ ∂ eic·θ ′
+
+∂ θ ′ +V φ ′ ∂ eic·θ ′
+
+∂ φ ′
+
+= ic1V θ ′
+
+eic·θ ′
+
++ ic2V φ ′
+
+eic·θ ′
+
+. (133) Using Eqs. (129), one obtains 
+
+c1V θ ′
+
+= −(1 − α)c1 + 1 − α
+
+2 c1
+
+
+
+eiφ ′
+
++ e−iφ ′ 
+
+,(134a) 
+
+c2V φ ′
+
+= −αc2 + α
+
+2 c2
+
+
+
+eiθ ′
+
++ e−iθ ′ 
+
+. (134b) The generator in the modified discretized Fourier space takes the form ˆMrc = − (( 1 − α)c1 + αc2) δr1,c1 δr2,c2 (135) 
+
++ 1 − α
+
+2 c1δr1,c1 (δr2,c2+1 + δr2,c2−1) (136) 
+
++ α
+
+2 c2(δr1,c1+1 + δr1,c1−1)δr2,c2 . (137) In modified coordinates (128), the initial condition (121) be-comes 
+
+ψ′(θ ′, φ ′, 0) = ψ(θ ′ + φ ′, φ ′, 0) = g(θ ′ + φ ′)
+
+g(π)
+
+g(φ ′)
+
+g(π) ,
+
+(138a) 
+
+g(θ ′ + φ ′) = exp κ sin 
+
+ θ ′ + φ ′
+
+2
+
+2!
+
+− 1, (138b) where g(·) is defined in Eq. (121b). As seen from Eq. (135), the matrix still contains non-diagonal elements that are difficult to encode into a quan-tum circuit. Recently, Ref. 133 introduced straightforward methods for encoding this type of behavior using additional ancillary registers and logical comparison operators. Unfor-tunately, this approach can be expensive and, depending on context, it should be advantageous to eliminate this step 90 .
+
+4. I-LTS representation in mixed real space & Fourier space 
+
+The Stepanoff flow can be represented as the sum of the two components V θ ′
+
+(φ ′) and V φ ′
+
+(θ ′) given in Eq. 129, each of which is completely integrable. Each flow is well-defined over the entire phase space, so only one I-LTS decomposition is required in this case. As discussed in Section II C 4, this leads to a simple LTS decomposition if we write each oper-ator in real space for one coordinate and in Fourier space for the canonically conjugate coordinate: ˜Mθ ′ 
+
+> r1,x2,c1,y2
+
+= ⟨eir1θ ′
+
+|iV θ ′
+
+∂θ ′ |eic1θ ′
+
+⟩ (139a) 19 
+
+= ⟨e−ir1θ ′
+
+iV θ ′
+
+∂θ ′ eic1θ ′
+
+⟩θ ′ , (139b) ˜Mφ ′ 
+
+> x1,r2,y1,c2
+
+= ⟨eir2φ ′
+
+|iV φ ′
+
+∂φ ′ |eic2φ ′
+
+⟩ (139c) 
+
+= ⟨e−ir2φ ′
+
+iV φ ′
+
+∂φ ′ eic2φ ′
+
+⟩φ ′ (139d) where, now, ⟨·⟩ θ ′ indicates an average over angle θ ′, and similarly for φ ′. In these expressions, r j, c j refer to the Fourier harmonics for the j’th angle while x j, y j refer to the position index for the j’th angle. Taking into account Eqs. (129), one has ˜Mθ ′ 
+
+> r1,x2,c1,y2
+
+= −(1 − α)c1
+
+ 1 − cos φ ′x2
+
+ δr1,c1 δx2,y2 , (140) and ˜Mφ ′ 
+
+> x1,r2,y1,c2
+
+= −αc2
+
+ 1 − cos θ ′x1
+
+ δx1,y1 δr2,c2 . (141) In this way, the generator is split into a sum of two distinct di-agonal matrices, each operating in its own independent sub-space. Thus, the I-LTS decomposition has eliminated the off-diagonal elements that appear in both the real space and Fourier space form of the operators. 
+
+To perform Hamiltonian simulation using these disjoint generators, we simply discretize the time interval t into Nt
+
+steps of length ∆t, and apply LTS operator splitting to simu-late the system dynamics in the form 
+
+ψ′(t) = 
+
+> Nt
+
+# ∏
+
+> j=1
+
+U∆t
+
+!
+
+ψ′(0), (142a) 
+
+U∆t = F −1  
+
+> φ′
+
+e−i ˜ Mφ ′ ∆t Fφ ′ F −1  
+
+> θ′
+
+e−i ˜ Mθ ′ ∆t Fθ ′ , (142b) where Fθ ′ and Fφ ′ denote the Fourier transforms with re-spect to θ ′ and φ ′, respectively.  
+
+> 5. Classical simulation results
+
+Figure 3 compares classical simulations of the evolution of a KvN wavefunction using two different representations. In all cases, the wavefunction is assumed to start with the initial conditions in (121) and the evolution is simulated un-til time t = 1, 2, 4. The top row shows the evolution simu-lated using the linear mixed real-Fourier space representa-tion, Eq. (142), derived in Sec. III A 4. In this case, n = 9so that there are N = 29 = 512 Fourier modes for each an-gle, and the time step is ∆t = 0.01. The middle row shows the evolution simulated using the standard transfer operator approach discussed in Sec. III A 1 (middle row) on a fine spa-tial grid with N = 512 points in each direction. The bottom row displays the difference between solutions. The explicit implementation for these cases can be found in 134. A sim-ilar comparison between the real-space transfer operator ap-proach and the Fourier-space transfer operator approach of Sec. III A 2 is shown in 16 (see their Fig. X). The standard transfer operator approach 16 works in the following manner. Since the value of the wavefunction is constant in time, to find the value at any final position, one can simply integrate the ODEs backwards in time to find the initial position. Then, the value is found by evaluating the initial conditions in Eq. (121) at the initial position. In this case, the Dormand-Prince 5th order ODE solver is used for time integration. While the transfer operator is linear, this calculation relies on nonlinear operations for the integration of the ODEs. While both methods yield a unitary transfer operator, this intrinsically nonlinear method is more accurate than the linear method because the motion of the trajectories is not limited by the spatial resolution of the grid. Since the wavefunction is well-resolved at this relatively high resolu-tion of N = 512, the bottow row essentially shows the error of the classical linear method.   
+
+> B. Quantum Hamiltonian Simulation (QHS) Algorithm for the Stepanoff Flow
+> 1. Overview of the QHS circuit
+
+To derive a quantum algorithm for Hamiltonian simula-tion of the Stepanoff flow, we employ the linear approach of the mixed real space-Fourier space representation with a first-order Trotter-Suzuki decomposition of the generator in Eq. (142). A schematic circuit for performing QHS of this model is shown in Fig. 4. The circuit illustrates the principle steps of Eq. (142), including initializing the system in real space, performing QHS for each time step by transforming to Fourier space for one coordinate while keeping the other in real space, and, so on, until the desired time is reached. In this circuit, the register ainit contains all ancillary qubits required for state initialization, while the register aH contains all ancillary qubits required to perform QHS. The registers rθ
+
+and rφ are used to encode the position information in either real or Fourier space for the coordinates θ and φ , respec-tively. The operator denoted as ψ′(0) computes the initial state vector defined in Eq. (138). The construction of ψ′(0)
+
+is described in Sec. III B 2. The operator HS  ˜Mk, which performs QHS with the generator ˜Mk over the time interval 
+
+∆t, is described in Sec. III B 3. The additional X gates, used in conjunction with the QFT operators Fθ and Fφ , are nec-essary to arrange the Fourier spectrum to match the ordering of the matrix elements in ˜Mk.The QHS circuit was constructed and simulated using the QuCF numerical framework 25 , which is based on the QuEST toolkit 26 , and can be found in Ref. 134.  
+
+> 2. Encoding the initial condition
+
+To map the initial condition (138) onto a quantum circuit, we begin by encoding Eq. (121b) using the QSVT algorithm. Specifically, we compute the QSVT angles 135,136 to imple-ment the function 
+
+eψ(s) = eg(s)/eg(1), eg(s) = exp  κs2 − 1, (143) where s ∈ [−1, 1] represents the singular values of the block-encoded matrix addressed as an oracle within the corre-sponding QSVT circuit. The circuit for computing the sine function, Fig. 5a, serves as the block-encoding oracle. If the 20 44                
+
+> n−1
+> n−1
+> . . . . . . . . . . . . . . . . . .
+> ainit
+> ψ′(0)U∆tU∆t
+> aH
+> HS
+> [˜Mθ′]
+> HS
+> [˜Mφ′]
+> rφ,n−1
+> Fφ
+> XX
+> F−1
+> φ
+> rφ,[0,n−2]
+> rθ,n−1
+> Fθ
+> XX
+> F−1
+> θ
+> rθ,[0,n−2]
+> U∆t
+> ∅
+
+FIG. 4: Schematic circuit performing QHS of the Stepanoff flow in real-Fourier space, Eq. (142). The symbol ∅ indicates that the corresponding operator does not act on that register. The circuit for the initialization operator ψ′(0) is shown in Fig. 6. The circuit for the QHS operator HS  ˜Mk is shown in Fig. 9. . . . . . . . . . . . .                       
+
+> |0⟩asin Ry(2α0)Rn−1Rn−2R0Xrn−1
+> r1
+> r0
+> (a) nn
+> abe ,init cos ˜θ
+> ˜θ∈[0,π]cos ˜φ
+> ˜φ∈[0,π]
+> Xrφ
+> rθ
+> ∅(b) −1−0.500.5100.51
+> ˜θ/π
+> ˜ψ
+> (
+> sin  ˜θ
+> )(c)
+
+FIG. 5: (a): The circuit to encode sin (eθ j), where j = 0, 1, . . . 2n − 1, into the amplitude of the state |0⟩asin | j⟩r. Here, 
+
+Rk = Ry(2α1/2k). The real parameters α0 and α1 are derived from Eq. (144) to obtain the desired grid of the discretized angle eθ j. Without the Pauli X gate at the end, the circuit encodes cos (eθ j) into the amplitude of the state |0⟩asin | j⟩r. (b): The oracle encoding sin (eθ jθ + eφ jφ ) with eθ jθ , eφ jφ ∈ [0, π] into the amplitude of the state |0⟩abe ,init jφ rφ | jθ ⟩rθ . The blocks cos eθ
+
+and cos eφ are implemented using circuit (a). (c): The function eψ(sin eθ ), Eq. (143), with eθ = [ −π, π].register r has n qubits, then the unitary corresponding to this oracle embeds a diagonal matrix with N elements sin (eθ j):
+
+eθ j = α0 + j∆eθ , j = 0, 1, . . . N − 1, ∆eθ = 2α1/N, (144) where the real parameters α0 and α1 define the grid of the discretized angle eθ j. As a result, the block-encoded diagonal matrix has eigenvalues equal to sin eθ j. This corresponds to the substitution s = sin eθ in Eq. (143). The function eψ(sin eθ )
+
+for eθ = [ −π, π] is shown in Fig. 5c. If we take 
+
+α0 = 0, α1 = πN
+
+2(N − 1) , (145) then eθ = [ 0, π] and eψ(sin eθ j) ≡ g(θ j)/g(π), with j =
+
+0, 1, . . . N − 1, where g(θ j) is the target function described in Eq. (121b). Thus, to prepare the function g(θ j)/g(π), we use the QSVT circuit parameterized by the QSVT angles pre-computed for constructing function (143), and employ cir-cuit 5a with the parameters (145) as the block-encoding ora-cle queried by the QSVT circuit. To encode the initial condition (138b), we prepare a diago-nal matrix with the elements sin (eθ + eφ ) using circuit 5b. The circuit design relies on the fact that sin (eθ + eφ ) = cos eθ sin eφ +
+
+sin eθ cos eφ . There, the trigonometric functions are computed using circuit 5a. In particular, the ancilla abe ,init in circuit 5b serves as the ancilla asin in circuit 5a. In the subcircuit cos eθ ,the state register rφ is not used, and the register rθ corre-sponds to the register r used as the control register in cir-cuit 5a. Similarly, the register rφ in the subcircuit cos eφ
+
+serves as the control register r.The final circuit for preparing the initial condition (138) is shown in Fig. 6. Circuit 5b is used as the block-encoding oracle in the leftmost QSVT operator in the blue box. This QSVT circuit computes g′(θ ′, φ ′)/g(π) in Eq. (138). The rightmost QSVT operator employs circuit 5a as the block-encoding oracle with rφ ≡ r and abe ,init ≡ asin and computes 
+
+g(φ ′)/g(π) in Eq. (138). Both QSVT circuits are parame-terized by the same set of QSVT angles precalculated clas-sically to construct function (143). The ancillae aqsvt ,0 and 
+
+aqsvt ,1 serve as the target qubits for the sequence of gates 
+
+Rz parameterized by the QSVT angles for the left and right QSVT circuits, correspondingly. The entire blue box in Fig. 6 is the preparation oracle 
+
+Uprep ,init , which computes the initial condition (138) and en-21 nn            
+
+> . . . . . . . . . . . . . . . . . .
+> aAA ,init ZU†prep ,init
+> XZXUprep ,init UAA ,init
+> aqsvt ,1
+> QSVT [g(φ′)
+> g(π)
+> ]
+> aqsvt ,0
+> QSVT [g′(θ′,φ′)
+> g(π)
+> ]
+> abe ,init
+> rφHrθHUprep ,init UAA ,init
+> ∅
+
+FIG. 6: Initialization circuit encoding the initial condition (138). The AA operator UAA ,init (red box) includes the preparation oracle Uprep ,init (blue box) as a subcircuit and is repeated NAA ,init times, Eq. (147), within the initialization circuit. The four ancillary qubits used in this circuit correspond to the register ainit in Fig. 4. codes it into the unit-state amplitude of the ancilla aAA ,init 
+
+using the closing controlled Pauli X gate. The Hadamard gates at the beginning of the preparation oracle allow the QSVT subcircuits to compute function (138) for all angles 
+
+θ ′ ∈ [0, 2π] and φ ′ ∈ [0, 2π] simultaneously. Without these gates, the QSVT circuits would compute the function only at the point (θ ′, φ ′) = ( 0, 0).The circuit Uprep ,init is not fully-coherent and its success probability decreases with N. To boost the success prob-ability, the standard amplitude amplification (AA) proce-dure 137,138 is applied. The AA operator UAA ,init is indicated by the red box in Fig. 6: 
+
+UAA ,init = Uprep ,init UR,init U†prep ,init UR,prep . (146) Here, UR,prep is the reflector on the target state prepared by 
+
+Uprep ,init . This reflector changes the sign of the state, which encodes the initial condition (138), and keeps the perpen-dicular state unmodified. This operator is implemented by a single Pauli Z gate acting on the ancilla aAA ,init . The opera-tor UR,init changes the sign of the initial condition, which is the zero state of all qubits in the circuit. This operator can be implemented by a combination of controlled Pauli X and Z
+
+gates as shown in Fig. 6. After repeating the AA operator NAA ,init times, the proba-bility of the initialization circuit is increased to a value close to 1. The number of these repetitions, NAA ,init , is computed knowing the original probability pprep of the state encoding the non-amplified initial condition returned by Uprep ,init (i.e., the probability of the unit state of aAA ,init ): 
+
+NAA ,init =
+
+ 12
+
+ π
+
+2 arcsin √pprep 
+
+− 1
+
+ 
+
+. (147) In the case of function (143) with κ = 1, NAA ,init = 2 is enough for a wide range of N to boost the success proba-bility of the initialization circuit up to 0 .999. The outcome of initialization circuit 6 is the state 
+
+ψ′
+
+> circ
+
+(t = 0) = ηinit ψ′(0), (148) where ψ′(0) is the original initial condition (138) which is used in Eq. (142). The scalar coefficient ηinit is 
+
+ηinit =
+
+ ηQSVT 
+
+2n/2
+
+2
+
+ηAA . (149) Ngates 
+
+N
+
+FIG. 7: The number of gates in the standard Pauli decomposition of the matrix ˜Mθ ′
+
+for a single Trotter step vs. the number of grid points/Fourier modes N. The standard Pauli encoding is inefficient and eliminates the opportunity for exponential speedup because the complexity grows faster than N, as can be seen by comparing the actual gate count (solid blue circles) to a fit (dashed red squares) to the form aN log (N) + bN + c log (N) + d.Here, the scalar ηQSVT < 1 is used to guarantee the success-ful computation of the QSVT angles for the function (143) (in our case, ηQSVT = 0.99). The coefficient 2 −n appears due to the Hadamard gates in the preparation circuit Uprep ,init .The scalar ηAA > 1 depends on N and appears due to the ap-plication of the AA procedure which balances the coefficient 2−n in the initialized state. The scalar ηAA can be computed as the ratio of the maximum amplitudes of the quantum states returned by the amplified initialization circuit and the prepa-ration circuit Uprep ,init .
+
+3. Encoding Hamiltonian evolution 
+
+The next step is to implement the unitary diagonal opera-tors e−i ˜ Mθ ′ ∆t and e−i ˜ Mφ ′ ∆t . One possible approach is to de-compose the matrices into a sequence of tensor products of Pauli matrices. This allows for constructing e−i ˜ Mk∆t via a combination of CNOT and Pauli Z gates. However, in this case, as shown in Fig. 7, the scaling of the resulting circuit is 
+
+O(N log (N)) , which completely eliminates any potential for exponential quantum advantage. An alternative approach, entirely enabled by the I-LTS de-composition, is to use a sequence of QSP circuits. The fact that the generators are diagonal allows the unitaries e−i ˜ Mθ ′ ∆t
+
+and e−i ˜ Mφ ′ ∆t to be encoded without fully constructing the block-encoding oracles for the matrices ˜Mθ ′
+
+and ˜Mφ ′
+
+. Let us start from considering the following transformation: 139,140 
+
+12n/2
+
+> N−1
+
+# ∑
+
+> k=0
+
+e−iωk |k⟩22 
+
+= 12n/21
+
+# ∑
+
+> k0=0
+
+· · · 
+
+> 1
+
+# ∑
+
+> kn−1=0
+
+e−iω ∑n−1  
+
+> l=0kl2l
+
+|kn−1kn−2 . . . k0⟩
+
+= 12n/21
+
+# ∑
+
+> k0=0
+
+· · · 
+
+> 1
+
+# ∑
+
+> kn−1=0
+> n−1
+
+O
+
+> l=0
+
+e−iωkl 2l
+
+|kl ⟩
+
+= 12n/2
+
+> n−1
+
+O
+
+> l=01
+
+# ∑ 
+
+> kl=0
+
+e−iωkl 2l
+
+|kl ⟩
+
+= 12n/2
+
+> n−1
+
+O
+
+> l=0
+
+
+
+|0⟩ + e−iω2l
+
+|1⟩
+
+
+
+, (150) where ω is a constant scalar and we assume that the integer 
+
+k is decomposed into an array of bits kl , with the index l =
+
+0, 1, . . . (n − 1), as 
+
+k = kn−12n−1 + kn2 2n−2 + · · · + k020 =
+
+> n−1
+
+# ∑
+
+> l=0
+
+kl 2l . (151) Equation (150) prepares an exponential function depending on a linearly growing index k. Starting from the zero state, the expression described in Eq. (150) can be prepared by a combination of Hadamard and phase gates. Indeed, 
+
+H⊗n |00 . . . 0⟩ = 12n/2
+
+> n−1
+
+O
+
+> l=0
+
+(|0⟩ + |1⟩) , (152) where the target register has n qubits and one Hadamard gate 
+
+H is acting on each qubit in the register. Then, we need a phase gate with the angle −ω2l acting on the l-th qubit: 12n/2
+
+> n−1
+
+O
+
+> l=0
+
+P
+
+
+
+−ω2l 
+
+(|0⟩ + |1⟩)= 12n/2
+
+> n−1
+
+O
+
+> l=0
+
+
+
+|0⟩ + e−iω2l
+
+|1⟩
+
+
+
+. (153) We can extend this technique to the case where the expo-nential function takes a matrix A as an argument: exp (−ikωA) . (154) The above operator can be considered as a Hamiltonian sim-ulation with the generator A in the time interval kω. To encode this function, one can use n QSP circuits acting on an additional register block-encoding the matrix A. These QSP circuits should be also controlled by qubits in the reg-ister encoding the integer k. Let us denote this register by 
+
+rk. Each QSP controlled by the l-th qubit in rk performs Hamiltonian simulation with the generator A in the time in-terval ω2l , where l = 0, 1, . . . , (n − 1). A somewhat similar approach was used in Ref. 141 (see Fig. 12 there). In the case of the matrix ˜Mθ ′
+
+, Eq. (140), the matrix A is diagonal with the elements 
+
+ 1 − cos φ ′x2
+
+ /2, (155) where the integer x2 is encoded by bitstrings in the register 
+
+rφ . This matrix A can be encoded by using a combination of n                     
+
+> abe ,1HHXabe ,0cos φ′
+> φ′∈[0,2π]rφ
+> (a) n
+> abe ,1HHXabe ,0cos θ′
+> θ′∈[0,2π]rθ(b)
+
+FIG. 8: (a): Circuit of the block-encoding oracle computing 
+
+(1 − cos φ ′)/2 for the generator ˜Mθ ′
+
+, Eq. (140). (b): Circuit of the oracle computing −(1 − cos θ ′)/2 for the generator ˜Mφ ′
+
+, Eq. (141). The trigonometric functions cos φ ′ and cos θ ′ are computed using circuit (5a). 22          
+
+> n
+> . . . . . . . . . . . . . . . . . .
+> aqsp
+> QSP [Aω20]QSP [Aω21]QSP [Aω2n−1]QSP [−Aω2n−1]
+> abe
+> rφ
+> rθ,n−1
+> rθ,1
+> rθ,0
+
+FIG. 9: Circuit computing the unitary e−i ˜ Mθ ′ ∆t . Each QSP operator uses circuit 8a as an oracle to encode the dependence of the generator ˜Mθ ′
+
+on the angle φ ′. To prepare the unitary e−i ˜ Mφ ′ ∆t , the registers rφ and rθ are swapped and circuit 8b is employed as a block-encoding oracle acting on the target state register rθ , while the QSP circuits are controlled by the register rφ . In both cases, the combination of the ancillae aqsp and abe corresponds to the register aH used in circuit 4. circuit 5a and a circuit of Linear Combination of Unitaries (LCU). The resulting circuit is shown in Fig. 8. The usage of the LCU circuit explains the division by 2 in Eq. (155). Also, 
+
+k ≡ c1 in Eq. (154), i.e. rk ≡ rθ , and ω = −2(1 − α)∆t. The multiplicative factor of 2 in ω is necessary to account for the LCU block-encoding of the matrix A.The resulting circuit for computing the unitary e−i ˜ Mθ ′ ∆t
+
+is shown in Fig. 9. There, the series of n conditioned QSP circuits encodes the unitary e−i ˜ Mθ ′ ∆t with the assumption that 
+
+c2 = 0, 1, . . . N −1. However, the rightmost QSP circuit shifts 
+
+c2 by −N/2 to be in accordance with Eq. (124). For the matrix ˜Mφ ′
+
+, Eq. (141), the procedure is identical. In this case, the diagonal matrix A has the elements equal to 
+
+− (1 − cos θ ′x1 ) /2, the index k corresponds to the index c2,i.e. rk ≡ rφ , and ω = 2α∆t.
+
+4. Quantum Hamiltonian simulation (QHS) results 
+
+To evaluate the performance of the QHS algorithm, cir-cuit 4 was emulated using the QuCF 25,134 framework. Figure 10 shows a comparison between the quantum simulation us-ing cicuit 4 and the classical linear mixed real-Fourier space 23 
+
+FIG. 10: Top row: the distribution ψ(θ , φ ,t) for various time intervals t in the QuCF simulations of the Stepanoff flow in real-Fourier space, Eq. (142), using circuit 4 with ∆t = 0.1 and using the initial condition described in Eq. (138). The distribution is normalized to one. Second row: the difference between the QuCF and classical simulations in real-Fourier space. Third row: the distribution obtained in the classical simulations in real space, Eq. (118). Bottom row: the difference between the QuCF simulations in real-Fourier space and the classical simulations in real space. In all these simulations, the parameters n = 6, κ = 1, and α = √20 are used. The source files of these simulations can be found in Ref. 134. algorithm corresponding to Sec. III A 4. Again, the KvN wavefunction is initialized with the initial conditions (121), shown in Fig. 1, and then evolved until time t = 1, 2, 4 with time step ∆t = 0.1. In this case, n = 6 to reduce the cost of emulating the QHS algorithm, so the number of Fourier modes per angle is N = 26 = 64. The top row shows the result of using the QHS circuit. The middle row shows the difference between the results of the QHS circuit and the classical linear algorithm in Sec. III A 4. One can see that the quantum simulations reproduce the clas-sical results with high precision, so that the error is on the order of 10 −10 − 10 −9. However, the linear simulation in mixed real-Fourier space is less accurate than the nonlin-ear classical transfer operator approach shown in the third row. The bottom rows shows the difference between the lin-ear QHS method and the nonlinear transfer operator method. For t = 1, 2 and for most of the phase space for t = 4, this can essentially be considered to be the error in the linear QHS method. Using higher N would reduce this error to manage-able values, e.g. as shown for N = 9 in Fig. 3. Figure 11 shows how the precision of the QHS algorithm changes with ∆t, t, and n. It is clear that these computa-tions require a sufficiently large N to reduce the numerical error for a given time interval. In fact, due to the exponential stretching induced by the Lyapunov exponent, which con-trols the butterfly effect, for a classically mixing or chaotic flow, one expects that the number of Fourier modes must in-crease exponentially in time to maintain a given accuracy. This is clearly illustrated by the the nonlinear transfer ap-proach in the third row, where numerical “digitization” arti-24 6 8 10 10 −2
+
+10 −1
+
+10 0
+
+∆t = 0.100 
+
+∆t = 0.010 
+
+∆t = 0.001 (a) 
+
+n
+
+> max θ ,φ
+> ∣∣ψRS  − ψRFS ∣∣
+
+t = 1.
+
+6 8 10 (b) 
+
+nt = 2.
+
+6 8 10 (c) 
+
+nt = 4.
+
+6 8 10 024
+
+·10 6
+
+∆t = 0.10 
+
+∆t = 0.01 (d) 
+
+nNgates 
+
+t = 1.
+
+FIG. 11: The maximum absolute difference between ψ(θ , φ ,t) computed by the classical simulations in real space (RS) and in real-Fourier space (RFS) for various ∆t and for t = 1 (a), t = 2 (b), and t = 4 (c). (d): The dependence of the number of gates in circuit 4 on n for various ∆t = 0.100 (blue markers) and ∆t = 0.010 (red markers) for t = 1. facts become visible for t = 4. In this case, the trajectories are still accurate, but the coarse-graining induced by inter-polation of the values to grid of N2 = 64 × 64 points gener-ates the numerical artifacts. Since, in practice, exponentially growing resolution is not achievable beyond a few Lyapunov times, one must consider how to properly consider the effects of coarse-graining on the solution.  
+
+> 5. Complexity scaling
+
+The complexity scaling of the circuit 4 essentially rests on the QSP complexity which is 
+
+CQSP = O
+
+
+
+∥A∥t + log 2(ε−1QSP )
+
+
+
+. (156) In our case, the spectral norm ∥A∥ = 1 for both ˜ Mθ ′
+
+and ˜ Mφ ′
+
+,but the factor kω in Eq. (154) scales as O(α2n), which re-sults in poor scaling with N. The resulting Hamiltonian sim-ulation with Nt trotterization time intervals scales as 
+
+CQHS = O
+
+h
+
+n2Nt
+
+
+
+Nα∆t + n log 2(ε−1QSP )
+
+
+
++CAA ,init 
+
+i
+
+.
+
+(157) Here, the scaling has the multiplicative factor n2 for two rea-sons. The first reason is that the block-encoding oracles 8 scale as O(n) and they are addressed CQSP times by each QSP circuit in Fig. 9. The second reason is that each ∆t time interval requires O(n) QSP circuits. The additive factor CAA ,init is the cost of amplitude ampli-fying the initialization step, 
+
+CAA ,init = O NAA ,init f  N, κ, ε−1init , . . .  . (158) The function f  N, κ, ε−1init , . . . , where εinit is the error in the initialization, strongly depends on the form of the initial con-dition. In the case of function (143) with κ = 1, the depen-dence f  N, κ, ε−1init , . . .  is 
+
+f  N, κ, ε−1init , . . .  = O  log 2(N) log 2(ε−1init ) . (159) This means that the numerical error of the QSVT computa-tion of function (143) drops exponentially with the number of QSVT angles. In our case, the number of QSVT angles re-quired for computing the initial condition in a single spatial dimension with the error εinit ≈ 10 −11 is 19. The QSP circuits are 1 − O(εQSP ) coherent but since we have Nt n consequent QSP circuits, there is error accumu-lation. As a result, the total error is O(nN t εQSP ) without taking into account the trotterization error which decreases quadratically with ∆t. One can avoid the multiplicative fac-tor nN t by using a compression gadget 34 , but this will require 
+
+O(log 2 (Nt )) ancillary qubits. In Fig. 11d, one can see the scaling of circuit 4 with n ob-served in numerical simulations. The number of gates grows exponentially with n which is consistent with the theoretical scaling (157). The number of the QSP angles required to perform Hamil-tonian evolution with the generator ˜Mθ ′
+
+within the time in-terval ∆t = 0.10 is around 20. It should be noted that for ∆t = 0.01, the number of the QSP angles does not de-crease by a factor of 10 but is approximately equal to 15. This happens because of the influence of the additive factor log 2(ε−1QSP ) in the QSP complexity (156). The scaling with N in Eq. (157) is a consequence of the Courant-Friedrichs-Lewy condition. A high number of modes in Fourier space is needed to achieve sufficiently high spatial resolution, which in turn requires a small time step. In the case of circuit 9, this leads to a large factor kω. 
+
+> C. Amplitude Estimation of Physical Observables
+
+We use the standard amplitude estimation (AE) procedure 27 for measuring state probabilities computed by circuit 4. As test cases, we measure the observables: 
+
+Q1 = (cos φ )2 (160) and 25 44                 
+
+> nn−1
+> . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+> ry,ny−1HU†QFT
+> ry,1Hry,0Hainit
+> AA INIT U†prep Uprep U2AA U2ny −1
+> AA
+> aH
+> QHS
+> am,φ
+> cos φ′
+> ZZrφ
+> rθ,n−1
+> am,θ
+> sin θ′
+> rθ,[0,n−2]
+> UAE
+> Uprep UAA
+> ∅∅∅∅∅
+
+FIG. 12: Schematic circuit performing AE for measuring Q2, Eq. (163). The functions sin θ ′ and cos φ ′ are computed using circuit 5a. All qubits are initialized in the zero state. If Q1 is computed, the sin θ ′ block and the subsequent X gate are excluded. 
+
+Q2 = (cos φ )2Θ (π − θ )
+
++ (sin θ cos φ )2Θ (θ − π) (161) where the angles are taken to have the range [0, 2π) and Θ (x)
+
+is the unit step function. In discretized form, they become 
+
+Q1 = 1
+
+N2
+
+> N−1
+
+# ∑ 
+
+> jφ=0
+> N−1
+
+# ∑ 
+
+> jθ=0
+
+|ψ jθ , jφ cos φ ′ jφ |2, (162) and 
+
+Q2 = 1
+
+N2
+
+> N−1
+
+# ∑ 
+
+> jφ=0
+> N/2−1
+
+# ∑ 
+
+> jθ=0
+
+|ψ jθ , jφ cos φ ′ jφ |2
+
++ 1
+
+N2
+
+> N−1
+
+# ∑ 
+
+> jφ=0
+> N−1
+
+# ∑ 
+
+> jθ=N/2
+
+|ψ jθ , jφ sin θ ′ jθ cos φ ′ jφ |2. (163) The quantum circuit for performing AE is shown in Fig. 12. The subcircuit shown in the blue box marks the preparation operator Uprep , which consists of the initializa-tion subcircuit described in Sec. III B 2, the circuit perform-ing QHS described in Sec. III B 3, and the subcircuits com-puting the trigonometric functions used in Q2. To compute 
+
+Q1 instead of Q2, one needs to remove the ancillary qubit 
+
+am,θ , the subcircuit sin θ ′, and the subsequent controlled X
+
+gate. After the action of the preparation operator, the quan-tum state becomes 
+
+ψafter prep ∼ | 0⟩ry |0⟩ainit ,aH
+
+h
+
+|1⟩am,φ |1⟩am,θ |ψdata ⟩ + . . . 
+
+i
+
++ |0⟩ry |̸ = 0⟩ainit ,aH |. . . ⟩ , (164) where the state ψdata is 
+
+|ψdata ⟩ = cos φ ′ 
+
+> jφ
+
+|0⟩rθ ,n−1 jφ rφ | jθ ⟩rθ ,[0,n−2]
+
++ cos φ ′ 
+
+> jφ
+
+sin θ ′ 
+
+> jθ
+
+|1⟩rθ ,n−1 jφ rφ | jθ ⟩rθ ,[0,n−2] . (165) Circuit 12 allows estimation of the success probability 
+
+pdata = ⟨ψdata |ψdata ⟩. (166) By comparing Eqs. (165), (166) with Eq. (163) and taking into account the normalization coefficient (149), one obtains 
+
+Q = pdata 
+
+(Nηinit )2 , (167) where Q is either Q1 or Q2.Similarly to Eq. (146), the operator indicated by the red box is the AA operator UAA ,
+
+UAA = Uprep UR,init U†prep UR,data , (168) where UR,data is the reflector on the state of interest, i.e., the state entangled with |1⟩am,φ |1⟩am,θ , and UR,init is the reflec-tor on the initial state, which is the zero state. The reflector 
+
+UR,data is implemented by a single Pauli gate Z acting on the ancilla am,φ controlled by the unit state of the qubit am,θ . The reflector UR,init is a combination of Pauli Z and X gates. The AE operator, UAE , is indicated with the gray box. It includes Ny − 1 repetitions of the AA oracle UAA , where 
+
+Ny = 2ny . The AE operator is a phase estimation circuit that estimates the eigenphase of the operator UAA , where the eigenphase corresponds to the eigenstate prepared by the op-erator Uprep . The probability pdata is estimated by measuring the bitstring of the register ry:˜pdata = 1 − sin 2
+
+ πiy
+
+Ny
+
+
+
+. (169) Here, ˜ pdata is the estimation of pdata , and iy is the integer rep-resentation of the bitstring measured in the register ry. With 26 a probability more than 0 .81, measurement estimates pdata 
+
+with the absolute error 27 
+
+δdata ≡ | pdata − ˜pdata | ≤ 2π
+
+p ˜pdata (1 − ˜pdata )
+
+Ny
+
++ π2
+
+N2
+
+> y
+
+. (170) The estimated probability ˜ pdata is used instead of the exact value pdata in Eq. (167) to obtain an estimated value of Q:
+
+eQ = epdata 
+
+(Nηinit )2 . (171) If one takes into account the normalization (167), then the error in the estimation eQ is 
+
+δdata ,Q = δdata 
+
+(Nηinit )2 . (172) When we account for AE, the scaling (157) is modified to 
+
+CAE = O  δ −1data CQHS 
+
+ , (173) because the QHS circuit is repeated O(Ny) = O(δ −1data ) times during the AE procedure. Measurement outcomes for the values Q1 and Q2 esti-mated by the AE circuit 12 are shown in Fig. 13. The emulator QuCF allows computation of the probabilities of all possible integer outcomes iy = 0, 1, . . . Ny − 1. By using Eq. (169), one computes the probability amplitudes epdata for each possible iy. The corresponding estimations of Q are computed using Eq. (171). The integer iy with the highest probability corresponds to the most probable estimation of 
+
+Q, with the absolute analytical error (172).  
+
+> IV. CONCLUSION
+
+In this work, we introduced the integrable Lie-Trotter-Suzuki (I-LTS) decomposition for non-integrable dynamical systems and proved that this technique can be applied to arbi-trary vector fields. We also showed that the I-LTS decompo-sition has an explicit tensor product structure that is relatively easy for tensor network and quantum algorithms to exploit. We then derived an explicit quantum algorithm for sim-ulating the Stepanoff flow on the torus that is based on a natural I-LTS decomposition for the flow. A detailed proce-dure was presented for encoding the two-dimensional prob-lem into a quantum circuit using modified angular coordi-nates that restore the symmetry in the Hamiltonian. The I-LTS decomposition then naturally encodes the system as a mixed combination of real space and Fourier space repre-sentations. This approach yielded two disjoint diagonal gen-erators and significantly simplified the encoding of the QHS evolution operator. The measurement of two prototypical ex-amples of physical observables was also considered and ex-plicit circuits for amplitude estimation of these observables were also provided. The problem was initialized in real space using a combi-nation of two QSVT circuits to compute the initial condi-tion along the two spatial dimensions. Hamiltonian simula-tion was carried out over a sequence of short time intervals. 0 0.02 0.04 0.06 0.08 0.100.51 ny = 4
+
+ny = 6
+
+ny = 7(a) 
+
+˜Q1
+
+> probability measuring  ˜Q1
+
+0 0.02 0.04 0.06 0.08 0.100.51 ny = 4
+
+ny = 6(b) 
+
+˜Q2
+
+> probability measuring  ˜Q2
+
+FIG. 13: (a) Probability distribution of measuring different values of eQ1 in circuit 12. (b) Probability distribution of measuring different values of eQ2. The black vertical lines indicate classically computed Q1 and Q2, Eqs. (162) and (163), respectively. The filled colored regions indicate the intervals [ eQ − δdata ,Q, eQ + δdata ,Q] for various ny.Within each interval, the QHS operation was performed in the Fourier space of one coordinate, while keeping the other coordinate in real space. The QHS was constructed as a se-quence of controlled QSP circuits to encode the dependence of the generators on the Fourier indices. The QSP circuits queried simple trigonometric functions to encode the depen-dence on the coordinates in real space. The proposed circuit was simulated using a numerical em-ulator of fault-tolerant quantum computers, and the results were found to be consistent with several alternative classi-cal calculations of the Koopman operator. We analyzed the complexity scaling of the proposed QHS circuit and demon-strated that it has linear dependence on the number of points in Fourier space. This scaling arises from the CFL condition, which necessitates an increase in the number of time steps as the spatial resolution is refined. A possible direction for subsequent investigation of this ergodic system is to simulate the Stepanoff flow, Eq. (118), using the Carleman linearization 2,142 technique and whether the system requires the standard local version of the embed-ding or the globalized Carleman embedding first proposed in 6. While the local embedding can be implemented us-ing either LCHS or quantum linear system solver algorithms, the global version may require more sophisticated, and most likely hybrid, classical-quantum techniques. An interesting research question is whether using the I-LTS decomposition relaxes the need for additional Carleman linearization charts required by the global Carleman embedding methods. 27 The simplicity of the I-LTS evolution operator enables the use of intrinsically linear methods, such as tensor networks and quantum algorithms, to handle nonlinear dynamics with a series of simple integrable steps. There are a vast un-countable set of possible choices of I-LTS decompositions connected to the number of different atlases of coordinate charts that one can provide to represent a given manifold, and, hence, to represent a given flow on the manifold. Since the notion of which I-LTS decomposition is most “efficient” in any given context can depend on which set of coordinates is most useful for the problem at hand, this reflects a rather large set of possible I-LTS decompositions that can be op-timal in any given context. The enormous flexibility in the choice of the I-LTS decomposition implies that different de-compositions can be optimized for different purposes. This realization may provide an explanation for why it has been found that multiple AI/ML methods can be useful for learning nonlinear dynamics from data 143–146 and are able to reproduce complex time-dependent behavior without a de-tailed understanding of the physical models or differential equations that determine the individual trajectories. In fact, the I-LTS method is equivalent to a composition of rectified flow-matching steps 147,148 for transporting probability dis-tributions that constructs the map from initial to final states with a series of simple evolutions in curvilinear coordinates that change at each stage. Perhaps AI/ML methodologies based on deep learning, kernel-based, and other methods are simply searching for optimal I-LTS decompositions, where the precise notion of optimality is defined by the loss (cost) function that is being minimized. Ultimately, we hope that a clearer understanding of the mathematical structure behind the I-LTS decomposition will allow us to more easily under-stand and improve the way that AI/ML methods, tensor net-works, and quantum algorithms can be applied to nonlinear dynamics. 
+
+> ACKNOWLEDGMENTS
+
+Work at Lawrence Livermore National Laboratory (LLNL) was performed under the auspices of the the U.S. Department of Energy (DOE) under Contract DE-AC52–07NA27344 and was supported by the DOE Office of Fusion Energy Sciences “Quantum Leap for Fusion En-ergy Sciences” project DE-SCL000070 (FWP SCW1680) and “Quantum Information Science and Koopman Operator Theory" DE-SC0025101 (FWP SCW1877). DG and JS ac-knowledge support from the U.S. Department of Energy Of-fice of Fusion Energy Sciences under grant DE-SC0025101. DG and MM acknowledge support from the U.S. Department of Defense, Basic Research Office under grant N00014-21-1-2946. This research used resources of the National Energy Research Scientific Computing Center (NERSC), a DOE Office of Science User Facility supported by the Of-fice of Science of the U.S. Department of Energy under Con-tract No. DE-AC02-05CH11231 using NERSC award FES-ERCAP0028618. 
+
+> Appendix A: Integrable Decompositions for Lorenz 1963
+
+In this appendix, we consider several integrable decom-positions for the Lorenz 1963 system. 149 The Lorenz 1963 system is an interesting example of a relatively simple low-dimensional (3D) dissipative system that hosts a strange at-tractor for certain values of the parameters and was the first example of a strange attractor that was discovered. The Lorenz 1963 equations of motion are given by the velocity field V = ( V x,V y,V z)T where ˙x = V x = σ (y − x), (A1) ˙y = V y = x(ρ − z) − y, (A2) ˙z = V z = xy − β z. (A3) Since ∇ · V = −1 − σ − β , this system is dissipative for β +
+
+σ > −1. When β > 0, the fixed point at {x, y, z} = 0 is sta-ble until it undergoes a pitchfork bifurcation once ρ > 1. In this case, the fixed point at the origin becomes unstable and there are two new fixed points at x± = y± = ±pβ (ρ − 1)
+
+and z± = ρ − 1. There are multiple integrable LTS decompositions for this flow. The canonical decomposition in Lemma 3 is simple because the equations of motion have the form V i ∝ (xi 
+
+> 0
+
+−
+
+x), where for each i, the xi
+
+> 0
+
+(x j, xk) are nonlinear functions of the other two coordinates, i.e. j = mod (i + 1, 3) and k =
+
+mod (i + 2, 3). Hence, one can define angle-like coordinates 
+
+ξ i = log (xi − xi
+
+> 0
+
+(x j, xk)) , (A4) where, for this form of the solution, 
+
+x10 = y, (A5) 
+
+x20 = x(ρ − z), (A6) 
+
+x30 = xy /β . (A7) This requires dividing the space into 8 different regions de-pending on the signs of the 3 components of {x − x10, y −
+
+x20, z − x30}.For this system, there is also a simpler decomposition into 2 flows, V = V0 + V1. For example, one can separate into the flow that is linear at the origin and a remaining nonlinear flow 
+
+V0 = {σ (y − x), xρ − y, −β z}, (A8) 
+
+V1 = {0, −xz , xy }. (A9) This requires one region for V0 and 8 regions for V1, de-pending on the signs of the components of V1.Alternatively, one can decompose into a flow at constant z
+
+and a flow at constant x
+
+V0 = {σ (y − x), x(ρ − γz) − y, 0}, (A10) 
+
+V1 = {0, (γ − 1)xz − y, xy − β z}. (A11) This simplifies even further for the choice γ = 1. At the origin, the linearization of V0 has eigenvalues {− 1 −√ρ − γz, −1 + √ρ − γz, 0} and the linearization of V1 has 28 eigenvalues {0, −1, −β }. Note that both flows have fixed points at the origin: V1 is stable (unstable) for β > 0 ( < 0), while V0 is oscillatory for ρ −γz < 0, stable for 0 ≤ ρ −γz ≤
+
+1, and unstable for 1 < ρ − γz.Yet another interesting decomposition arises from consid-ering the two other fixed points for x± = y± = ±pβ (ρ − 1)
+
+and z± = ρ − 1. In fact, one can choose a 3-component de-composition V = V+ + V0 + V−
+
+V+ = 12 {σ (y − x), (x − x+)( z+ − z) + x − y, 0}, (A12) 
+
+V− = 12 {σ (y − x), (x − x−)( z− − z) + x − y, 0}, (A13) 
+
+V0 = {0, 0, xy − β z}, (A14) where the linearization of V± near the respective fixed point, 
+
+x±, has a simple form for both V±, the linearized motion near each fixed point is stable in x − y and neutrally stable in 
+
+x + y. Again, we need 8 regions to cover the possible signs of the nonlinear terms. 
+
+> 1
+
+I. Joseph, Koopman–von Neumann approach to quantum simulation of nonlinear classical dynamics, Phys. Rev. Res. 2 (2020) 043102. 
+
+doi:10.1103/PhysRevResearch.2.043102 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 2.043102 
+
+> 2
+
+J.-P. Liu, H. Kolden, H. K. Krovi, N. F. Loureiro, K. Trivisa, A. M. Childs, Efficient quantum algorithm for dissipative nonlinear differential equations, Proceedings of the National Academy of Sciences 118 (35) (Aug. 2021). doi:10.1073/pnas.2026805118 .URL http://dx.doi.org/10.1073/pnas.2026805118 
+
+> 3
+
+H. Krovi, Improved quantum algorithms for linear and nonlinear differential equations, Quantum 7 (2023) 913. doi:10.22331/ q-2023-02-02-913 .URL http://dx.doi.org/10.22331/q-2023-02-02-913 
+
+> 4
+
+I. Joseph, Y. Shi, M. D. Porter, A. R. Castelli, V. I. Geyko, F. R. Graziani, S. B. Libby, J. L. DuBois, Quantum computing for fusion energy science applications, Physics of Plasmas 30 (1) (Jan. 2023). doi:10.1063/5. 0123765 .URL http://dx.doi.org/10.1063/5.0123765 
+
+> 5
+
+I. Novikau, I. Joseph, Quantum algorithm for the advection-diffusion equation and the Koopman-von Neumann approach to nonlinear dynam-ical systems, Computer Physics Communications 309 (2025) 109498. 
+
+doi:10.1016/j.cpc.2025.109498 .URL http://dx.doi.org/10.1016/j.cpc.2025.109498 
+
+> 6
+
+I. Novikau, I. Joseph, Globalizing the carleman linear embedding method for nonlinear dynamics, arXiv:2510.15715 (2025). doi:10.48550/ arXiv.2510.15715 .URL https://doi.org/10.48550/arXiv.2510.15715 
+
+> 7
+
+W. K. Wootters, W. H. Zurek, A single quantum cannot be cloned, Nature 299 (5886) (1982) 802–803. doi:10.1038/299802a0 .URL https://doi.org/10.1038/299802a0 
+
+> 8
+
+S. K. Leyton, T. J. Osborne, A quantum algorithm to solve nonlinear differential equations (2008). arXiv:0812.4423 .URL https://arxiv.org/abs/0812.4423 
+
+> 9
+
+N. Brustle, N. Wiebe, Quantum and classical algorithms for nonlinear unitary dynamics, Quantum 9 (2025) 1741. 
+
+> 10
+
+Y. T. Lin, R. B. Lowrie, D. Aslangil, Y. Suba¸ sı, A. T. Sornborger, Koopman–von Neumann mechanics and the Koopman representation: A perspective on solving nonlinear dynamical systems with quantum com-puters (2022). arXiv:2202.02188 .
+
+> 11
+
+M. Suzuki, General decomposition theory of ordered exponentials, Pro-ceedings of the Japan Academy, Series B 69 (7) (1993) 161–166. doi: 10.2183/pjab.69.161 .
+
+> 12
+
+A. M. Childs, Y. Su, M. C. Tran, N. Wiebe, S. Zhu, Theory of trot-ter error with commutator scaling, Phys. Rev. X 11 (2021) 011020. 
+
+doi:10.1103/PhysRevX.11.011020 .URL https://link.aps.org/doi/10.1103/PhysRevX.11. 011020 
+
+> 13
+
+A. Banjara, I. AlJabea, T. Papamarkou, F. Neubrander, Operator splitting methods for numerical solutions of ordinary differential equations, arXiv preprint arXiv:2506.17524 (2025). 
+
+> 14
+
+W. Stepanoff, Sur une extension du théorème ergodique, Compositio Mathematica 3 (1936) 239–253. URL https://api.semanticscholar.org/CorpusID:125928566 
+
+> 15
+
+J. C. Oxtoby, Stepanoff flows on the torus, Proc. Amer. Math. Soc. 4 (1953) 982–987. 
+
+> 16
+
+D. Giannakis, M. J. L. Jebelli, M. Montgomery, P. Pfeffer, J. Schu-macher, J. Slawinska, Tensor network approximation of Koopman op-erators (2024). arXiv:2407.07242 .URL https://arxiv.org/abs/2407.07242 
+
+> 17
+
+D. Giannakis, M. J. L. Jebelli, M. Montgomery, P. Pfeffer, J. Schu-macher, J. Slawinska, Second quantization for classical nonlinear dynam-ics (2025). arXiv:2501.07419 .URL https://arxiv.org/html/2501.074191 
+
+> 18
+
+A. Gilyén, Y. Su, G. H. Low, N. Wiebe, Quantum singular value trans-formation and beyond: Exponential improvements for quantum matrix arithmetics, in: Proceedings of the 51st Annual ACM SIGACT Sym-posium on Theory of Computing, STOC 2019, Association for Com-puting Machinery, New York, NY, USA, 2019, p. 193–204. doi: 10.1145/3313276.3316366 .URL https://doi.org/10.1145/3313276.3316366 
+
+> 19
+
+J. M. Martyn, Z. M. Rossi, A. K. Tan, I. L. Chuang, Grand uni-fication of quantum algorithms, PRX Quantum 2 (2021) 040203. 
+
+doi:10.1103/PRXQuantum.2.040203 .URL https://link.aps.org/doi/10.1103/PRXQuantum.2. 040203 
+
+> 20
+
+P. Shor, Algorithms for quantum computation: discrete logarithms and factoring, in: Proceedings 35th Annual Symposium on Foundations of Computer Science, 1994, pp. 124–134. doi:10.1109/SFCS.1994. 365700 .
+
+> 21
+
+D. Coppersmith, An approximate fourier transform useful in quantum factoring (2002). arXiv:quant-ph/0201067 .URL https://arxiv.org/abs/quant-ph/0201067 
+
+> 22
+
+M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Infor-mation, Cambridge University Press; 10th Anniversary edition, 2010. 
+
+> 23
+
+G. H. Low, I. L. Chuang, Optimal Hamiltonian simulation by quan-tum signal processing, Physical Review Letters 118 (2017) 010501. 
+
+doi:10.1103/PhysRevLett.118.010501 .URL https://link.aps.org/doi/10.1103/PhysRevLett.118. 010501 
+
+> 24
+
+G. H. Low, I. L. Chuang, Hamiltonian simulation by qubitization, Quan-tum 3 (2019) 163. doi:10.22331/q-2019-07-12-163 .URL https://doi.org/10.22331/q-2019-07-12-163 
+
+> 25
+
+QuCF framework, https://github.com/QuCF/QuCF (2024). 
+
+> 26
+
+T. Jones, A. Brown, I. Bush, S. C. Benjamin, QuEST and high perfor-mance simulation of quantum computers, Scientific Reports 9 (1) (2019) 10736. doi:10.1038/s41598-019-47174-9 .URL https://doi.org/10.1038/s41598-019-47174-9 
+
+> 27
+
+G. Brassard, P. Høyer, M. Mosca, A. Tapp, Quantum amplitude am-plification and estimation, Quantum Computation and Information 305 (2002) 53–74. doi:10.1090/conm/305/05215 .URL http://dx.doi.org/10.1090/conm/305/05215 
+
+> 28
+
+L. Lin, Lecture notes on quantum algorithms for scientific computation (2022). doi:10.48550/ARXIV.2201.08309 .URL https://arxiv.org/abs/2201.08309 
+
+> 29
+
+G. H. Low, Y. Su, Quantum eigenvalue processing (2024). arXiv:2401. 06240 .
+
+> 30
+
+Z. M. Rossi, I. L. Chuang, Multivariable quantum signal processing (M-QSP): prophecies of the two-headed oracle, Quantum 6 (2022) 811. doi: 10.22331/q-2022-09-20-811 .URL https://doi.org/10.22331/q-2022-09-20-811 
+
+> 31
+
+Z. M. Rossi, I. L. Chuang, Semantic embedding for quantum al-gorithms, Journal of Mathematical Physics 64 (12) (2023) 122202. 
+
+arXiv:https://pubs.aip.org/aip/jmp/article-pdf/doi/ 10.1063/5.0160910/18273058/122202\_1\_5.0160910.pdf ,
+
+doi:10.1063/5.0160910 .URL https://doi.org/10.1063/5.0160910 
+
+> 32
+
+H. Mori, K. Mizuta, K. Fujii, Comment on "Multivariable quantum signal processing (M-QSP): prophecies of the two-headed oracle", Quantum 8 29 
+
+(2024) 1512. doi:10.22331/q-2024-10-29-1512 .URL https://doi.org/10.22331/q-2024-10-29-1512 
+
+> 33
+
+Z. M. Rossi, J. L. Ceroni, I. L. Chuang, Modular quantum signal pro-cessing in many variables, Quantum 9 (2025) 1776. doi:10.22331/ q-2025-06-18-1776 .URL https://doi.org/10.22331/q-2025-06-18-1776 
+
+> 34
+
+D. Fang, L. Lin, Y. Tong, Time-marching based quantum solvers for time-dependent linear differential equations, Quantum 7 (2023) 955. 
+
+doi:10.22331/q-2023-03-20-955 .URL https://doi.org/10.22331/q-2023-03-20-955 
+
+> 35
+
+P. Over, S. Bengoechea, P. Brearley, S. Laizet, T. Rung, Quantum al-gorithm for the advection-diffusion equation by direct block encod-ing of the time-marching operator, Phys. Rev. A 112 (2025) L010401. 
+
+doi:10.1103/d8hb-fv93 .URL https://link.aps.org/doi/10.1103/d8hb-fv93 
+
+> 36
+
+E. Esmaeilifar, D. Ahn, R. S. Myong, Quantum algorithm for nonlinear Burgers’ equation for high-speed compressible flows, Physics of Fluids 36 (10) (2024) 106110. arXiv:https://pubs.aip.org/aip/pof/ article-pdf/doi/10.1063/5.0231994/20192784/106110\_1\ _5.0231994.pdf , doi:10.1063/5.0231994 .URL https://doi.org/10.1063/5.0231994 
+
+> 37
+
+E. Koukoutsis, G. Vahala, M. Soe, K. Hizanidis, L. Vahala, A. K. Ram, A time-marching quantum algorithm for simulation of the nonlinear lorenz dynamics (2025). arXiv:2506.21354 .URL https://arxiv.org/abs/2506.21354 
+
+> 38
+
+C. J. Trahan, M. Loveland, N. Davis, E. Ellison, A variational quan-tum linear solver application to discrete finite-element methods, Entropy 25 (4) (2023). doi:10.3390/e25040580 .URL https://www.mdpi.com/1099-4300/25/4/580 
+
+> 39
+
+F. Ghisoni, F. Scala, D. Bajoni, D. Gerace, Shadow quantum linear solver: A resource efficient quantum algorithm for linear systems of equations (2024). arXiv:2409.08929 .URL https://arxiv.org/abs/2409.08929 
+
+> 40
+
+E. Fressart, M. Nowak, N. Spillane, Adaptive mesh refinement quantum algorithm for Maxwell’s equations (2025). arXiv:2504.01646 .URL https://arxiv.org/abs/2504.01646 
+
+> 41
+
+A. Arora, B. M. Ward, C. Oskay, An implementation of the finite ele-ment method in hybrid classical/quantum computers, Finite Elements in Analysis and Design 248 (2025) 104354. doi:https://doi.org/10. 1016/j.finel.2025.104354 .URL https://www.sciencedirect.com/science/article/pii/ S0168874X25000435 
+
+> 42
+
+X. Rao, Performance study of variational quantum linear solver with an improved ansatz for reservoir flow equations, Physics of Fluids 36 (4) (2024) 047104. arXiv:https://pubs.aip.org/aip/pof/ article-pdf/doi/10.1063/5.0201739/19863047/047104\_1\ _5.0201739.pdf , doi:10.1063/5.0201739 .URL https://doi.org/10.1063/5.0201739 
+
+> 43
+
+H. Alipanah, F. Zhang, Y. Yao, R. Thompson, N. Nguyen, J. Liu, P. Givi, B. J. McDermott, J. J. Mendoza-Arenas, Quantum dynamics simulation of the advection-diffusion equation (2025). arXiv:2503.13729 .URL https://arxiv.org/abs/2503.13729 
+
+> 44
+
+S. S. Bharadwaj, K. R. Sreenivasan, Compact quantum algorithms for time-dependent differential equations, Phys. Rev. Res. 7 (2025) 023262. 
+
+doi:10.1103/PhysRevResearch.7.023262 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 7.023262 
+
+> 45
+
+Z. Song, R. Deaton, B. Gard, S. H. Bryngelson, Incompressible navier–stokes solve on noisy quantum hardware via a hybrid quan-tum–classical scheme, Computers & Fluids 288 (2025) 106507. doi: https://doi.org/10.1016/j.compfluid.2024.106507 .URL https://www.sciencedirect.com/science/article/pii/ S0045793024003384 
+
+> 46
+
+N. Renaud, P. Rodríguez-Sánchez, J. Hidding, P. C. Broekema, Quan-tum radio astronomy: Quantum linear solvers for redundant baseline cal-ibration, Astronomy and Computing 47 (2024) 100803. doi:https: //doi.org/10.1016/j.ascom.2024.100803 .URL https://www.sciencedirect.com/science/article/pii/ S2213133724000180 
+
+> 47
+
+F. Gaitan, Finding flows of a navier–stokes fluid through quantum com-puting, npj Quantum Information 6 (1) (2020) 61. doi:10.1038/ s41534-020-00291-0 .URL https://doi.org/10.1038/s41534-020-00291-0 
+
+> 48
+
+F. Gaitan, Finding solutions of the navier-stokes equations through quan-tum computing—recent progress, a generalization, and next steps for-ward, Advanced Quantum Technologies 4 (10) (2021) 2100055. arXiv: https://onlinelibrary.wiley.com/doi/pdf/10.1002/qute. 202100055 , doi:https://doi.org/10.1002/qute.202100055 .URL https://onlinelibrary.wiley.com/doi/abs/10.1002/ qute.202100055 
+
+> 49
+
+C. Sanavio, E. Mauri, S. Succi, Explicit quantum circuit for simulating the advection–diffusion–reaction dynamics, IEEE Transactions on Quan-tum Engineering 6 (2025) 1–12. doi:10.1109/TQE.2025.3544839 .
+
+> 50
+
+G. Malinverno, J. Blasco Alberto, A review of the current state-of-the-art of quantum computing for cfd: Approaches, advantages, and lim-itations, Aerotecnica Missili & Spazio (Jun 2025). doi:10.1007/ s42496-025-00269-1 .URL https://doi.org/10.1007/s42496-025-00269-1 
+
+> 51
+
+P. Pfeffer, P. Brearley, S. Laizet, J. Schumacher, Spectral quantum al-gorithm for passive scalar transport in shear flows (2025). arXiv: 2505.10136 .URL https://arxiv.org/abs/2505.10136 
+
+> 52
+
+F. Tennie, S. Laizet, S. Lloyd, L. Magri, Quantum computing for nonlin-ear differential equations and turbulence, Nature Reviews Physics 7 (4) (2025) 220–230. doi:10.1038/s42254-024-00799-w .URL https://doi.org/10.1038/s42254-024-00799-w 
+
+> 53
+
+X. Li, X. Yin, N. Wiebe, J. Chun, G. K. Schenter, M. S. Che-ung, J. Mülmenstädt, Potential quantum advantage for simu-lation of fluid dynamics, Phys. Rev. Res. 7 (2025) 013036. 
+
+doi:10.1103/PhysRevResearch.7.013036 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 7.013036 
+
+> 54
+
+J. Gonzalez-Conde, D. Lewis, S. S. Bharadwaj, M. Sanz, Quantum Carleman linearization efficiency in nonlinear fluid dynamics, Phys. Rev. Res. 7 (2025) 023254. doi:10.1103/PhysRevResearch.7.023254 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 7.023254 
+
+> 55
+
+S. Bravyi, R. Manson-Sawko, M. Zayats, S. Zhuk, Quantum simulation of a noisy classical nonlinear dynamics (2025). arXiv:2507.06198 .URL https://arxiv.org/abs/2507.06198 
+
+> 56
+
+S. Moradi, D. Trad, K. A. Innanen, Quantum computing in geophysics: Algorithms, computational costs, and fu-ture applications, 2018, pp. 4649–4653. arXiv:https: //library.seg.org/doi/pdf/10.1190/segam2018-2998507.1 ,
+
+doi:10.1190/segam2018-2998507.1 .URL https://library.seg.org/doi/abs/10.1190/ segam2018-2998507.1 
+
+> 57
+
+D. O’Malley, An approach to quantum-computational hydrologic in-verse analysis, Scientific Reports 8 (1) (2018) 6919. doi:10.1038/ s41598-018-25206-0 .URL https://doi.org/10.1038/s41598-018-25206-0 
+
+> 58
+
+S. Greer, D. O’Malley, An approach to seismic inversion with quantum annealing, 2020, pp. 2845–2849. arXiv:https: //library.seg.org/doi/pdf/10.1190/segam2020-3424413.1 ,
+
+doi:10.1190/segam2020-3424413.1 .URL https://library.seg.org/doi/abs/10.1190/ segam2020-3424413.1 
+
+> 59
+
+M. Dukalski, D. Rovetta, S. van der Linde, M. Möller, N. Neumann, F. Phillipson, Quantum computer-assisted global optimization in geophysics illustrated with stack-power maximization for refraction residual statics estimation, Geophysics 88 (2) (2023) V75–V91. 
+
+arXiv:https://pubs.geoscienceworld.org/seg/geophysics/ article-pdf/88/2/V75/5831205/geo-2022-0253.1.pdf ,
+
+doi:10.1190/geo2022-0253.1 .URL https://doi.org/10.1190/geo2022-0253.1 
+
+> 60
+
+N. Rani, S. Agarwal, Quantum Computing in the Field of Earth Sciences, Springer Nature Switzerland, Cham, 2025, pp. 155–163. doi:10.1007/ 978-3-031-84583-3_11 .URL https://doi.org/10.1007/978-3-031-84583-3_11 
+
+> 61
+
+H. A. Nguyen, A. Tura, Seismic traveltime inversion with quantum annealing, Scientific Reports 15 (1) (2025) 17984. doi:10.1038/ s41598-025-01188-8 .30 
+
+URL https://doi.org/10.1038/s41598-025-01188-8 
+
+> 62
+
+A. K. Ram, G. Vahala, L. Vahala, M. Soe, Reflection and transmis-sion of electromagnetic pulses at a planar dielectric interface: Theory and quantum lattice simulations, AIP Advances 11 (10) (2021) 105116. 
+
+arXiv:https://doi.org/10.1063/5.0067204 , doi:10.1063/5. 0067204 .URL https://doi.org/10.1063/5.0067204 
+
+> 63
+
+G. Vahala, M. Soe, L. Vahala, A. K. Ram, One- and two-dimensional quantum lattice algorithms for Maxwell equations in inhomogeneous scalar dielectric media. ii: Simulations, Ra-diation Effects and Defects in Solids 176 (1-2) (2021) 64– 72. arXiv:https://doi.org/10.1080/10420150.2021.1891059 ,
+
+doi:10.1080/10420150.2021.1891059 .URL https://doi.org/10.1080/10420150.2021.1891059 
+
+> 64
+
+I. Novikau, I. Dodin, E. Startsev, Simulation of linear non-hermitian boundary-value problems with quantum singular-value transformation, Phys. Rev. Appl. 19 (2023) 054012. 
+
+doi:10.1103/PhysRevApplied.19.054012 .URL https://link.aps.org/doi/10.1103/PhysRevApplied. 19.054012 
+
+> 65
+
+G. Vahala, M. Soe, L. Vahala, A. K. Ram, E. Koukoutsis, K. Hizani-dis, Qubit lattice algorithm simulations of Maxwell’s equations for scattering from anisotropic dielectric objects, Computers & Fluids 266 (2023) 106039. doi:https://doi.org/10.1016/j.compfluid. 2023.106039 .URL https://www.sciencedirect.com/science/article/pii/ S0045793023002645 
+
+> 66
+
+E. Koukoutsis, K. Hizanidis, A. K. Ram, G. Vahala, Dyson maps and uni-tary evolution for Maxwell equations in tensor dielectric media, Physical Review A 107 (4) (Apr. 2023). doi:10.1103/physreva.107.042215 .URL http://dx.doi.org/10.1103/PhysRevA.107.042215 
+
+> 67
+
+E. Koukoutsis, K. Hizanidis, G. Vahala, C. Tsironis, A. K. Ram, M. Soe, L. Vahala, A quantum walk inspired qubit lattice algorithm for simulat-ing electromagnetic wave propagation and scattering in conservative and dissipative magnetized plasmas (2025). arXiv:2503.24211 .URL https://arxiv.org/abs/2503.24211 
+
+> 68
+
+M. Schade, C. Bösch, V. Hapla, A. Fichtner, A quantum com-puting concept for 1-d elastic wave simulation with exponential speedup, Geophysical Journal International 238 (1) (2024) 321– 333. arXiv:https://academic.oup.com/gji/article-pdf/ 238/1/321/57841296/ggae160.pdf , doi:10.1093/gji/ggae160 .URL https://doi.org/10.1093/gji/ggae160 
+
+> 69
+
+Y. Sato, R. Kondo, I. Hamamura, T. Onodera, N. Yamamoto, Hamiltonian simulation for hyperbolic partial differential equations by scalable quantum circuits, Phys. Rev. Res. 6 (2024) 033246. 
+
+doi:10.1103/PhysRevResearch.6.033246 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 6.033246 
+
+> 70
+
+L. Wright, C. Mc Keever, J. T. First, R. Johnston, J. Tillay, S. Chaney, M. Rosenkranz, M. Lubasch, Noisy intermediate-scale quantum simu-lation of the one-dimensional wave equation, Phys. Rev. Res. 6 (2024) 043169. doi:10.1103/PhysRevResearch.6.043169 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 6.043169 
+
+> 71
+
+I. Y. Dodin, E. A. Startsev, On applications of quantum comput-ing to plasma simulations, Physics of Plasmas 28 (9) (2021) 092101. 
+
+arXiv:https://doi.org/10.1063/5.0056974 , doi:10.1063/5. 0056974 .URL https://doi.org/10.1063/5.0056974 
+
+> 72
+
+Óscar Amaro, D. Cruz, A living review of quantum computing for plasma physics (2023). arXiv:2302.00001 .URL https://arxiv.org/abs/2302.00001 
+
+> 73
+
+E. Koukoutsis, K. Hizanidis, G. Vahala, M. Soe, L. Vahala, A. K. Ram, Quantum computing perspective for electromagnetic wave propagation in cold magnetized plasmas, Physics of Plasmas 30 (12) (2023) 122108. 
+
+arXiv:https://pubs.aip.org/aip/pop/article-pdf/doi/ 10.1063/5.0177589/18261245/122108\_1\_5.0177589.pdf ,
+
+doi:10.1063/5.0177589 .URL https://doi.org/10.1063/5.0177589 
+
+> 74
+
+B. Sundar, B. Evert, V. Geyko, A. Patterson, I. Joseph, Y. Shi, Simulating plasma wave propagation on a superconducting quantum chip (2025). 
+
+arXiv:2507.09479 .URL https://arxiv.org/abs/2507.09479 
+
+> 75
+
+Y. Yang, The role of quantum computing in advancing plasma physics simulations for fusion energy and high-energy, Frontiers in Physics Volume 13 - 2025 (2025). doi:10.3389/fphy.2025.1551209 .URL https://www.frontiersin.org/journals/physics/ articles/10.3389/fphy.2025.1551209 
+
+> 76
+
+A. Engel, G. Smith, S. E. Parker, Quantum algorithm for the vlasov equation, Phys. Rev. A 100 (2019) 062315. doi: 10.1103/PhysRevA.100.062315 .URL https://link.aps.org/doi/10.1103/PhysRevA.100. 062315 
+
+> 77
+
+I. Novikau, E. A. Startsev, I. Y. Dodin, Quantum signal processing for simulating cold plasma waves, Phys. Rev. A 105 (2022) 062444. 
+
+doi:10.1103/PhysRevA.105.062444 .URL https://link.aps.org/doi/10.1103/PhysRevA.105. 062444 
+
+> 78
+
+I. Novikau, I. Dodin, E. Startsev, Encoding of linear kinetic plasma prob-lems in quantum circuits via data compression, Journal of Plasma Physics 90 (4) (2024) 805900401. doi:10.1017/S0022377824000795 .
+
+> 79
+
+T. Goldfriend, O. S. Golan, A. Naveh, Implementation of a quantum lin-ear solver for the vlasov-ampere equation (2025). arXiv:2507.22257 .URL https://arxiv.org/abs/2507.22257 
+
+> 80
+
+A. Ameri, E. Ye, P. Cappellaro, H. Krovi, N. F. Loureiro, Quantum al-gorithm for the linear vlasov equation with collisions, in: 2023 IEEE In-ternational Conference on Quantum Computing and Engineering (QCE), Vol. 02, 2023, pp. 56–65. doi:10.1109/QCE57702.2023.10185 .
+
+> 81
+
+H. Higuchi, J. W. Pedersen, K. Toyoizumi, K. Yoshikawa, C. Kiumi, A. Yoshikawa, Quantum calculation for two-stream instability and ad-vection test of vlasov-Maxwell equations: Numerical evaluation of Hamiltonian simulation (2024). arXiv:2408.11550 .URL https://arxiv.org/abs/2408.11550 
+
+> 82
+
+K. Toyoizumi, N. Yamamoto, K. Hoshino, Hamiltonian simulation using the quantum singular-value transformation: Complexity analysis and application to the linearized Vlasov-Poisson equation, Phys. Rev. A 109 (2024) 012430. doi:10.1103/PhysRevA.109.012430 .URL https://link.aps.org/doi/10.1103/PhysRevA.109. 012430 
+
+> 83
+
+K. Miyamoto, S. Yamazaki, F. Uchida, K. Fujisawa, N. Yoshida, Quantum algorithm for the vlasov simulation of the large-scale structure formation with massive neutrinos, Phys. Rev. Res. 6 (2024) 013200. 
+
+doi:10.1103/PhysRevResearch.6.013200 .URL https://link.aps.org/doi/10.1103/PhysRevResearch. 6.013200 
+
+> 84
+
+H. Qin, M. Q. May, J. Molina, Dequantized particle algorithm for the nonlinear Vlasov-poisson system (2025). arXiv:2507.05151 .URL https://arxiv.org/abs/2507.05151 
+
+> 85
+
+M. Q. May, H. Qin, Second quantization of nonlinear Vlasov-Poisson system for quantum computation (2025). arXiv:2506.01895 .URL https://arxiv.org/abs/2506.01895 
+
+> 86
+
+T. Vaszary, A. Datta, T. Goffrey, B. Appelbe, Solving the nonlinear vlasov equation on a quantum computer (2025). arXiv:2411.19310 .URL https://arxiv.org/abs/2411.19310 
+
+> 87
+
+A. Kan, B. Symons, Resource-optimized fault-tolerant simulation of the fermi-hubbard model and high-temperature superconductor models (2024). arXiv:2411.02160 .URL https://arxiv.org/abs/2411.02160 
+
+> 88
+
+S. Ty, R. Vilmart, A. TahmasebiMoradi, C. Mang, Double-logarithmic depth block-encodings of simple finite difference method’s matrices (2024). arXiv:2410.05241 .URL https://arxiv.org/abs/2410.05241 
+
+> 89
+
+R. Ollive, S. Louise, Gate efficient composition of Hamiltonian simu-lation and block-encoding with its application on hubo, chemistry and finite difference method (2025). arXiv:2410.18685 .URL https://arxiv.org/abs/2410.18685 
+
+> 90
+
+I. Novikau, I. Joseph, An efficient explicit implementation of a near-optimal quantum algorithm for simulating linear dissipative differential equations (2025). arXiv:2501.11146 .URL https://arxiv.org/abs/2501.11146 
+
+> 91
+
+T. Kharazi, A. M. Alkadri, J.-P. Liu, K. K. Mandadapu, K. B. Wha-ley, Explicit block encodings of boundary value problems for many-31 
+
+body elliptic operators, Quantum 9 (2025) 1764. doi:10.22331/ q-2025-06-04-1764 .URL https://doi.org/10.22331/q-2025-06-04-1764 
+
+> 92
+
+C. F. Kane, S. Hariprakash, N. S. Modi, M. Kreshchuk, C. W. Bauer, Block encoding bosons by signal processing, Quantum 9 (2025) 1747. 
+
+doi:10.22331/q-2025-05-15-1747 .URL https://doi.org/10.22331/q-2025-05-15-1747 
+
+> 93
+
+B. D. Clader, A. M. Dalzell, N. Stamatopoulos, G. Salton, M. Berta, W. J. Zeng, Quantum resources required to block-encode a matrix of classical data, IEEE Transactions on Quantum Engineering 3 (2022) 1–23. doi: 10.1109/tqe.2022.3231194 .URL http://dx.doi.org/10.1109/TQE.2022.3231194 
+
+> 94
+
+D. Camps, R. Van Beeumen, Fable: Fast approximate quantum circuits for block-encodings, in: 2022 IEEE International Conference on Quan-tum Computing and Engineering (QCE), IEEE, 2022. doi:10.1109/ qce53715.2022.00029 .URL http://dx.doi.org/10.1109/QCE53715.2022.00029 
+
+> 95
+
+D. Camps, L. Lin, R. V. Beeumen, C. Yang, Explicit quantum circuits for block encodings of certain sparse matrices (2023). arXiv:2203.10236 .URL https://arxiv.org/abs/2203.10236 
+
+> 96
+
+M. P. Harrigan, T. Khattar, C. Yuan, A. Peduri, N. Yosri, F. D. Malone, R. Babbush, N. C. Rubin, Expressing and analyzing quantum algorithms with qualtran (2024). arXiv:2409.04643 .URL https://arxiv.org/abs/2409.04643 
+
+> 97
+
+P. Kuklinski, B. Rempfer, S-fable and ls-fable: Fast approximate block-encoding algorithms for unstructured sparse matrices (2024). arXiv: 2401.04234 .URL https://arxiv.org/abs/2401.04234 
+
+> 98
+
+C. Sünderhauf, E. Campbell, J. Camps, Block-encoding structured ma-trices for data input in quantum computing, Quantum 8 (2024) 1226. 
+
+doi:10.22331/q-2024-01-11-1226 .URL https://doi.org/10.22331/q-2024-01-11-1226 
+
+> 99
+
+J. Lemieux, M. Lostaglio, S. Pallister, W. Pol, K. Seetharam, S. Sim, B. ¸ Sahino˘ glu, Quantum sampling algorithms for quantum state prepara-tion and matrix block-encoding (2024). arXiv:2405.11436 .URL https://arxiv.org/abs/2405.11436 
+
+> 100
+
+W. A. Simon, C. M. Gustin, K. Serafin, A. Ralli, G. R. Goldstein, P. J. Love, Ladder operator block-encoding (2025). arXiv:2503.11641 .URL https://arxiv.org/abs/2503.11641 
+
+> 101
+
+D. Liu, W. Du, L. Lin, J. P. Vary, C. Yang, An efficient quantum circuit for block encoding a pairing Hamiltonian, Journal of Computational Sci-ence 85 (2025) 102480. doi:https://doi.org/10.1016/j.jocs. 2024.102480 .URL https://www.sciencedirect.com/science/article/pii/ S1877750324002734 
+
+> 102
+
+C. Yang, Z. Li, H. Yao, Z. Fan, G. Zhang, J. Liu, Dictionary-based Block Encoding of Sparse Matrices with Low Subnormaliza-tion and Circuit Depth, Quantum 9 (2025) 1805. doi:10.22331/ q-2025-07-22-1805 .URL https://doi.org/10.22331/q-2025-07-22-1805 
+
+> 103
+
+Z. Li, X.-M. Zhang, C. Yang, G. Zhang, Binary tree block encoding of classical matrix (2025). arXiv:2504.05624 .URL https://arxiv.org/abs/2504.05624 
+
+> 104
+
+J. Gonzalez-Conde, T. W. Watts, P. Rodriguez-Grasa, M. Sanz, Efficient quantum amplitude encoding of polynomial functions, Quantum 8 (2024) 1297. doi:10.22331/q-2024-03-21-1297 .URL https://doi.org/10.22331/q-2024-03-21-1297 
+
+> 105
+
+M. Rosenkranz, E. Brunner, G. Marin-Sanchez, N. Fitzpatrick, S. Dilkes, Y. Tang, Y. Kikuchi, M. Benedetti, Quantum state preparation for multivariate functions, Quantum 9 (2025) 1703. doi:10.22331/ q-2025-04-09-1703 .URL https://doi.org/10.22331/q-2025-04-09-1703 
+
+> 106
+
+N. Guseynov, N. Liu, Efficient explicit circuit for quantum state prepara-tion of piece-wise continuous functions (2025). arXiv:2411.01131 .URL https://arxiv.org/abs/2411.01131 
+
+> 107
+
+O. O’Brien, C. Sünderhauf, Quantum state preparation via piecewise QSVT, Quantum 9 (2025) 1786. doi:10.22331/ q-2025-07-03-1786 .URL https://doi.org/10.22331/q-2025-07-03-1786 
+
+> 108
+
+V. I. Arnold, Ordinary differential equations, Springer Science & Busi-ness Media, 1992. 
+
+> 109
+
+P. J. Olver, Applications of Lie groups to differential equations, Vol. 107, Springer Science & Business Media, 1993. 
+
+> 110
+
+A. J. Lichtenberg, M. A. Lieberman, Regular and chaotic dynamics, Springer Science & Business Media, 2013. 
+
+> 111
+
+A. A. Kirillov, Geometric Quantization, Vol. 4, Springer Science & Busi-ness Media, 2001, pp. 139–176. 
+
+> 112
+
+B. C. Hall, Quantum theory for mathematicians, Springer, 2013. 
+
+> 113
+
+I. Joseph, Semiclassical theory and the Koopman-van Hove equation, Journal of Physics A: Mathematical and Theoretical 56 (48) (2023) 484001. doi:10.1088/1751-8121/ad0533 .URL http://dx.doi.org/10.1088/1751-8121/ad0533 
+
+> 114
+
+M. Stengl, P. Gelß, S. Klus, S. Pokutta, Existence and uniqueness of solu-tions of the koopman–von neumann equation on bounded domains, Jour-nal of Physics A: Mathematical and Theoretical 57 (39) (2024) 395302. 
+
+> 115
+
+A. Mauroy, I. Mezi´ c, J. Moehlis, Isostables, isochrons, and koopman spectrum for the action–angle representation of stable fixed point dynam-ics, Physica D: Nonlinear Phenomena 261 (2013) 19–30. 
+
+> 116
+
+M. O. Williams, C. W. Rowley, I. Mezi´ c, I. G. Kevrekidis, Data fusion via intrinsic dynamic variables: An application of data-driven koopman spectral analysis, Europhysics Letters 109 (4) (2015) 40007. 
+
+> 117
+
+A. A. Agraˇ cev, R. V. Gamkrelidze, The exponential representation of flows and the chronological calculus, Mathematics of the USSR-Sbornik 35 (6) (1979) 727. 
+
+> 118
+
+R. S. Strichartz, The campbell-baker-hausdorff-dynkin formula and so-lutions of differential equations, Journal of Functional Analysis 72 (2) (1987) 320–345. 
+
+> 119
+
+S. Blanes, F. Casas, J.-A. Oteo, J. Ros, The magnus expansion and some of its applications, Physics reports 470 (5-6) (2009) 151–238. 
+
+> 120
+
+J. Milnor, Remarks on infinite-dimensional lie groups (1983). 
+
+> 121
+
+S. Dolgov, B. Khoromskij, D. Savostyanov, Superfast fourier transform using qtt approximation, Journal of Fourier Analysis and Applications 18 (5) (2012) 915–953. 
+
+> 122
+
+J. Chen, E. M. Stoudenmire, S. R. White, Quantum fourier transform has small entanglement, PRX Quantum 4 (4) (2023) 040318. 
+
+> 123
+
+E. Fiorani, Geometrical aspects of integrable systems, International Jour-nal of Geometric Methods in Modern Physics 5 (03) (2008) 457–471. 
+
+> 124
+
+N. T. Zung, A conceptual approach to the problem of action-angle vari-ables, Archive for Rational Mechanics and Analysis 229 (2) (2018) 789– 833. 
+
+> 125
+
+J. F. Cariñena, F. Falceto, J. Grabowski, Solvability of a lie algebra of vector fields implies their integrability by quadratures, Journal of Physics A: Mathematical and Theoretical 49 (42) (2016) 425202. doi: 10.1088/1751-8113/49/42/425202 .URL https://doi.org/10.1088/1751-8113/49/42/425202 
+
+> 126
+
+K. Grabowska, J. Grabowski, et al., Solvable lie algebras of vector fields and a lie’s conjecture, SIGMA. Symmetry, Integrability and Geometry: Methods and Applications 16 (2020) 065. 
+
+> 127
+
+V. V. Kozlov, Solvable algebras and integrable systems, Regular and Chaotic Dynamics 29 (5) (2024) 717–727. 
+
+> 128
+
+N. Nekhoroshev, Types of integrability on a submanifold and general-izations of gordon’s theorem, Transactions of the Moscow Mathematical Society 66 (2005) 169–241. 
+
+> 129
+
+O. I. Bogoyavlenskij, Extended integrability and bi-hamiltonian systems, Communications in mathematical physics 196 (1) (1998) 19–51. 
+
+> 130
+
+I. M. Gel’fand, N. Y. Vilenkin, Generalized functions: Applications of harmonic analysis, Vol. 4, Academic press, 2014. 
+
+> 131
+
+L. Schwarts, Theorie des distribution, Paris, Hermann 51 (1950). 
+
+> 132
+
+M. Montgomery, D. Giannakis, An algebra structure for reproducing ker-nel Hilbert spaces: M. montgomery and d. giannakis, Banach Journal of Mathematical Analysis 19 (1) (2025) 11. 
+
+> 133
+
+G. H. Low, R. D. Somma, Optimal quantum simulation of linear non-unitary dynamics (2025). arXiv:2508.19238 .URL https://arxiv.org/abs/2508.19238 
+
+> 134
+
+Source files for classical and QuCF simulations of the Stepanoff flow on a torus, https://github.com/QuCF/QuCF/wiki/ Stepanoff-flow-on-a-torus (2025). 
+
+> 135
+
+Y. Dong, X. Meng, K. B. Whaley, L. Lin, Efficient phase-factor eval-uation in quantum signal processing, Physical Review A 103 (4) (Apr 2021). doi:10.1103/physreva.103.042419 .URL http://dx.doi.org/10.1103/PhysRevA.103.042419 
+
+> 136
+
+Efficient phase-factor evaluation in quantum signal processing: 32 
+
+code, https://github.com/qsppack/QSPPACK , accessed: 09-2021 (2021). 
+
+> 137
+
+L. K. Grover, Quantum mechanics helps in searching for aneedle in a haystack, Phys. Rev. Lett. 79 (1997) 325–328. 
+
+doi:10.1103/PhysRevLett.79.325 .URL https://link.aps.org/doi/10.1103/PhysRevLett.79. 325 
+
+> 138
+
+L. K. Grover, Quantum computers can search rapidly by using al-most any transformation, Phys. Rev. Lett. 80 (1998) 4329–4332. 
+
+doi:10.1103/PhysRevLett.80.4329 .URL https://link.aps.org/doi/10.1103/PhysRevLett.80. 4329 
+
+> 139
+
+B. Georgeot, D. L. Shepelyansky, Exponential gain in quantum comput-ing of quantum chaos and localization, Physical Review Letters 86 (13) (2001) 2890–2893. doi:10.1103/physrevlett.86.2890 .URL http://dx.doi.org/10.1103/PhysRevLett.86.2890 
+
+> 140
+
+M. D. Porter, I. Joseph, Impact of dynamics, entanglement, and marko-vian noise on the fidelity of few-qubit digital quantum simulation (2022). 
+
+arXiv:2206.04829 .URL https://arxiv.org/abs/2206.04829 
+
+> 141
+
+J. Hu, S. Jin, N. Liu, L. Zhang, Quantum circuits for partial differen-tial equations via schrödingerisation, Quantum 8 (2024) 1563. doi: 10.22331/q-2024-12-12-1563 .URL http://dx.doi.org/10.22331/q-2024-12-12-1563 
+
+> 142
+
+T. Carleman, Application de la théory des équations intégrales linéaires aux systèmes d’équations différentielles non linéaires, Acta Mathematica 59 (1932) 63–87. doi:10.1007/BF02546499 .URL https://doi.org/10.1007/BF02546499 
+
+> 143
+
+B. Lusch, J. N. Kutz, S. L. Brunton, Deep learning for universal linear embeddings of nonlinear dynamics, Nature Communications 9 (1) (2018) 4950. doi:10.1038/s41467-018-07210-0 .URL https://doi.org/10.1038/s41467-018-07210-0 
+
+> 144
+
+S. L. Brunton, B. R. Noack, P. Koumoutsakos, Machine learning for fluid mechanics, Annual Review of Fluid Mechanics 52 (Vol-ume 52, 2020) (2020) 477–508. doi:https://doi.org/10.1146/ annurev-fluid-010719-060214 .URL https://www.annualreviews.org/content/journals/10. 1146/annurev-fluid-010719-060214 
+
+> 145
+
+P. Rajendra, V. Brahmajirao, Modeling of dynamical systems through deep learning, Biophysical reviews 12 (6) (2020) 1311–1320. 
+
+> 146
+
+G. Froyland, D. Giannakis, B. R. Lintner, M. Pike, J. Slawinska, Spectral analysis of climate dynamics with operator-theoretic approaches, Nature communications 12 (1) (2021) 6570. 
+
+> 147
+
+X. Liu, C. Gong, Q. Liu, Flow straight and fast: Learning to generate and transfer data with rectified flow, arXiv:2209.03003 (2022). 
+
+> 148
+
+J. Hertrich, A. Chambolle, J. Delon, On the relation between rectified flows and optimal transport, Advances in Neural Information Processing Systems 38 (2026) 172578–172610. 
+
+> 149
+
+E. N. Lorenz, Deterministic nonperiodic flow, Journal of Atmospheric Sciences 20 (2) (1963) 130 – 141. doi:10.1175/1520-0469(1963) 020<0130:DNF>2.0.CO;2 .URL https://journals.ametsoc.org/view/journals/atsc/ 20/2/1520-0469_1963_020_0130_dnf_2_0_co_2.xml

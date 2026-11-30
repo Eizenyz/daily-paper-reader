@@ -1,0 +1,506 @@
+Title: Unitary Synthesis with a Unary Tracker
+
+URL Source: https://arxiv.org/pdf/2611.34740v1
+
+Published Time: Thu, 26 Nov 2026 03:41:31 GMT
+
+Number of Pages: 12
+
+Markdown Content:
+# Unitary Synthesis with a Unary Tracker 
+
+Fred Sun 1,2 
+
+> 1Institute for Quantum Computing, University of Waterloo
+> 2School of Computer Science, University of Waterloo November 26, 2026
+
+This manuscript studies general unitary synthesis using unary-encoded an-cillary register. Our first construction focuses on the T -cost of unitary synthesis. We maintain a unary register that coherently tracks the computational-basis label of the data. This allows Boolean lookups to use only CNOTs and shares the precision-dependent synthesis cost across the branches of each cosine-sine decomposition (CSD) factor. For a classically specified n-qubit unitary with K
+
+mixing branches in its CSD, we obtain T -count O(K + N L ) using N + O(L)
+
+clean ancillas, where N = 2 n and L = n + log(1 /ϵ ). We also give a related con-struction that directly applies the unitary onto a unary register to implement disjoint branches in parallel. Combining this with the quantum Shannon de-composition gives space-depth volume O(N 2) using arbitrary single-qubit gates and CNOTs, which matches the asymptotically optimal bound. 
+
+# 1 Introduction 
+
+Unitary synthesis is the problem of constructing a circuit of elementary quantum gates that implements a classically specified unitary. Its circuit complexity measures the resources required to implement this transformation. We work with the universal Clifford+ T gate set. In fault-tolerant quantum computing, 
+
+T gates can be substantially more expensive than Clifford gates because of the cost of magic-state distillation. The T -count is therefore an important resource metric, and reducing it can be worthwhile even when this requires additional ancillas or Clifford operations [LKS24, GKW26]. Fault-tolerant implementations also require physical qubits and repeated error correc-tion throughout the computation. Their cost therefore depends on both the space occupied and the time for which it is needed, motivating space-depth volume , defined as the total number of qubits multiplied by the total circuit depth, as a resource metric [Lit19]. With these resource metrics in mind, we study how the structure of a unitary affects its synthesis T -count. We also consider how to reduce the ancilla requirements of our construction while retaining its asymptotic space-depth volume. 
+
+Prior work. An important ingredient in unitary synthesis is loading classically spec-ified information into a quantum circuit. Low, Kliuchnikov, and Schaeffer studied how additional workspace can reduce the T -cost of this lookup [LKS24]. Gosset, Kothari, and Wu used boolean functions to select short single-qubit gate sequences, obtaining optimal 
+
+> Fred Sun: f4sun@uwaterloo.ca
+
+1arXiv:2611.34740v1 [quant-ph] 25 Nov 2026 T -counts for state preparation and diagonal unitary synthesis [GKW26]. Tan applied this programming approach to general unitary synthesis using the cosine-sine decomposition (CSD), grouping bits together to reduce the cost of boolean function computation [Tan25]. Other approaches use block flattening and dilation or block-sparse Hamiltonian simulation to improve the general upper bounds [YZZ26a, LZdJ +26]. Our construction follows the CSD and boolean function-based approach. The CSD writes an n-qubit unitary as a sequence of multiplexed single-qubit operations: each mul-tiplexer acts on one target qubit, while the other bits select which single-qubit matrix is applied [SBM06, Tan25]. We call each selected single-qubit rotation a branch . There are 
+
+O(2 n) such factors, and Boolean lookups select the gate instructions for their branches. This makes the cost of these lookups an important part of the synthesis cost. 
+
+Our approach. The current lower bound is Ω(2 n) T gates for general n-qubit unitary synthesis at constant approximation error [GKW26]. This motivates us to ask when the CSD approach can reach this scale, up to precision factors. Since there are O(2 n) factors, our strategy is to make their Boolean lookups free in T -count and account separately for the cost of maintaining the lookup addresses. We keep a unary register that coherently tracks the computational-basis label of the data register. On a unary address, any classically specified Boolean function can be loaded using only CNOTs, so these lookups have zero T -cost. We show the entire factor can be synthesized using O(log(1 /δ )) T gates for approximation error δ. The question is then how to maintain this address throughout the entire CSD. We observe that within each factor of the CSD, only one data bit can change. We therefore only need to update the pairs of unary wires corresponding to the two values of that target bit. A diagonal branch leaves the label unchanged. A purely off-diagonal branch flips the target bit, so an ordinary SWAP updates its unary label. A mixing branch can create a superposition of the two target values, and we use a constant number of Fredkin gates per mixing branch to remove the old target information and restore the new information. The resulting T -count has two contributions: implementing the programmed operations and maintaining the unary tracker. The first is paid once per CSD factor, while the second depends on the number of mixing branches. This brings the bound towards the 2n scale, up to precision factors, when the supplied factorization has sufficiently few mixing branches. 
+
+Main result. Write N = 2 n, L = n + log 1 
+
+> ϵ
+
+and let K denote the number of mixing branches for the CSD of some unitary U ∈ U (N ). We obtain the following bound. 
+
+Theorem 1.1 (Mixing-sensitive unitary synthesis) . Let n ≥ 1 and 0 < ϵ < 1/2. Given a classically specified U ∈ U (N ) with K mixing branches in its CSD, there is a measurement-free Clifford+ T circuit C using a = N + O(L) ancillas and T -count 
+
+T (C) = O(K + N L ) . (1) 
+
+For every normalized input |ψ⟩, it satisfies 
+
+∥C(|ψ⟩| 0a⟩) − (U |ψ⟩)|0a⟩∥ ≤ ϵ. (2) 
+
+We assume access to an ideal phase-gradient catalytic state. 
+
+The count K depends on the supplied factorization, rather than being an invariant of the unitary. When K is small, the tracker updates are inexpensive. However, for a 
+
+2dense factorization, K can be Θ( N 2), so the bound does not give a general O(2 n) synthesis algorithm, nor a general asymptotic improvement over SOTA. Compared with synthesizing each CSD branch separately, our construction shares the precision-dependent cost across all branches of a factor. This replaces the naive bound 
+
+O(N 2L) with O(K + N L ). Even for the worst-case K ∈ Θ( N 2), the precision factor therefore multiplies N rather than N 2.This reduction in T -count comes at the cost of O(N ) ancillas, and the CNOT lookups can still require substantial circuit depth. We therefore consider a variant that uses a smaller reusable unary register and study how its depth changes with the available workspace. 
+
+Space-depth volume. In this variant, we transfer the quantum state itself into unary form, rather than keeping a unary tracker alongside the binary data. Operations on disjoint pairs of unary wires can then run in parallel. Encoding the entire state in unary form still requires N wires. To reduce this require-ment, we instead decompose the unitary into smaller blocks and use unary encoding only within each block. We use the quantum Shannon decomposition (QSD), which builds on the CSD to express a unitary in terms of smaller uncontrolled unitaries and multiplexed single-qubit rotations [SBM06]. We stop the recursion when the blocks fit within the available workspace. Each block is encoded, implemented, and decoded back into binary form, leaving the unary register empty for the next block. A smaller register therefore saves ancillas but requires more blocks to be executed sequentially. Counting these steps together with the rotations between blocks gives the following tradeoff. 
+
+Theorem 1.2 (Space-depth tradeoff) . Let N = 2 n and n ≤ a ≤ N . Our construction uses at most a ancillas to implement any n-qubit unitary. With arbitrary single-qubit gates and CNOTs, and assuming unrestricted connectivity, the implementation is exact and has depth and space-depth volume 
+
+D = O(N 2/a ), V = O(N 2),
+
+respectively. 
+
+This variant attains the known asymptotically optimal space-depth volume over this ancilla range [STY +23, YZZ26b]. The remainder of this manuscript proceeds as follows. In Sec. 2, we introduce the notation and the lookup and synthesis ingredients. These building blocks are combined to prove Theorem 1.1 in Sec. 3. Theorem 1.2 is then proved in Sec. 4. We provide a few open questions in Sec. 5 for future work. 
+
+# 2 Preliminaries 
+
+Throughout, let U ∈ U (2 n) be classically specified, and write N = 2 n. The data register 
+
+D contains an arbitrary state 
+
+|ψ⟩ = ∑
+
+> x∈{ 0,1}n
+
+αx|x⟩. (3) 
+
+32.1 Unary tracking and classical lookup 
+
+Definition 2.1 (Unary tracker) . For x ∈ { 0, 1}n, let ex ∈ { 0, 1}N be a register of Hamming weight 1, with the excitation in bit position x. An N -qubit register A coherently tracks the data when their joint state has the form 
+
+> ∑
+> x
+
+αx|x⟩D|ex⟩A. (4) 
+
+The motivation for keeping this register is that it makes classical lookup free in the 
+
+T -count model, as will be described in Lemma 2.2. 
+
+Lemma 2.2 (Free boolean functions) . For any classically specified boolean function 
+
+f : {0, 1}n → { 0, 1}w, the map 
+
+|ex⟩| y⟩ 7 −→ | ex⟩| y ⊕ f (x)⟩
+
+on inputs of Hamming weight 1 can be implemented using only CNOTs. The output can be erased by reversing the same gates if the unary address is unchanged. Proof. For each output bit, apply a CNOT from unary wire x exactly when the corre-sponding bit of f (x) is 1. Only one unary wire is occupied, so the accumulated XOR is precisely f (x). The address is untouched, and the same CNOTs reverse the map. 
+
+We use this lemma to load two tables: the gate instructions for a single-qubit SU (2) 
+
+rotation, and a binary approximation of a phase. The tables are computed classically from 
+
+U . Their lookups may use many CNOTs, but no T gates. 
+
+2.2 The CSD and its branches 
+
+Definition 2.3 (Multiplexed single-qubit unitary) . A unitary with target qubit t is multiplexed if 
+
+V = ∑
+
+> z∈{ 0,1}n−1
+
+|z⟩⟨ z|¯t ⊗ Vz , Vz ∈ U (2) ,
+
+where ¯ t denotes the other data qubits. We call Vz a branch and z its control string .
+
+The cosine-sine decomposition (CSD) gives a factorization of any arbitrary unitary 
+
+U ∈ U (2 n) as follows: 
+
+U = VN −1 · · · V1, (5) 
+
+where each factor is a multiplexed single-qubit unitary [SBM06]. For iteration j of the CSD, we write the multiplexor as 
+
+Vj = ∑
+
+> z∈{ 0,1}n−1
+
+|z⟩⟨ z|¯tj ⊗ Vj,z . (6) 
+
+The target qubit is the tj th least significant bit in D, the controls of the multiplexor acts on all bits but tj , namely ¯tj , and the branches are labeled as Vj,z . Within an iteration 
+
+j, we rewrite our data register as |zj , s j ⟩, with control string zj and target bit sj . The corresponding pair of unary wires are |qzj ,0⟩ and |qzj ,1⟩.
+
+4Definition 2.4 (Mixing branch count) . A branch is mixing if its matrix has both nonzero diagonal and nonzero off-diagonal entries. Let Kj,z ∈ { 0, 1} be a binary indicator that equals 1 if Vj,z is a mixing branch. The total number of mixing branches is therefore 
+
+K = 
+
+> N−1
+
+∑
+
+> j=1
+
+∑
+
+> z∈{ 0,1}n−1
+
+Kj,z . (7) This count refers to the supplied factorization (5). 
+
+We label each unitary U ∈ U (2) diagonal , off-diagonal , or mixing . Diagonal branches change phases without changing the target bit. Off-diagonal branches flip the bit and may also change phases. Mixing branches can create a superposition of both target values. The following factorization lets us handle these cases separately. 
+
+Lemma 2.5 (Separating target operations from phases) . Each branch can be written as a target operation followed by a phase correction: 
+
+Vj,z = Dj,z Rj,z , (8) 
+
+where Dj,z ∈ U (2) is diagonal. For a diagonal, off-diagonal, or mixing branch, we take Rj,z 
+
+to be I, X, or an element of SU (2) , respectively. In the mixing case, the phase correction is just Dj,z = eiϕ j,z I for some real ϕj,z .Proof. For a diagonal branch, no target operation is needed: take Rj,z = I and Dj,z = Vj,z .For an off-diagonal branch, multiplying by X makes the matrix diagonal. Thus take 
+
+Rj,z = X and Dj,z = Vj,z X. Since X2 = I, we have Dj,z Rj,z = Vj,z .For a mixing branch, we remove a single phase to make the determinant one. Since 
+
+Vj,z is unitary, write det Vj,z = e2iϕ j,z and set 
+
+Rj,z = e−iϕ j,z Vj,z , Dj,z = eiϕ j,z I. 
+
+Then Dj,z Rj,z = Vj,z , and det Rj,z = e−2iϕ j,z · det Vj,z = 1 .
+
+Hence Rj,z ∈ SU (2). 
+
+For each factor, write Vj = Dj Rj , where 
+
+Rj = ∑
+
+> z
+
+|z⟩⟨ z|¯tj ⊗ Rj,z , (9) 
+
+Dj = ∑
+
+> z
+
+|z⟩⟨ z|¯tj ⊗ Dj,z . (10) 
+
+Thus, U = ( DN −1RN −1) · · · (D1R1).
+
+2.3 Single-qubit synthesis 
+
+We now describe how to implement a multiplexed single-qubit unitary using a Boolean function. For each control string z, the function gives a string of H and T instructions and a binary approximation of the remaining phase. We load this description, apply the instructions and phase correction, and then uncompute the description. Throughout, we assume access to ideal phase-gradient states. 
+
+5Lemma 2.6 (Programmed single-qubit synthesis) . For a classically specified multiplexed single-qubit unitary 
+
+V = ∑
+
+> z∈{ 0,1}m
+
+|z⟩⟨ z| ⊗ Vz
+
+and error bound 0 < δ < 1/2, there is a Boolean function f : {0, 1}m → { 0, 1}L, with 
+
+L = O(log(1 /δ )) , describing the single-qubit operation for each branch. Given a Clifford+ T
+
+circuit Uf implementing 
+
+|z⟩| 0L⟩ 7 −→ | z⟩| f (z)⟩,
+
+we can synthesize a δ-approximation of V in operator norm using 2T (Uf ) + O(log(1 /δ )) T
+
+gates and O(log(1 /δ )) clean ancillas. Proof. First, write each branch as Vz = eiϕ z Rz , where Rz ∈ SU (2). By single-qubit synthesis, we can approximate Rz using a string ˜Rz of O(log(1 /δ )) H and T gates, up to a known phase γz [RS16]: 
+
+∥ ˜Rz − eiγ z Rz ∥ ≤ δ/ 2.
+
+We correct this extra phase when applying the remaining phase of Vz .Let ℓ = O(log(1 /δ )) be a common bound on the string lengths. By inserting identity instructions, we can write each string as 
+
+˜Rz = T b2ℓ−1(z)Hb2ℓ−2(z) · · · T b1(z)Hb0(z), bi(z) ∈ { 0, 1}.
+
+Each bit of b(z) tells us whether to apply its corresponding gate: 1 means apply H or T ,and 0 applies the identity. Thus, a bitstring b(z) of length 2 ℓ programs the rotation. We also need to apply the phase ϕz − γz , which we approximate with bitstring pz . Let 
+
+q = ⌈log(2 π/δ )⌉ and choose a q-bit integer pz such that 
+
+∣∣∣e2πip z /2q
+
+− ei(ϕz −γz )∣∣∣ ≤ δ/ 2.
+
+We define f (z) = b(z)pz , where pz is appended to the end of bz , so its output has length 
+
+L = 2 ℓ + q = O(log(1 /δ )). The circuit proceeds as follows: 1. Compute the description. Apply Uf to load b(z) and pz . This costs T (Uf ) T
+
+gates. 2. Apply the rotation. For i = 0 , . . . , ℓ − 1, apply H controlled on b2i(z), followed by 
+
+T controlled on b2i+1 (z). This step costs O(ℓ) T gates. 3. Apply the phase. Add pz into the phase-gradient register 
+
+|ψPG ⟩ = 2 −q/ 22q −1∑
+
+> y=0
+
+e−2πiy/ 2q
+
+|y⟩
+
+to produce a phase-kickback: ADD pz |ψPG ⟩ = e2πip z /2q
+
+|ψPG ⟩.
+
+The addition costs O(q) T gates [CDKM04]. 
+
+64. Uncompute the description. Apply U † 
+
+> f
+
+, costing another T (Uf ) T gates. Since neither z nor the description bits have changed, the description register returns to zero exactly. On branch z, we have implemented ˜Vz = e2πip z /2q ˜Rz . The rotation and phase errors are each at most δ/ 2, so 
+
+∥ ˜Vz − Vz ∥ ≤ δ. 
+
+The error of the multiplexed unitary is the maximum branch error, rather than their sum, since it is block diagonal. Computing and uncomputing the boolean function costs 2 T (Uf ), and applying the rotation and phase costs O(ℓ + q) = O(log(1 /δ )) T gates. 
+
+# 3 The Unary-Tracking Construction 
+
+We now prove Theorem 1.1, which we restate below for convenience. 
+
+Theorem 1.1. Let n ≥ 1 and 0 < ϵ < 1/2. Given a classically specified U ∈ U (N ) with K
+
+mixing branches in a supplied CSD factorization, there is a measurement-free Clifford+ T
+
+circuit C using a = N + O(L) clean ancillas and T -count 
+
+T (C) = O(K + N L ).
+
+For every normalized input |ψ⟩, it satisfies 
+
+∥C(|ψ⟩| 0a⟩) − (U |ψ⟩)|0a⟩∥ ≤ ϵ. 
+
+We assume access to an ideal phase-gradient catalytic state. 
+
+Proof. We combine the unary lookup from Lemma 2.2 with the programmed single-qubit synthesis from Lemma 2.6. We keep one N -qubit unary register A that tracks the data at the start of each CSD iteration. The lookups are free in terms of T -cost, and updating A
+
+throughout the CSD requires two Fredkin gates per mixing branch. 
+
+3.1 Preparing the tracker 
+
+First, compute the unary label of the input data into A:
+
+> ∑
+> x
+
+αx|x⟩D|0N ⟩A 7 −→ ∑
+
+> x
+
+αx|x⟩D|ex⟩A. (11) Start with an excitation on unary wire 0 and read the data bits one at a time. At each level, Toffolis and CNOTs move the excitation to the wire for the corresponding binary prefix. There are N − 1 splits, each costing O(1) T gates, so initialization costs O(N ) T
+
+gates. We reverse this circuit at the end to clear the tracker. 
+
+3.2 One CSD iteration 
+
+Fix an iteration and write t for its target qubit. For control string z, the unary wires (Az, 0, A z, 1) correspond to target values 0 and 1. Using Lemma 2.5, write the branch as 
+
+Vz = Dz Rz . We implement it in the following steps. 
+
+71. Fold the tracker. For each mixing branch, apply a Fredkin gate to ( Az, 0, A z, 1), controlled on the data target t. If the target is 0, the excitation is already on Az, 0. If it is 1, the swap moves the excitation from Az, 1 to Az, 0. Thus, 
+
+αz, 0|z, 0⟩D|ez, 0⟩A + αz, 1|z, 1⟩D|ez, 1⟩A
+
+7−→ (αz, 0|z, 0⟩ + αz, 1|z, 1⟩)
+
+> D
+
+|ez, 0⟩A. (12) A Fredkin gate on an unoccupied pair does nothing. Diagonal and off-diagonal branches skip this step. 
+
+2. Load and apply the single-qubit operation. Using Lemma 2.6, choose the gate instructions and phase correction for each branch to accuracy δ. On diagonal and off-diagonal branches, use exact target operations I and X, respectively. The gate instructions depend only on z, so we load them using CNOTs from the corresponding unary wire. The phase correction is also loaded from the tracker. For off-diagonal branches, we load the phase corresponding to the new target value. Next, we apply the programmed gates and phase-gradient addition, and then reverse the lookups. Since the tracker is unchanged throughout this step, the register containing the boolean function output gets cleaned up without garbage. The total cost is O(log(1 /δ )) T gates. 
+
+3. Restore the full unary label. We now update A to match the new data. On a diagonal branch, no update is needed. On an off-diagonal branch, apply an ordinary SWAP to ( Az, 0, A z, 1), since X has flipped the target. On a mixing branch, apply a Fredkin gate to the same pair, controlled on the new target value. Writing βz, 0 and βz, 1 for the amplitudes after the implemented rotation, the mixing-branch update gives 
+
+> (
+
+βz, 0|z, 0⟩ + βz, 1|z, 1⟩)
+
+> D
+
+|ez, 0⟩A
+
+7−→ βz, 0|z, 0⟩D|ez, 0⟩A + βz, 1|z, 1⟩D|ez, 1⟩A. (13) The tracker therefore matches the data exactly for the rotation actually implemented, even when that rotation approximates the desired one. At the end of the iteration, A tracks the updated data, and all intermediate registers are clean. We can therefore repeat the procedure for the next CSD factor. 
+
+3.3 Completing the construction and counting resources 
+
+After all M = N −1 factors, reverse the initial tracker computation to clear A. All temporary workspace is cleared exactly, and the supplied phase-gradient state is unchanged. Each mixing branch uses two Fredkin gates, each with O(1) T -cost. The lookups and ordinary swaps use only Clifford gates. The programmed rotation and phase addition together cost O(log(1 /δ )) T gates per factor. For some iteration j, the T -cost is therefore 
+
+O(Kj + log(1 /δ )). Choose δ = ϵ/M . By Lemma 2.6, each factor has error at most δ, including its phase correction. The errors add across the M factors, giving total error at most ϵ.Initializing and uncomputing the unary tracker costs O(N ) T gates. Iterating through the whole CSD gives T -count: 
+
+T (C) = O
+
+> (
+
+K + N + M log 1
+
+δ
+
+> )
+
+= O
+
+> (
+
+K + 2 n
+
+> (
+
+n + log 1
+
+ϵ
+
+> ))
+
+. (14) 
+
+8The construction uses one N -qubit tracker and O(log(1 /δ )) = O(L) clean temporary qubits, in addition to the supplied phase-gradient register. This gives N + O(L) clean ancillas and 
+
+O(K + N L ) T -count. 
+
+# 4 Space-Depth Volume Construction 
+
+We now prove Theorem 1.2. We transfer the quantum state into unary form so that different branches can run in parallel. To use fewer ancillas, we decompose the unitary into smaller blocks and implement each using the same reusable unary register. 
+
+Theorem 1.2. Let N = 2 n and n ≤ a ≤ N . Our construction uses at most a ancillas to implement any n-qubit unitary exactly, using arbitrary single-qubit gates and CNOTs, and assuming unrestricted connectivity. Its depth and space-depth volume respectively are 
+
+D = O(N 2/a ), V = ( n + a)D = O(N 2).
+
+Proof. We first describe the unary implementation of a small block, then use the quantum Shannon decomposition to reduce the workspace required. We count the depth of all elementary one- and two-qubit gates, with gates in the same layer acting on disjoint qubits. 
+
+4.1 Implementing a block in unary form 
+
+Consider a k-qubit block and let B = 2 k. First, compute the unary label into a B-qubit register: 
+
+> ∑
+> x
+
+αx|x⟩D|0B ⟩A 7 −→ ∑
+
+> x
+
+αx|x⟩D|ex⟩A.
+
+We then clear the binary data using just CNOTs, so the state is now entirely held in the unary register: 
+
+> ∑
+> x
+
+αx|x⟩D|ex⟩A 7 −→ | 0k⟩D
+
+> ∑
+> x
+
+αx|ex⟩A.
+
+Computing the unary label takes O(B) depth and clearing the binary data register also takes O(B) depth. We implement each branch Vj,z directly on its pair of unary wires ( qz, 0, q z, 1). In this order, the required operation is 
+
+|10 ⟩ 7 −→ (Vj,z )00 |10 ⟩ + ( Vj,z )10 |01 ⟩,
+
+|01 ⟩ 7 −→ (Vj,z )01 |10 ⟩ + ( Vj,z )11 |01 ⟩.
+
+First, apply a CNOT from qz, 1 to qz, 0. This maps 
+
+|10 ⟩ 7 −→ | 10 ⟩, |01 ⟩ 7 −→ | 11 ⟩.
+
+On both states, qz, 0 is now 1, while qz, 1 holds the target value. We can therefore apply 
+
+Vj,z to qz, 1, controlled on qz, 0. Reversing the CNOT returns the result to unary form. For an unoccupied pair, the state is |00 ⟩, so the controlled operation does nothing. Similarly, on input |11 ⟩, the first CNOT flips the control bit to 0 so no operation is performed. This procedure uses O(1) gates and has depth O(1). Within a CSD factor, the pairs are disjoint and can run in parallel. There are B − 1factors, so implementing the block takes O(B) depth. Including encoding and decoding, one block therefore has depth O(B). We maintain the unary register throughout so it can be uncomputed back into the data register at the end of the procedure. 
+
+94.2 Reducing the workspace using QSD 
+
+The quantum Shannon decomposition (QSD) writes a j-qubit unitary as 
+
+U = ( I ⊗ W1)M (1)  
+
+> z
+
+(I ⊗ W2)My(I ⊗ W3)M (2)  
+
+> z
+
+(I ⊗ W4), (15) where each Wi is an uncontrolled ( j − 1)-qubit unitary and Mz and My are multiplexors with the same j − 1 qubits as the control string and the target is the remaining qubit [SBM06]. We recursively decompose each Wi, stopping when the smaller blocks fit within our qubit budget. Given an ancilla budget a, choose 
+
+k = ⌊log a⌋, B = 2 k,
+
+and use a B-qubit unary register, which is ≤ a.We stop the QSD recursion at k-qubit blocks. Each level produces four smaller blocks, so after n − k levels there are 4n−k = ( N/B )2 (16) blocks. For each block, we encode its k data qubits into a B-qubit unary, implement the block following the procedure from the previous subsection, and decode back into binary form. Decoding clears the unary register, allowing us to reuse the same B qubits for the next block. Each block, including encoding and decoding, takes O(B) depth. Executing all blocks sequentially therefore contributes 
+
+O
+
+> (
+
+(N/B )2B
+
+> )
+
+= O(N 2/B )depth. We count the multiplexed rotations between the blocks separately below. 
+
+4.3 Counting depth and volume 
+
+We also include the multiplexed rotations between the blocks. At a j-qubit QSD node, the three rotations can be implemented on the binary data using O(2 j ) depth and no additional ancillas [SBM06]. There are 4 n−j such nodes, giving total rotation depth 
+
+O
+
+> 
+> n∑
+> j=k+1
+
+4n−j 2j 
+
+> 
+
+= O(N 2/B ).
+
+Combining this with the block implementations, including every encoding and decoding, gives 
+
+D ∈ O(N 2/B ) ⊆ O(N 2/a ).
+
+The circuit uses n data qubits and at most a ancillas. Since a ≥ n, its space-depth volume is 
+
+V = ( n + a)D = O
+
+> (
+
+(n + a) N 2
+
+a
+
+> )
+
+= O(N 2).
+
+The unary register is cleared after every block, and the intervening rotations require no additional workspace. All ancillas therefore return to zero exactly. 
+
+This volume is asymptotically optimal in the worst case. A generic n-qubit unitary requires Ω( N 2) continuous parameters, while each elementary gate supplies only O(1) 
+
+parameters [SBM06]. Since a layer contains at most O(n + a) gates, the worst-case space-depth volume is Ω( N 2).
+
+10 5 Conclusion 
+
+We presented a unitary synthesis construction using a unary register to track the computational-basis label of the data. This makes Boolean lookups free in T -count and lets us share the precision-dependent synthesis cost across all branches of a CSD factor. Assuming access to ideal phase-gradient states, the construction uses N +O(L) clean ancillas and O(K +N L ) T
+
+gates, where K counts the mixing branches in the CSD of the unitary we are synthesizing. We also described a variant that directly applies the unitary onto a unary register and applies the disjoint branches in parallel. Using QSD to divide the unitary into smaller blocks lets us reuse a smaller unary register. With arbitrary single-qubit gates and CNOTs, this gives depth O(N 2/a ) and space-depth volume O(N 2) for n ≤ a ≤ N , matching the known asymptotically optimal volume bound. The usefulness of the mixing-sensitive bound depends on finding factorizations with small K. An interesting direction is to identify classes of unitaries that admit such factor-izations, or to develop methods for reducing K. It would also be useful to characterize this construction in terms of its concrete fault-tolerant resource costs for practical applications. For the T -count construction, the main open question is whether the unary tracker can be updated more cheaply. Our procedure uses O(Kj ) T gates in factor j. Can we reduce this to a cost polynomial in n, while preserving the zero-T Boolean lookups and exact cleanup? This may require a different encoding or a way to update many unary pairs together. Solving this open question would achieve an a ˜O(2 n) T -count bound for general unitary synthesis. A related question is whether there exists a more efficient fault-tolerant implementation of the updating to the unary tracker. In the worst case, each factor of the CSD requires 
+
+2n−1 Fredkin gates to update. However, these Fredkins are all controlled on the same qubit, but act on disjoint pairs. An interesting direction to explore is whether this Wide Fredkin 
+
+admits a more efficient decomposition than directly implementing each gate independently. Exploiting this structure could reduce the T -count or the cost of the required magic-state factories, even without changing the tracker. 
+
+# Acknowledgments 
+
+The author thanks Richard Cleve, Gregory Rosenthal, Luke Schaeffer, Kewen Wu, Guillermo Alonso-Linaje, and David Wierichs for the many insightful discussions that helped motivate this project. This work was supported in part by an Undergraduate Research Assistantship (URA) from the University of Waterloo. 
+
+# Use of Generative AI 
+
+The author used OpenAI’s ChatGPT to assist with editing the manuscript and checking mathematical arguments. All ideas and constructions were independently developed by the author. The author takes full responsibility for the final results and conclusions. 
+
+# References 
+
+[CDKM04] Steven A. Cuccaro, Thomas G. Draper, Samuel A. Kutin, and David Petrie Moulton. A new quantum ripple-carry addition circuit, 2004. 
+
+11 [GKW26] David Gosset, Robin Kothari, and Kewen Wu. Quantum state preparation with optimal T-count. Quantum , 10:2168, 2026. [Lit19] Daniel Litinski. A Game of Surface Codes: Large-Scale Quantum Computing with Lattice Surgery. Quantum , 3:128, March 2019. [LKS24] Guang Hao Low, Vadym Kliuchnikov, and Luke Schaeffer. Trading T gates for dirty qubits in state preparation and unitary synthesis. Quantum , 8:1375, 2024. [LZdJ +26] Diyi Liu, Shuchen Zhu, Wibe Albert de Jong, Di Fang, David Williams-Young, and Chao Yang. T -efficient unitary synthesis via block-sparse Hamiltonian simulation, 2026. [RS16] Neil J. Ross and Peter Selinger. Optimal ancilla-free Clifford+T approximation of z-rotations, 2016. [SBM06] V.V. Shende, S.S. Bullock, and I.L. Markov. Synthesis of quantum-logic cir-cuits. IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems , 25(6):1000–1010, 2006. [STY +23] Xiaoming Sun, Guojing Tian, Shuai Yang, Pei Yuan, and Shengyu Zhang. Asymptotically Optimal Circuit Depth for Quantum State Preparation and General Unitary Synthesis, 2023. [Tan25] Xinyu Tan. Unitary synthesis with fewer T gates, 2025. [YZZ26a] Pei Yuan, Shengyu Zhang, and Wei Zi. Quantum Circuit for General Unitary: Improved T-count via Block Flattening and Dilation, 2026. [YZZ26b] Pei Yuan, Wei Zi, and Shengyu Zhang. Exact Unitary Synthesis: Simultane-ously Optimal in Size and Depth-Ancilla Tradeoff, 2026. 
+
+12

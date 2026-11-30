@@ -1,0 +1,98 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-11-30T00:53:48.984037+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 0,
+    "deep_cap": 7,
+    "deep_selected": 0,
+    "quick_candidates": 2,
+    "quick_skim_target": 12,
+    "quick_selected": 2
+  },
+  "deep_dive": [],
+  "quick_skim": [
+    {
+      "id": "2611.34740v1",
+      "source": "arxiv",
+      "title": "Unitary Synthesis with a Unary Tracker",
+      "abstract": "This manuscript studies general unitary synthesis using unary-encoded ancillary register. Our first construction focuses on the $T$-cost of unitary synthesis. We maintain a unary register that coherently tracks the computational-basis label of the data. This allows Boolean lookups to use only CNOTs and shares the precision-dependent synthesis cost across the branches of each cosine-sine decomposition (CSD) factor. For a classically specified $n$-qubit unitary with $K$ mixing branches in its CSD, we obtain $T$-count $O(K+NL)$ using $N+O(L)$ clean ancillas, where $N=2^n$ and $L=n+\\log(1/ε)$. We also give a related construction that directly applies the unitary onto a unary register to implement disjoint branches in parallel. Combining this with the quantum Shannon decomposition gives space-depth volume $O(N^2)$ using arbitrary single-qubit gates and CNOTs, which matches the asymptotically optimal bound.",
+      "authors": [
+        "Fred Sun"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "cs.CC"
+      ],
+      "published": "2026-11-25T17:19:01+00:00",
+      "link": "https://arxiv.org/pdf/2611.34740v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "T-count gate complexity analysis for unitary synthesis with unary tracker",
+      "llm_evidence_cn": "利用一元跟踪寄存器分析酉合成的T门计数复杂度",
+      "llm_evidence": "利用一元跟踪寄存器分析酉合成的T门计数复杂度",
+      "canonical_evidence": "利用一元跟踪寄存器分析酉合成的T门计数复杂度",
+      "llm_tldr_en": "A unary-encoded ancilla tracker reduces the T-count of general unitary synthesis to O(K+NL), sharing precision-dependent cost across cosine-sine decomposition branches.",
+      "llm_tldr_cn": "针对通用酉合成中T门开销过大的问题,本文引入一元编码的辅助寄存器,相干地跟踪数据的计算基标签,使布尔查表仅需CNOT门。该方法将精度相关成本在各余弦-正弦分解分支间共享,对含K个混合分支的n比特酉给出O(K+NL)的T门计数。结果为量子算法的门级复杂度分析与实现优化提供了可迁移的合成技术。",
+      "llm_tldr": "针对通用酉合成中T门开销过大的问题,本文引入一元编码的辅助寄存器,相干地跟踪数据的计算基标签,使布尔查表仅需CNOT门。该方法将精度相关成本在各余弦-正弦分解分支间共享,对含K个混合分支的n比特酉给出O(K+NL)的T门计数。结果为量子算法的门级复杂度分析与实现优化提供了可迁移的合成技术。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "gate complexity analysis and improvements for quantum algorithm implementations",
+      "matched_requirement_id": "req-16",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    },
+    {
+      "id": "2611.34768v1",
+      "source": "arxiv",
+      "title": "The integrable Lie-Trotter-Suzuki decomposition for nonlinear dynamics: Efficient Hamiltonian simulation of the Stepanoff flow",
+      "abstract": "We propose an efficient unitary numerical time integration strategy for nonlinear dynamical systems: the integrable Lie-Trotter-Suzuki decomposition (I-LTS). First, express the generator as a sum of integrable parts. Second, approximate the full evolution operator using a Lie-Trotter-Suzuki (LTS) decomposition of the desired approximation order in time step. The I-LTS construction ensures that the full evolution operator can be represented as a product of terms that each have an efficient explicit tensor product factorization that can be handled efficiently with tensor network and/or quantum block-encoding methods. Next, we apply this method to an important non-integrable point example of a dynamical system: the Stepanoff flow on the torus. First, we derive an efficient unitary quantum algorithm for simulating the Stepanoff flow that can be thought of as a unitary classical version of a quantum map. Then, we provide a detailed description of the encoding of the two-dimensional system into an efficient quantum circuit, including an efficient block-encoding for all required operators. An efficient Hamiltonian simulation algorithm is constructed using a sequence of alternating quantum Fourier transforms (QFT) and Quantum Signal Processing (QSP) circuits. Finally, the circuit is simulated using a numerical emulator of fault-tolerant quantum computers, and the results are found to be consistent with several alternative classical computational methods. While efficient, the need for Trotterization introduces fundamental complexity in requiring small enough time step for an accurate approximation and solving for the transfer operator requires one to confront the linear scaling of the advection operator with grid size.",
+      "authors": [
+        "Ilon Joseph",
+        "Ivan Novikau",
+        "Michael R. Montgomery",
+        "Joanna Slawinska",
+        "Dimitrios Giannakis"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "math-ph",
+        "math.DS"
+      ],
+      "published": "2026-11-25T17:34:18+00:00",
+      "link": "https://arxiv.org/pdf/2611.34768v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "Efficient Hamiltonian simulation via Lie-Trotter-Suzuki decomposition with block-encoding for time integration of dynamics",
+      "llm_evidence_cn": "用Lie-Trotter-Suzuki分解与块编码实现动力学时间积分的哈密顿模拟",
+      "llm_evidence": "用Lie-Trotter-Suzuki分解与块编码实现动力学时间积分的哈密顿模拟",
+      "canonical_evidence": "用Lie-Trotter-Suzuki分解与块编码实现动力学时间积分的哈密顿模拟",
+      "llm_tldr_en": "Proposes the integrable Lie-Trotter-Suzuki decomposition to unitarily time-integrate nonlinear dynamics, factorizing the evolution into integrable parts handled by tensor networks and quantum block-encoding.",
+      "llm_tldr_cn": "针对非线性动力学高效时间演化模拟的难题，作者提出可积Lie-Trotter-Suzuki分解（I-LTS）方法，先将生成元拆分为可积部分，再用指定阶数的LTS分解近似完整演化算子。该方法保证演化算子可分解为可显式张量积因式化的乘积项，便于张量网络与量子块编码高效处理，并应用于一个非可积动力学例子，展示了构造性时间积分的可行性。",
+      "llm_tldr": "针对非线性动力学高效时间演化模拟的难题，作者提出可积Lie-Trotter-Suzuki分解（I-LTS）方法，先将生成元拆分为可积部分，再用指定阶数的LTS分解近似完整演化算子。该方法保证演化算子可分解为可显式张量积因式化的乘积项，便于张量网络与量子块编码高效处理，并应用于一个非可积动力学例子，展示了构造性时间积分的可行性。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "efficient Hamiltonian simulation algorithms with rigorous gate and query complexity guarantees",
+      "matched_requirement_id": "req-12",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}

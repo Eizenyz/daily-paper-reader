@@ -1,0 +1,41 @@
+{
+  "date": "20261130",
+  "date_label": "",
+  "generated_at": "2026-11-30 00:54:17 UTC",
+  "recommend_exists": true,
+  "run_count": 1,
+  "papers": [
+    {
+      "paper_id": "2611.34740v1",
+      "route": "202611/30/2611.34740v1-unitary-synthesis-with-a-unary-tracker",
+      "title": "Unitary Synthesis with a Unary Tracker",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 6.0,
+      "evidence": "利用一元跟踪寄存器分析酉合成的T门计数复杂度",
+      "first_seen_at": "2026-11-30 00:54:17 UTC",
+      "updated_at": "2026-11-30 00:54:17 UTC"
+    },
+    {
+      "paper_id": "2611.34768v1",
+      "route": "202611/30/2611.34768v1-the-integrable-lie-trotter-suzuki-decomposition-for-nonlinear-dynamics-efficient-hamiltonian-simulation-of-the-stepanoff-flow",
+      "title": "The integrable Lie-Trotter-Suzuki decomposition for nonlinear dynamics: Efficient Hamiltonian simulation of the Stepanoff flow",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 6.0,
+      "evidence": "用Lie-Trotter-Suzuki分解与块编码实现动力学时间积分的哈密顿模拟",
+      "first_seen_at": "2026-11-30 00:54:17 UTC",
+      "updated_at": "2026-11-30 00:54:17 UTC"
+    }
+  ]
+}
