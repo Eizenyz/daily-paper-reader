@@ -1,0 +1,175 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-12-01T09:02:52.869167+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 2,
+    "deep_cap": 7,
+    "deep_selected": 2,
+    "quick_candidates": 2,
+    "quick_skim_target": 12,
+    "quick_selected": 2
+  },
+  "deep_dive": [
+    {
+      "id": "2611.39579v1",
+      "source": "arxiv",
+      "title": "Turbulence simulation on quantum circuits without linear solves",
+      "abstract": "Quantum algorithms evolve linear, unitary dynamics efficiently, but incompressible flow is nonlinear, dissipative and divergence-constrained~\\cite{Liu2021,Fang2023,Dalzell2025}. We present a hybrid quantum--classical Navier--Stokes integrator in which pressure evolves by artificial compressibility and a classical midpoint predictor re-linearizes the flow at every step. On a staggered grid, symmetric splitting turns each linearized step into a unitary factor between two contractions, applied as polynomials of self-inverse block encodings by generalized quantum signal processing. Time marching therefore needs no linear solve, no condition number enters the query count or success probability, and the exact factors stay bounded for any step size: stiff pressure waves impose no stability limit, and our $256^3$ turbulence run needed 1.9--3.3 times fewer steps than explicit integration of the same system at its stability limit. Counted with reference polynomial degrees, transport and pressure coupling also need about a hundred times fewer block-encoding calls per step than a projection method in geometries without a fast diagonalizing transform. Gate-level simulations on small grids verify the encodings, and the predictor restores second-order convergence in a $16^3$ test. In exact classical emulation the integrator carries three-dimensional decaying turbulence through the dissipation peak, within 3.25\\% of an in-house pseudo-spectral reference in kinetic energy and 1.6\\% in band-averaged large-scale spectra. With errors injected at every step, the part fed back into the operator grows several-fold more than a passive part, while the total remains below or comparable to matched accumulation. This provides a structure-preserving route to quantum-compatible integration of turbulent flows.",
+      "authors": [
+        "Byeonggeon Kim",
+        "Donghyun You"
+      ],
+      "primary_category": "physics.comp-ph",
+      "categories": [
+        "physics.comp-ph",
+        "physics.flu-dyn"
+      ],
+      "published": "2026-11-29T11:52:02+00:00",
+      "link": "https://arxiv.org/pdf/2611.39579v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "quantum PDE time-marching via generalized quantum signal processing without linear solves",
+      "llm_evidence_cn": "用广义量子信号处理实现无需线性求解的量子PDE时间推进",
+      "llm_evidence": "用广义量子信号处理实现无需线性求解的量子PDE时间推进",
+      "canonical_evidence": "用广义量子信号处理实现无需线性求解的量子PDE时间推进",
+      "llm_tldr_en": "A hybrid quantum-classical Navier-Stokes integrator uses artificial compressibility and generalized quantum signal processing to time-march without linear solves, keeping condition number out of the query count.",
+      "llm_tldr_cn": "针对不可压缩流动非线性、耗散且受散度约束、难以用量子算法高效模拟的问题，作者提出混合量子-经典纳维-斯托克斯积分器，借助人工可压缩性处理压力并用经典中点预测器逐步重线性化，再通过广义量子信号处理把每步线性化动力学写成自逆块编码的多项式。结果显示时间推进无需线性求解，条件数不进入查询计数或成功概率，且因子在任意步长下保持有界，为量子电路模拟湍流开辟了高效路径。",
+      "llm_tldr": "针对不可压缩流动非线性、耗散且受散度约束、难以用量子算法高效模拟的问题，作者提出混合量子-经典纳维-斯托克斯积分器，借助人工可压缩性处理压力并用经典中点预测器逐步重线性化，再通过广义量子信号处理把每步线性化动力学写成自逆块编码的多项式。结果显示时间推进无需线性求解，条件数不进入查询计数或成功概率，且因子在任意步长下保持有界，为量子电路模拟湍流开辟了高效路径。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for solving ordinary differential equations, partial differential equations, and time-dependent linear differential equations",
+      "matched_requirement_id": "req-1",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2611.40503v1",
+      "source": "arxiv",
+      "title": "Quantum simulation of non-Markovian dynamics with coupled Lindblad pseudomodes: Exact momentum-space factorization and fault-tolerant resources",
+      "abstract": "Non-Markovian open-system dynamics can be cast in Lindblad form by embedding the memory of the environment in a small set of damped bosonic modes, known as pseudomodes. When the pseudomodes are allowed to couple to each other, the resulting completely positive generator reproduces correlation functions with complex amplitudes that independent Lorentzian modes cannot, and its dynamics unravels into quantum trajectories that can be simulated on a quantum computer with a single reusable ancilla and no postselection. Here we construct and benchmark quantum-trajectory circuits for coupled bosonic pseudomodes and estimate their fault-tolerant cost. Validated against the hierarchical equations of motion for Drude-Lorentz and Brownian baths, two coupled modes per bath reproduce the exact dynamics within the accuracy of the fit. We introduce two transformations: an encoding in the eigenmodes of the pseudomode Hamiltonian, which moves the inter-mode coupling into the dissipator, and, for N sites with identical baths, a discrete Fourier transform over the bath index that removes one bath exactly and turns the remaining couplings into phase waves whose propagators factorize exactly, at a cost that grows as log N per block. Together with further compilation steps, these transformations reduce the cost of a Trotter step by two orders of magnitude and make it grow nearly linearly with the number of baths. A source-by-source error budget shows that all numerical approximations remain several times below the error of the pseudomode fit, and that the Stinespring dilation requires at least a second-order product formula for its implementation. The resulting circuits require few logical qubits, and their end-to-end cost is set by the number of time steps and trajectories rather than by compilation.",
+      "authors": [
+        "Mauro Cainelli",
+        "Yuki Kurashige"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "physics.chem-ph",
+        "physics.comp-ph"
+      ],
+      "published": "2026-11-30T05:46:57+00:00",
+      "link": "https://arxiv.org/pdf/2611.40503v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "quantum simulation of non-Markovian dissipative open-system dynamics with fault-tolerant resources",
+      "llm_evidence_cn": "非马尔可夫耗散开放系统动力学的量子模拟与容错资源估计",
+      "llm_evidence": "非马尔可夫耗散开放系统动力学的量子模拟与容错资源估计",
+      "canonical_evidence": "非马尔可夫耗散开放系统动力学的量子模拟与容错资源估计",
+      "llm_tldr_en": "Coupled Lindblad pseudomodes encode non-Markovian memory in few damped bosonic modes, yielding postselection-free quantum-trajectory circuits with benchmarked fault-tolerant resource estimates.",
+      "llm_tldr_cn": "针对非马尔可夫开放系统动力学难以高效量子模拟的问题，作者提出用相互耦合的 Lindblad 赝模把环境记忆压缩为少量阻尼玻色模，使动力学可分解为仅需单个可复用辅助比特、无需后选择的量子轨迹。文中构造并基准测试了相应量子轨迹线路，结果与层级方程一致，并估计了容错量子计算资源开销。该工作为模拟具有复杂关联函数的耗散动力学提供了资源可控的实用方案。",
+      "llm_tldr": "针对非马尔可夫开放系统动力学难以高效量子模拟的问题，作者提出用相互耦合的 Lindblad 赝模把环境记忆压缩为少量阻尼玻色模，使动力学可分解为仅需单个可复用辅助比特、无需后选择的量子轨迹。文中构造并基准测试了相应量子轨迹线路，结果与层级方程一致，并估计了容错量子计算资源开销。该工作为模拟具有复杂关联函数的耗散动力学提供了资源可控的实用方案。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for dissipative dynamics and open quantum systems",
+      "matched_requirement_id": "req-2",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "quick_skim": [
+    {
+      "id": "2611.41431v1",
+      "source": "arxiv",
+      "title": "Hamiltonian Property Testing via Block Encoding",
+      "abstract": "We give a method for constructing a block-encoding of an unknown Hamiltonian $H$ with $\\varepsilon$ error from its time evolution operator $e^{-iHt}$ in polylogarithmic total evolution time. This immediately allows sampling from the Pauli spectrum of $H$ with almost-optimal overhead $\\widetilde{\\mathrm{O}}(\\|H\\|_2^{-2})$.   As a consequence we develop new tolerant Hamiltonian property testing algorithms, which determine whether an unknown Hamiltonian is within $\\varepsilon_1$ of having a given property, or $\\varepsilon_2$-far. We give algorithms for testing locality, sparsity, degree-boundedness, being a junta, and Pauli dimensionality, all with total evolution time scaling with $1/(\\varepsilon_2 - \\varepsilon_1)^2$. We also apply our block-encoding technique directly to obtain an $\\widetilde{\\mathrm{O}}(1/(\\varepsilon_2 - \\varepsilon_1)^2)$-time tolerant algorithm for Hamiltonian certification.   Our algorithms require neither inverse nor controlled application of the time evolution unitary, and in each case, our algorithm matches or improves on the best non-tolerant testing algorithm. By a reduction to (Gutiérrez,~Lee,~and Zur~`26), we show that all of these problems require at least $Ω(1/(\\varepsilon_2(\\varepsilon_2 - \\varepsilon_1)))$ evolution time.",
+      "authors": [
+        "Aprup Kale",
+        "John Kallaugher"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "cs.CC",
+        "cs.DS"
+      ],
+      "published": "2026-11-30T15:41:40+00:00",
+      "link": "https://arxiv.org/pdf/2611.41431v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 7.0,
+      "llm_evidence_en": "Constructs block encoding of an unknown Hamiltonian from its time evolution operator",
+      "llm_evidence_cn": "由时间演化算子构造未知哈密顿量的块编码",
+      "llm_evidence": "由时间演化算子构造未知哈密顿量的块编码",
+      "canonical_evidence": "由时间演化算子构造未知哈密顿量的块编码",
+      "llm_tldr_en": "A method constructs a block encoding of an unknown Hamiltonian from its time evolution operator in polylogarithmic evolution time, enabling near-optimal Pauli spectrum sampling and tolerant property tests for locality, sparsity, junta and Pauli dimensionality.",
+      "llm_tldr_cn": "论文解决如何从黑箱时间演化算子获取哈密顿量块编码的问题。作者提出在总演化时间多对数级下构造误差为 ε 的块编码，并据此以近最优开销采样泡利谱。进一步给出局域性、稀疏性、次数有界性、junta 与泡利维数等性质的容错检验算法，演化时间随 1/(ε2-ε1)^2 缩放。该块编码技术为哈密顿量学习提供了通用工具。",
+      "llm_tldr": "论文解决如何从黑箱时间演化算子获取哈密顿量块编码的问题。作者提出在总演化时间多对数级下构造误差为 ε 的块编码，并据此以近最优开销采样泡利谱。进一步给出局域性、稀疏性、次数有界性、junta 与泡利维数等性质的容错检验算法，演化时间随 1/(ε2-ε1)^2 缩放。该块编码技术为哈密顿量学习提供了通用工具。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "block encoding techniques for accessing matrices in quantum algorithms",
+      "matched_requirement_id": "req-13",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "7"
+    },
+    {
+      "id": "2611.38257v1",
+      "source": "arxiv",
+      "title": "A quantum-compatible assembly-free finite element formulation for solids",
+      "abstract": "Conventional finite element (FE) analysis assembles a global stiffness matrix, which is a representation suitable for classical computation due to its sparsity. However, the cost of quantum linear-system methods depends not only on matrix sparsity and conditioning but also on the structure and complexity of the operator representation. In this work, we ask how FE formulations can be designed to suit quantum algorithms and in this pursuit we develop an assembly-free formulation of solids that retains element-local displacement degrees of freedom and enforces compatibility and essential boundary conditions through penalization. On uniform Cartesian grids, the Pauli expansion contains $Θ(dN^{1/d})$ strings for $N$ encoded degrees of freedom in $d$ dimensions, compared with $Θ(N)$ for assembled operators in standard binary global-node encodings. Directional exchange permutations yield at most 13 and 81 structured unitaries for clamped bilinear quadrilateral (Q4) and trilinear hexahedral (H8) discretizations, respectively, independent of refinement, and at most 23 for dyadically masked Q4 domains given the mask predicate. Exact spring-mode scaling combined with Bramble-Pasciak-Xu preconditioning yields mesh-independent positive-spectrum conditioning on complete Cartesian hierarchies, uniformly for sufficiently stiff penalties. For one-face-clamped hierarchies, the rectangular preconditioned factor admits a block encoding with normalization $O(\\sqrt{\\log m})$ for $m$ elements per direction. Tests on two- and three-dimensional cantilevers, L-shaped and perforated brackets, curved quarter-annular brackets, and graded and distorted meshes demonstrate the superior performance of the proposed formulation. This lays a foundation for quantum-compatible analysis of large-scale structural systems, complex geometries and heterogeneous materials.",
+      "authors": [
+        "Annwesha Dutta",
+        "Saikat Sarkar"
+      ],
+      "primary_category": "cond-mat.mtrl-sci",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "math.NA",
+        "quant-ph"
+      ],
+      "published": "2026-11-27T20:18:36+00:00",
+      "link": "https://arxiv.org/pdf/2611.38257v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "finite element operator representation tailored to quantum linear-system solvers",
+      "llm_evidence_cn": "面向量子线性求解器的有限元算子表示",
+      "llm_evidence": "面向量子线性求解器的有限元算子表示",
+      "canonical_evidence": "面向量子线性求解器的有限元算子表示",
+      "llm_tldr_en": "Designs an assembly-free finite element formulation whose operator structure suits quantum linear-system solvers, retaining element-local unknowns and enforcing compatibility via penalization.",
+      "llm_tldr_cn": "传统有限元需组装全局刚度矩阵，其稀疏结构并不适合量子线性求解器对算符表示的要求。作者提出无装配的有限元格式，保留单元局部位移自由度，并以罚函数施加相容性与本质边界条件。在均匀笛卡尔网格上给出泡利展开项数随编码自由度的标度结果，说明该表示可降低量子求解器访问算符的复杂度。该工作为量子算法与工程有限元求解的对接提供了可实现的算子构造途径。",
+      "llm_tldr": "传统有限元需组装全局刚度矩阵，其稀疏结构并不适合量子线性求解器对算符表示的要求。作者提出无装配的有限元格式，保留单元局部位移自由度，并以罚函数施加相容性与本质边界条件。在均匀笛卡尔网格上给出泡利展开项数随编码自由度的标度结果，说明该表示可降低量子求解器访问算符的复杂度。该工作为量子算法与工程有限元求解的对接提供了可实现的算子构造途径。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum linear system solvers for time-dependent and time-independent linear ordinary differential equations and partial differential equations",
+      "matched_requirement_id": "req-6",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "label": "2026-12-01",
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T09:06:26",
+  "count": 4,
+  "papers": [
+    {
+      "paper_id": "202612/01/2611.39579v1-turbulence-simulation-on-quantum-circuits-without-linear-solves",
+      "section": "deep",
+      "title_en": "Turbulence simulation on quantum circuits without linear solves",
+      "authors": "Byeonggeon Kim, Donghyun You",
+      "date": "2026-11-29",
+      "pdf": "https://arxiv.org/pdf/2611.39579v1",
+      "score": "8.0",
+      "evidence": "用广义量子信号处理实现无需线性求解的量子PDE时间推进",
+      "tldr": "不可压缩湍流具有非线性、耗散与无散约束，难以直接映射到量子线路。本文提出混合量子-经典Navier–Stokes积分器：压力用人工可压缩性演化，经典中点预测器在每步重线性化流动，交错网格对称分裂把线性化步骤化为两个收缩之间的酉因子，并用广义量子信号处理以自逆块编码多项式实现，因此时间推进无需线性求解，条件数不进入查询计数或成功概率。256^3湍流测试比显式积分少1.9–3.3倍步数，三维衰减湍流动能误差3.25%。",
+      "tags": "query:quantum-ode",
+      "abstract_en": "Quantum algorithms evolve linear, unitary dynamics efficiently, but incompressible flow is nonlinear, dissipative and divergence-constrained~\\cite{Liu2021,Fang2023,Dalzell2025}. We present a hybrid quantum--classical Navier--Stokes integrator in which pressure evolves by artificial compressibility and a classical midpoint predictor re-linearizes the flow at every step. On a staggered grid, symmetric splitting turns each linearized step into a unitary factor between two contractions, applied as polynomials of self-inverse block encodings by generalized quantum signal processing. Time marching therefore needs no linear solve, no condition number enters the query count or success probability, and the exact factors stay bounded for any step size: stiff pressure waves impose no stability limit, and our $256^3$ turbulence run needed 1.9--3.3 times fewer steps than explicit integration of the same system at its stability limit. Counted with reference polynomial degrees, transport and pressure coupling also need about a hundred times fewer block-encoding calls per step than a projection method in geometries without a fast diagonalizing transform. Gate-level simulations on small grids verify the encodings, and the predictor restores second-order convergence in a $16^3$ test. In exact classical emulation the integrator carries three-dimensional decaying turbulence through the dissipation peak, within 3.25\\% of an in-house pseudo-spectral reference in kinetic energy and 1.6\\% in band-averaged large-scale spectra. With errors injected at every step, the part fed back into the operator grows several-fold more than a passive part, while the total remains below or comparable to matched accumulation. This provides a structure-preserving route to quantum-compatible integration of turbulent flows.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/01/2611.40503v1-quantum-simulation-of-non-markovian-dynamics-with-coupled-lindblad-pseudomodes-exact-momentum-space-factorization-and-fault-tolerant-resources",
+      "section": "deep",
+      "title_en": "Quantum simulation of non-Markovian dynamics with coupled Lindblad pseudomodes: Exact momentum-space factorization and fault-tolerant resources",
+      "authors": "Mauro Cainelli, Yuki Kurashige",
+      "date": "2026-11-30",
+      "pdf": "https://arxiv.org/pdf/2611.40503v1",
+      "score": "8.0",
+      "evidence": "非马尔可夫耗散开放系统动力学的量子模拟与容错资源估计",
+      "tldr": "非马尔可夫开放系统可用耦合Lindblad赝模嵌入环境记忆，但量子轨迹线路的容错成本尚不明确。本文构造耦合玻色赝模的量子轨迹线路，并引入本征模编码与热浴索引离散傅里叶变换，实现动量空间精确因子化。经HEOM校验，每热浴两个耦合模可在拟合精度内复现Drude-Lorentz与Brownian动力学，Trotter步成本降两个数量级且近线性增长。误差预算显示数值近似低于拟合误差，线路仅需少量逻辑量子比特，总成本由时间步与轨迹数主导。",
+      "tags": "query:quantum-ode",
+      "abstract_en": "Non-Markovian open-system dynamics can be cast in Lindblad form by embedding the memory of the environment in a small set of damped bosonic modes, known as pseudomodes. When the pseudomodes are allowed to couple to each other, the resulting completely positive generator reproduces correlation functions with complex amplitudes that independent Lorentzian modes cannot, and its dynamics unravels into quantum trajectories that can be simulated on a quantum computer with a single reusable ancilla and no postselection. Here we construct and benchmark quantum-trajectory circuits for coupled bosonic pseudomodes and estimate their fault-tolerant cost. Validated against the hierarchical equations of motion for Drude-Lorentz and Brownian baths, two coupled modes per bath reproduce the exact dynamics within the accuracy of the fit. We introduce two transformations: an encoding in the eigenmodes of the pseudomode Hamiltonian, which moves the inter-mode coupling into the dissipator, and, for N sites with identical baths, a discrete Fourier transform over the bath index that removes one bath exactly and turns the remaining couplings into phase waves whose propagators factorize exactly, at a cost that grows as log N per block. Together with further compilation steps, these transformations reduce the cost of a Trotter step by two orders of magnitude and make it grow nearly linearly with the number of baths. A source-by-source error budget shows that all numerical approximations remain several times below the error of the pseudomode fit, and that the Stinespring dilation requires at least a second-order product formula for its implementation. The resulting circuits require few logical qubits, and their end-to-end cost is set by the number of time steps and trajectories rather than by compilation.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/01/2611.41431v1-hamiltonian-property-testing-via-block-encoding",
+      "section": "quick",
+      "title_en": "Hamiltonian Property Testing via Block Encoding",
+      "authors": "Aprup Kale, John Kallaugher",
+      "date": "2026-11-30",
+      "pdf": "https://arxiv.org/pdf/2611.41431v1",
+      "score": "7.0",
+      "evidence": "由时间演化算子构造未知哈密顿量的块编码",
+      "tldr": "论文研究未知哈密顿量的性质检验，目标是从时间演化算子高效获取其结构信息。作者提出用多项式对数总演化时间，从 e^{-iHt} 构造 H 的 block-encoding，并据此近似采样 Pauli 谱。基于该编码，作者给出容错检验算法，可判定 H 是接近还是远离局域性、稀疏性、度数有界、junta 与 Pauli 维度等性质。算法演化时间随 1/(ε2-ε1)^2 缩放，且无需逆或受控时间演化，匹配或改进了非容错方法，并给出下界。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "We give a method for constructing a block-encoding of an unknown Hamiltonian $H$ with $\\varepsilon$ error from its time evolution operator $e^{-iHt}$ in polylogarithmic total evolution time. This immediately allows sampling from the Pauli spectrum of $H$ with almost-optimal overhead $\\widetilde{\\mathrm{O}}(\\|H\\|_2^{-2})$.   As a consequence we develop new tolerant Hamiltonian property testing algorithms, which determine whether an unknown Hamiltonian is within $\\varepsilon_1$ of having a given property, or $\\varepsilon_2$-far. We give algorithms for testing locality, sparsity, degree-boundedness, being a junta, and Pauli dimensionality, all with total evolution time scaling with $1/(\\varepsilon_2 - \\varepsilon_1)^2$. We also apply our block-encoding technique directly to obtain an $\\widetilde{\\mathrm{O}}(1/(\\varepsilon_2 - \\varepsilon_1)^2)$-time tolerant algorithm for Hamiltonian certification.   Our algorithms require neither inverse nor controlled application of the time evolution unitary, and in each case, our algorithm matches or improves on the best non-tolerant testing algorithm. By a reduction to (Gutiérrez,~Lee,~and Zur~`26), we show that all of these problems require at least $Ω(1/(\\varepsilon_2(\\varepsilon_2 - \\varepsilon_1)))$ evolution time.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/01/2611.38257v1-a-quantum-compatible-assembly-free-finite-element-formulation-for-solids",
+      "section": "quick",
+      "title_en": "A quantum-compatible assembly-free finite element formulation for solids",
+      "authors": "Annwesha Dutta, Saikat Sarkar",
+      "date": "2026-11-27",
+      "pdf": "https://arxiv.org/pdf/2611.38257v1",
+      "score": "6.0",
+      "evidence": "面向量子线性求解器的有限元算子表示",
+      "tldr": "传统有限元需组装全局刚度矩阵，虽适合经典稀疏计算，却不利于量子线性求解器对算子表示复杂度的要求。本文提出免组装固体有限元格式，保留单元局部位移自由度，并以罚函数施加相容性与本质边界条件。在笛卡尔网格上，Pauli展开仅需Θ(dN^{1/d})个字符串，Q4/H8的方向交换排列至多13/81个结构化酉算子，且经弹簧模态缩放与BPX预条件可获得网格无关条件数。该格式为大规模结构、复杂几何与异质材料的量子兼容分析奠定基础。",
+      "tags": "query:quantum-ode",
+      "abstract_en": "Conventional finite element (FE) analysis assembles a global stiffness matrix, which is a representation suitable for classical computation due to its sparsity. However, the cost of quantum linear-system methods depends not only on matrix sparsity and conditioning but also on the structure and complexity of the operator representation. In this work, we ask how FE formulations can be designed to suit quantum algorithms and in this pursuit we develop an assembly-free formulation of solids that retains element-local displacement degrees of freedom and enforces compatibility and essential boundary conditions through penalization. On uniform Cartesian grids, the Pauli expansion contains $Θ(dN^{1/d})$ strings for $N$ encoded degrees of freedom in $d$ dimensions, compared with $Θ(N)$ for assembled operators in standard binary global-node encodings. Directional exchange permutations yield at most 13 and 81 structured unitaries for clamped bilinear quadrilateral (Q4) and trilinear hexahedral (H8) discretizations, respectively, independent of refinement, and at most 23 for dyadically masked Q4 domains given the mask predicate. Exact spring-mode scaling combined with Bramble-Pasciak-Xu preconditioning yields mesh-independent positive-spectrum conditioning on complete Cartesian hierarchies, uniformly for sufficiently stiff penalties. For one-face-clamped hierarchies, the rectangular preconditioned factor admits a block encoding with normalization $O(\\sqrt{\\log m})$ for $m$ elements per direction. Tests on two- and three-dimensional cantilevers, L-shaped and perforated brackets, curved quarter-annular brackets, and graded and distorted meshes demonstrate the superior performance of the proposed formulation. This lays a foundation for quantum-compatible analysis of large-scale structural systems, complex geometries and heterogeneous materials.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,73 @@
+{
+  "date": "20261201",
+  "date_label": "",
+  "generated_at": "2026-12-01 09:06:24 UTC",
+  "recommend_exists": true,
+  "run_count": 1,
+  "papers": [
+    {
+      "paper_id": "2611.39579v1",
+      "route": "202612/01/2611.39579v1-turbulence-simulation-on-quantum-circuits-without-linear-solves",
+      "title": "Turbulence simulation on quantum circuits without linear solves",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "用广义量子信号处理实现无需线性求解的量子PDE时间推进",
+      "first_seen_at": "2026-12-01 09:06:24 UTC",
+      "updated_at": "2026-12-01 09:06:24 UTC"
+    },
+    {
+      "paper_id": "2611.40503v1",
+      "route": "202612/01/2611.40503v1-quantum-simulation-of-non-markovian-dynamics-with-coupled-lindblad-pseudomodes-exact-momentum-space-factorization-and-fault-tolerant-resources",
+      "title": "Quantum simulation of non-Markovian dynamics with coupled Lindblad pseudomodes: Exact momentum-space factorization and fault-tolerant resources",
+      "section": "deep",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 8.0,
+      "evidence": "非马尔可夫耗散开放系统动力学的量子模拟与容错资源估计",
+      "first_seen_at": "2026-12-01 09:06:24 UTC",
+      "updated_at": "2026-12-01 09:06:24 UTC"
+    },
+    {
+      "paper_id": "2611.41431v1",
+      "route": "202612/01/2611.41431v1-hamiltonian-property-testing-via-block-encoding",
+      "title": "Hamiltonian Property Testing via Block Encoding",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 7.0,
+      "evidence": "由时间演化算子构造未知哈密顿量的块编码",
+      "first_seen_at": "2026-12-01 09:06:24 UTC",
+      "updated_at": "2026-12-01 09:06:24 UTC"
+    },
+    {
+      "paper_id": "2611.38257v1",
+      "route": "202612/01/2611.38257v1-a-quantum-compatible-assembly-free-finite-element-formulation-for-solids",
+      "title": "A quantum-compatible assembly-free finite element formulation for solids",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 6.0,
+      "evidence": "面向量子线性求解器的有限元算子表示",
+      "first_seen_at": "2026-12-01 09:06:24 UTC",
+      "updated_at": "2026-12-01 09:06:24 UTC"
+    }
+  ]
+}

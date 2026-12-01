@@ -1,0 +1,2852 @@
+Quantum simulation of non-Markovian dynamics with coupled Lindblad
+pseudomodes: Exact momentum-space factorization and fault-tolerant resources
+Mauro Cainelli1, ∗and Yuki Kurashige1, 2, 3, †
+1Department of Chemistry, Graduate School of Science, Kyoto University,
+Kitashirakawa Oiwake-cho, Sakyo-ku, Kyoto 606-8502, Japan
+2FOREST, JST, Honcho 4-1-8, Kawaguchi, Saitama 332-0012, Japan
+3CREST, JST, Honcho 4-1-8, Kawaguchi, Saitama 332-0012, Japan
+Non-Markovian open-system dynamics can be cast in Lindblad form by embedding the memory of
+the environment in a small set of damped bosonic modes, known as pseudomodes. When the pseu-
+domodes are allowed to couple to each other, the resulting completely positive generator reproduces
+correlation functions with complex amplitudes that independent Lorentzian modes cannot, and its
+dynamics unravels into quantum trajectories that can be simulated on a quantum computer with a
+single reusable ancilla and no postselection. Here we construct and benchmark quantum-trajectory
+circuits for coupled bosonic pseudomodes and estimate their fault-tolerant cost. Validated against
+the hierarchical equations of motion for Drude–Lorentz and Brownian baths, two coupled modes per
+bath reproduce the exact dynamics within the accuracy of the fit. We introduce two transforma-
+tions: an encoding in the eigenmodes of the pseudomode Hamiltonian, which moves the inter-mode
+coupling into the dissipator, and, for N sites with identical baths, a discrete Fourier transform over
+the bath index that removes one bath exactly and turns the remaining couplings into phase waves
+whose propagators factorize exactly, at a cost that grows as log N per block. Together with further
+compilation steps, these transformations reduce the cost of a Trotter step by two orders of magni-
+tude and make it grow nearly linearly with the number of baths. A source-by-source error budget
+shows that all numerical approximations remain several times below the error of the pseudomode
+fit, and that the Stinespring dilation requires at least a second-order product formula for its imple-
+mentation. The resulting circuits require few logical qubits, and their end-to-end cost is set by the
+number of time steps and trajectories rather than by compilation.
+I.
+INTRODUCTION
+Charge and energy transfer in molecular aggregates
+and photosynthetic complexes, vibronic relaxation in
+condensed-phase spectroscopy, and decoherence in solid-
+state quantum devices are all processes in which a small
+system interacts with a large environment [1–4]. In many
+of these processes, the environment is structured:
+its
+spectral density has sharp features, the system–bath cou-
+pling is not weak, and its correlation time is comparable
+to the system timescales.
+The reduced dynamics then
+retains memory of its past, and information flows back
+from the environment into the system [5].
+Simulating
+such non-Markovian dynamics is a central task of open-
+system theory, and because the composite system–bath
+state lives in an exponentially large Hilbert space, it is
+also a natural target for quantum computers [6–9].
+When the bath correlations decay fast compared with
+the system dynamics and the coupling is weak, the re-
+duced density matrix obeys a Lindblad master equa-
+tion [10, 11], whose generator is completely positive and
+trace preserving (CPTP) by construction. A broad fam-
+ily of quantum algorithms simulates Lindbladians, from
+product formulas and Kraus-operator dilations [12–15]
+and unitary decompositions of the non-unitary propa-
+gator [16–18] to quantum imaginary-time evolution [19],
+∗cainelli@theoc.kuchem.kyoto-u.ac.jp
+† kura@kuchem.kyoto-u.ac.jp
+linear combinations of unitaries and higher-order series
+expansions [20, 21], randomized dissipation [22], and
+trajectory-inspired channels [23]. The simplest of them
+follows the stochastic unraveling of the master equation
+into quantum trajectories [24, 25], which can be imple-
+mented on a quantum device by dilating each jump into
+a unitary operator acting on the system and one ancilla
+qubit [26]. The ancilla is then measured and reset after
+every channel, and averaging over repeated circuit exe-
+cutions (shots) reproduces the density matrix [15]. Both
+measurement outcomes contribute to the dynamics and
+are kept, so no postselection is required. The price of this
+simplicity is that the generator must be of Lindblad form,
+with a Hermitian Hamiltonian and a positive dissipator.
+Non-Markovian dynamics do not satisfy this require-
+ment. The hierarchical equations of motion (HEOM) [27,
+28] provide a numerically exact treatment of Gaussian
+baths by expanding the bath correlation function (BCF)
+in exponentials and propagating a hierarchy of auxiliary
+density operators (ADOs) that store the memory. The
+resulting amplitudes are complex, and the HEOM gen-
+erator is neither Hermitian nor CPTP: its bra and ket
+components evolve differently, and the hierarchy must
+be propagated in Liouville space. Quantum implementa-
+tions of HEOM are possible, but they require doubling
+the register to represent the density operator and di-
+lating non-unitary propagators with postselection [29].
+General non-unitary propagators can also be expressed
+as linear combinations of Hamiltonian simulations [30].
+Other approaches encode the exact non-Markovian dy-
+arXiv:2611.40503v1  [quant-ph]  30 Nov 2026
+
+
+2
+namics in Kraus operators implemented through unitary
+dilations [31], or exploit the intrinsic dissipation of near-
+term hardware to emulate structured vibrational environ-
+ments in digital-analog simulations [32]. Classically, nu-
+merically exact methods already reach systems of consid-
+erable size: HEOM combined with tensor-network repre-
+sentations of the hierarchy [33–35], chain-mapping meth-
+ods such as TEDOPA [36, 37], the time-evolving matrix
+product operator method [38], multilayer wave-packet
+methods [39], positivity-preserving tensor networks for
+dissipative dynamics [40], and dissipation-assisted ma-
+trix product factorization (DAMPF) [41, 42], which has
+recently simulated the complete Fenna–Matthews–Olson
+complex with structured spectral densities [43].
+Pseudomode theory [44–46] offers an alternative route.
+The continuous bath is replaced by a few damped bosonic
+modes whose own correlation function reproduces the
+BCF; because the reduced dynamics of a Gaussian bath
+depends only on its BCF, the system dynamics is un-
+changed. When each mode is independent and damped
+by a Lindblad dissipator (Lorentzian pseudomodes), the
+joint dynamics is CPTP, and each mode contributes a
+term with a real, positive weight to the BCF. Such
+modes can approximate a finite-temperature BCF, as in
+DAMPF [41, 47], but their number grows polynomially
+with the simulated time and precision [48], and they can-
+not reproduce the Matsubara or Pad´e terms of HEOM
+decompositions [49], which carry real rates and negative
+weights, so that the low-temperature corrections require
+many modes. Proposed solutions, including unphysical
+modes [50, 51], non-Hermitian pseudomodes [52], and
+quasi-Lindblad pseudomodes [53], recover efficiency by
+giving up complete positivity, and with it the direct un-
+raveling into trajectories on quantum hardware.
+Coupled Lindblad pseudomodes [54–60] resolve this
+tension. The mode Hamiltonian and the dissipation ma-
+trix are allowed to be dense Hermitian matrices, which
+keeps the generator CPTP, while their off-diagonal el-
+ements reproduce complex exponentials with complex
+weights. Huang et al. [59] showed that the number of
+coupled modes needed for a precision ε over a time T
+scales as polylog(T/ε), and introduced a convex, seed-
+free construction based on the realization problem of con-
+trol theory.
+M¨uller and Strunz [60] proved that every
+physical BCF consisting of N exponentials can be repre-
+sented exactly by N coupled pseudomodes, only one of
+which needs to be damped, and established a one-to-one
+correspondence between the pseudomode and HEOM de-
+scriptions. Coupled pseudomodes are therefore the com-
+pletely positive counterpart of HEOM: they combine the
+compactness of an optimized exponential fit with exactly
+the property that quantum trajectory algorithms need.
+Pseudomode-based and related approaches have be-
+gun to reach quantum circuits:
+a collision-model al-
+gorithm with Lorentzian pseudomodes for multidimen-
+sional electronic spectroscopy [61], an ancilla-based algo-
+rithm for general Gaussian environments with rigorous
+error bounds [62], and Stinespring dilations of a two-
+level pseudomode for open dynamics in heavy-ion col-
+lisions [63]. On native bosonic hardware, pseudomodes
+can be realized directly as damped motional modes of
+trapped ions [64], as in a recent simulation of electron-
+transfer models of the same class [65]. What has been
+missing, to our knowledge, is a circuit implementation of
+coupled pseudomodes for relevant systems, its validation
+against exact methods such as HEOM, and a quantita-
+tive account of the cost of compiling it into gate-based
+fault-tolerant circuits: how the gate count depends on
+the bosonic encoding and on the number of system sites,
+which part of the circuit dominates the numerical error,
+and how the result compares with general-purpose Lind-
+bladian algorithms.
+In this work we assess whether simulations along this
+path are feasible on future fault-tolerant quantum com-
+puters.
+As reference we use classically tractable sys-
+tems: the spin-boson model, and excitonic dimers and
+trimers with the parameters of perylene bisimide (PBI)
+aggregates [66], in which electronic sites couple to un-
+derdamped Brownian baths. Our main contributions are
+the following. (i) We construct quantum-trajectory cir-
+cuits for coupled pseudomodes fitted to Drude–Lorentz
+and Brownian spectral densities, based on Stinespring
+dilations with a single reusable ancilla [15], and validate
+them against HEOM. (ii) We introduce a transforma-
+tion to the eigenmodes of the pseudomode Hamiltonian,
+which moves the inter-mode coupling into the dissipa-
+tor and drastically reduces the cost of the coherent part
+of the circuit. (iii) For N sites with identical and inde-
+pendent baths, we introduce a discrete Fourier transform
+over the bath index that decouples one bath exactly and
+maps the remaining N −1 baths onto phase-wave cou-
+plings, whose propagators factorize exactly into two di-
+agonal phase layers and a single-mode unitary, with a
+cost that grows as log N per block. (iv) We isolate the
+contribution of each approximation to the numerical er-
+ror, estimate the fault-tolerant resources and their scaling
+with system size, and compare the approach with other
+quantum and classical methods.
+The paper is organized as follows.
+Sec. II reviews
+HEOM, pseudomode and coupled-pseudomode theory,
+and the fitting of the bath correlation function. Sec. III
+describes the quantum-trajectory circuit and the accu-
+racy of the dilated channel, and Sec. IV the structure-
+exploiting transformations. Sec. V presents the results:
+the validation on a single shared bath with Drude–
+Lorentz and Brownian spectral densities, the dynamics
+of chains with independent baths together with the error
+budget and the fault-tolerant resources, and a compari-
+son with other quantum and classical approaches. Sec. VI
+summarizes our conclusions.
+
+
+3
+(a)
+Physical model
+S
+ω
+J(ω)
+BCF
+Correlation function
+t
+C(t)
+HEOM
+fit
+Re
+Im
+P
+ℓcℓe−γℓt ≈g†e−Mtg
+fit
+Coupled pseudomodes
+S
+b1
+b2
+g1
+g2
+h12
+K
+CPTP: h = h†, K ≥0
+(b)
+one Trotter step, repeated nt times
+nS
+mnq
+mnq
+· · ·
+system
+A( ∆t
+2 )
+Uel(∆t)
+A( ∆t
+2 )
+bath 1
+U (1)
+dil
+...
+bath B
+U (B)
+dil
+|0⟩anc
+U (1)
+dil
+|0⟩
+|0⟩
+FIG. 1. (a) Overview of the method. A system S coupled to a harmonic bath with spectral density J(ω) is characterized by
+its bath correlation function C(t). Its exponential decomposition, used by HEOM (thick lines, real and imaginary parts), is
+fitted by the correlation function g†e−Mtg of a few coupled pseudomodes (dashed lines). The pseudomodes interact coherently
+through the Hermitian matrix h and are damped through the positive semidefinite dissipation matrix K, which can also couple
+them. (b) Quantum-trajectory circuit, in which the system and the pseudomodes are encoded in qubits. Each Trotter step
+follows the symmetric sequence of Sec. III A, with the coherent bath block A, the system propagator Uel, and one dissipative
+channel C per bath b = 1, . . . , B and jump operator. Each channel consists of the dilation unitary U (b)
+dil acting on bath b and
+the ancilla, followed by measurement and reset of the ancilla; a single ancilla is reused by all channels, and both outcomes are
+kept. Each execution of the circuit yields one trajectory.
+II.
+THEORETICAL FRAMEWORK
+A.
+System–bath model and bath correlation
+functions
+We consider a system coupled linearly to a harmonic
+environment,
+Htot = HS +
+X
+α
+Vα ⊗Xα + HB,
+(1)
+where Vα is a Hermitian system operator, Xα a linear
+combination of the coordinates of bath α, and HB a
+set of harmonic oscillators, initially in thermal equilib-
+rium at inverse temperature β, so that the initial state
+is ρS(0) ⊗ρeq
+B . For a Gaussian environment, its influence
+on the system is fully determined by the bath correlation
+functions (BCFs),
+Cαβ(t) = TrB[Xα(t)Xβ(0) ρeq
+B ] ,
+(2)
+where Xα(t) evolves under HB. These are usually ex-
+pressed in terms of the spectral densities Jαβ(ω)
+Cαβ(t) = 1
+π
+Z ∞
+0
+dω Jαβ(ω)
+
+coth
+βω
+2
+
+cos ωt
+−i sin ωt
+
+,
+(3)
+where the BCFs satisfy Cαβ(t)∗= Cβα(−t). Two mod-
+els with the same BCF matrix produce the same reduced
+dynamics of the system [46].
+This equivalence under-
+lies both methods discussed below: HEOM encodes the
+BCFs in a hierarchy of auxiliary operators, and pseudo-
+mode theory replaces the environment by a few damped
+physical modes that reproduce the same BCFs.
+
+
+4
+B.
+Hierarchical equations of motion
+HEOM [27, 28] starts from an expansion of the BCFs
+in exponentials,
+Cαβ(t) ≃
+Nexp
+X
+ℓ=1
+cαβ
+ℓ
+e−γℓt,
+Cαβ(t)∗≃
+Nexp
+X
+ℓ=1
+¯c αβ
+ℓ
+e−γℓt,
+(4)
+for t ≥0. Depending on the spectral density, the am-
+plitudes cαβ
+ℓ
+and the rates γℓ(Re γℓ> 0) are in general
+complex.
+They can be obtained analytically for some
+spectral densities, in which case the peaks of Jαβ(ω)
+give damped oscillatory or purely decaying terms and the
+poles of coth(βω/2) give decaying low-temperature cor-
+rections (Matsubara or Pad´e terms [49]), or numerically
+by fitting the BCF [67–69].
+Assigning one index nαℓ≥0 to each channel and expo-
+nential defines a hierarchy of auxiliary density operators
+(ADOs) ρn, whose zeroth member ρ0 is the reduced den-
+sity matrix of the system. The resulting HEOM can be
+written as [28]
+˙ρn = −
+
+iH×
+S +
+X
+αℓ
+nαℓγℓ
+
+ρn −i
+X
+αℓ
+V ×
+α ρn+
+αℓ
+−
+X
+αℓ
+nαℓ
+X
+β
+
+i sαβ
+ℓV ×
+β −aαβ
+ℓV ◦
+β
+
+ρn−
+αℓ,
+(5)
+with A×ρ = [A, ρ] and A◦ρ = {A, ρ}. Here, nαℓis the
+hierarchy index, which is raised or lowered by one, and
+the hierarchy is truncated at a maximum tier P
+αℓnαℓ≤
+Nmax. The coefficients sαβ
+ℓ
+and aαβ
+ℓ
+are the amplitudes of
+the symmetrized and antisymmetrized correlation func-
+tions [70],
+1
+2
+
+{Xα(t), Xβ(0)}
+
+= Re Cαβ(t) ≃
+X
+ℓ
+sαβ
+ℓe−γℓt,
+(6)
+1
+2i
+
+[Xα(t), Xβ(0)]
+
+= Im Cαβ(t) ≃
+X
+ℓ
+aαβ
+ℓe−γℓt,
+(7)
+which describe the fluctuation and the dissipation of the
+environment, respectively, and are related to the am-
+plitudes of Eq. (4) by cαβ
+ℓ
+= sαβ
+ℓ
++ i aαβ
+ℓ
+and ¯c αβ
+ℓ
+=
+sαβ
+ℓ
+−i aαβ
+ℓ.
+The ADOs store the memory of the environment: the
+second term of Eq. (5) couples each tier to the next
+through the system–bath interaction, and the last term
+feeds back fluctuation and dissipation from the tier be-
+low. For uncorrelated channels, cαβ
+ℓ
+= δαβcα
+ℓ, the sum
+over β reduces to the single term β = α. With the ex-
+ponential expansion converged and Nmax large enough,
+Eq. (5) is numerically exact, and we use it as the refer-
+ence throughout.
+Equation (5) is linear in the ADOs but is not a Lind-
+blad equation. The amplitudes cℓand ¯cℓdiffer and are
+complex, so the bra and ket sides of each ADO evolve
+differently, the ADOs are not Hermitian, and the hierar-
+chy generator is not CPTP. Moreover, the target BCF
+need not be regular at t = 0.
+For spectral densities
+that decay only as 1/ω, such as the Drude–Lorentz form,
+Im Cαα(0+)̸ = 0 and Re Cαα(0) diverges, so that the BCF
+is discontinuous at t = 0; truncated Matsubara or Pad´e
+expansions introduce further errors at short times. Clas-
+sically this is harmless as long as the propagation is sta-
+ble, which is not guaranteed in general [71–73].
+On a
+quantum computer, however, this forces the hierarchy to
+be represented in Liouville space, doubling the register,
+and its non-unitary propagator to be implemented by di-
+lation with postselection [29].
+C.
+Pseudomode representation
+Pseudomode theory [44, 46] replaces the environment
+by a finite set of bosonic modes bj (j = 1, . . . , m), ini-
+tially in the vacuum and damped by a Lindblad dissi-
+pator D, chosen so that their correlation functions equal
+the BCFs of the original environment. In the simplest
+construction, the modes are independent and the density
+matrix evolution can be expressed as
+˙ρ = −i[H, ρ] +
+X
+j
+κj D[bj]ρ,
+(8)
+H = HS +
+X
+α
+Vα ⊗
+X
+j
+
+g∗
+αjbj + gαjb†
+j
+
++
+X
+j
+ωj b†
+jbj,
+with complex couplings gαj and the Lindblad dissipator
+D[O]ρ = OρO† −1
+2{O†O, ρ}, defined for any operator O.
+Here, the jump operators are √κj bj, where each mode
+is damped independently at rate κj. The joint dynamics
+is CPTP, and each mode contributes one exponential to
+the BCFs
+CPM
+αβ (t) =
+X
+j
+g∗
+αjgβj e−(κj/2+iωj)t,
+(9)
+corresponding to a Lorentzian peak of the spectral densi-
+ties. The amplitude matrix of each exponential, g∗
+αjgβj,
+is positive semidefinite; in particular, the amplitudes
+of the autocorrelation functions are real and positive.
+The low-temperature terms of Eq. (4), and in general
+any decomposition with complex or negative amplitudes,
+can therefore not be reproduced by independent modes.
+Allowing non-Hermitian couplings or mode Hamiltoni-
+ans [50–52], or relaxing the Lindblad form of the dissi-
+pator [53], reproduces such BCFs efficiently, but breaks
+complete positivity. Such generators can still be unrav-
+eled into trajectories, but only with averages weighted
+by a probability pseudo-measure [74], or mapped onto
+Lindblad equations in an enlarged space [75]. On quan-
+tum circuits, non-CPTP generators, like HEOM itself,
+can still be simulated on quantum circuits by represent-
+ing the density operator in a doubled ket–bra register
+and implementing the anti-Hermitian part of the gener-
+ator with probabilistic imaginary-time evolution (PITE)
+
+
+5
+gadgets [76, 77]. We implemented this approach and ver-
+ified that it reproduces the HEOM dynamics; since a de-
+tailed analysis is beyond the scope of the present work,
+we only summarize its limitations here.
+Every gadget
+must be postselected, so the success probability decays
+exponentially with the simulated time independently of
+the time step; the normalization must be tracked through
+weights that depend on the success probabilities; and
+the populations are encoded in amplitudes rather than
+in measurement probabilities, which requires interfero-
+metric readout.
+Coupled Lindblad pseudomodes avoid
+all three requirements.
+D.
+Coupled Lindblad pseudomodes
+Coupled pseudomodes [56–60] keep the Lindblad form
+but allow the modes to interact through both the Hamil-
+tonian and the dissipator,
+˙ρ = −i[H, ρ] +
+X
+ij
+Kij
+
+bjρ b†
+i −1
+2{b†
+ibj, ρ}
+
+,
+(10)
+H = HS +
+X
+α
+Vα ⊗
+X
+j
+
+g∗
+αj bj + gαj b†
+j
+
++
+X
+ij
+hij b†
+ibj,
+where gα ∈Cm is the coupling vector of channel α,
+h = h† is the Hermitian mode Hamiltonian, and K =
+K† ≥0 is the positive semidefinite dissipation matrix.
+These conditions guarantee that Eq. (10) is of Lindblad
+form and therefore generates a CPTP map. Diagonaliz-
+ing K = U diag(κ) U † makes this explicit,
+X
+ij
+Kij
+
+bjρ b†
+i −1
+2{b†
+ibj, ρ}
+
+=
+X
+ν
+D[Lν]ρ,
+(11)
+Lν = √κν
+X
+j
+U ∗
+jν bj,
+with one dissipative channel per nonzero eigenvalue κν.
+The jump operators Lν are linear combinations of the
+annihilation operators of all modes, thus, for diagonal h
+and K they reduce to √κj bj and Eq. (8) is recovered.
+Since the dynamics of the modes is quadratic and they
+start in the vacuum, the Heisenberg equations close on
+the annihilation operators, ˙b = −Mb with
+M = K
+2 + ih,
+(12)
+and the correlation functions of the bath operators
+XPM
+α
+= P
+j(g∗
+αjbj + gαjb†
+j) are
+CPM
+αβ (t) = g†
+α e−Mt gβ.
+(13)
+When CPM
+αβ = Cαβ for all α, β, the reduced system dy-
+namics generated by Eq. (10) coincides with that of the
+original model [46, 59].
+Diagonalizing M shows that
+Eq. (13) is a sum of m complex exponentials whose rates
+are the eigenvalues of M. For independent modes, the
+amplitude matrices are those of Eq. (9).
+For coupled
+modes, M is in general non-normal, [M, M †]̸ = 0, and
+the amplitudes become complex, which is what allows
+coupled modes to reproduce the complex amplitudes of
+Eq. (4) while preserving the Lindblad form. No unitary
+change of mode basis diagonalizes h and K simultane-
+ously; but a basis change allows one to choose whether
+the inter-mode coupling appears in the Hamiltonian or
+in the dissipator, a freedom we exploit in Sec. IV B.
+The pseudomodes start in the vacuum at every tem-
+perature, its effect enters only through the target BCFs,
+and the thermal factor of Eq. (3) is absorbed into gα,
+h and K. In the numerical representation, each mode
+is truncated to its lowest d Fock states and encoded in
+nq = log2 d qubits; the Fock levels play a role analogous
+to the tiers of the hierarchy in HEOM.
+Particularly, if the channels couple to independent
+baths, Cαβ = δαβCα, the modes can be grouped by bath,
+bj →bαj, and h and K become block diagonal, with each
+gα supported on the modes of its own bath. For identical
+baths, all blocks share the same (g, h, K) of dimension
+m, so that Cα(t) = g†e−Mtg for every α and the jump
+operators of bath α are Lαν = √κν
+P
+j U ∗
+jν bαj. This is
+the notation used in Secs. III and IV.
+E.
+Fitting the correlation functions
+The parameters (gα, h, K) are determined by nonlinear
+least-squares minimization of P
+t
+P
+αβ |CPM
+αβ (t)−Cαβ(t)|2
+over a uniform time grid, in which the real and imaginary
+parts of the residual enter with equal weight and CPM is
+evaluated from Eq. (13) by matrix exponentiation with
+the constraints built into the parametrization. The dis-
+sipation matrix is written as K = RR†, with R lower
+triangular, complex off-diagonal elements, and diagonal
+elements Rjj = exj > 0, which guarantees K ≥0; h
+is parametrized by its real diagonal and complex lower
+triangle, and gα by its real and imaginary parts. The
+minimization uses the trust-region reflective algorithm of
+SciPy’s least squares with finite-difference Jacobians,
+starting from K ∝⊮, h = 0, and a random g, and is
+repeated over several random initializations to locate the
+global optimum. For independent baths, the fit separates
+into one scalar fit per distinct BCF, and for identical
+baths, into a single one. The fitted parameters are not
+unique: transformations of the modes that leave Eq. (13)
+and the constraints invariant, such as a unitary change of
+mode basis, yield equivalent parameter sets, and the re-
+duced dynamics depends only on CPM. The target can be
+the exact BCFs of Eq. (3) or the exponential decomposi-
+tion used by HEOM, Eq. (4). Fitting the latter makes the
+pseudomode and HEOM calculations describe the same
+environment, so that the difference between them isolates
+the error of the fit. If the target is a physical BCF con-
+
+
+6
+sisting of N exponentials, an exact representation with
+N coupled pseudomodes exists [60], and the number of
+exponentials needed for precision ε over a time T scales
+as polylog(T/ε) [59]. If the target is unphysical, such as
+truncated HEOM decompositions, it can still be approx-
+imated to a desired accuracy, at the cost of additional
+modes.
+Alternative routes avoid nonconvex optimization of the
+Lindbladian.
+Reference [59] constructs coupled modes
+without initial guesses, from an exponential fit of the
+BCF followed by a convex semidefinite program (SDP)
+that fixes the gauge of (h, K), and Ref. [60] gives an ex-
+plicit construction of (g, h, K) from any physical expo-
+nential BCF, together with an exponential ansatz that
+samples only physical BCFs. These routes avoid random
+initializations and can be advantageous when the num-
+ber of modes grows. Like the latter ansatz, the direct
+parametrization used here yields a physical BCF by con-
+struction. For the two-mode fits of this work the SDP
+route reproduces the least-squares optimum, and we re-
+port the least-squares results.
+We note that in all fits of this work, the optimized
+dissipation matrix is effectively of rank one: one eigen-
+value of K is several orders of magnitude smaller than
+the other. A rank-one K corresponds to a single jump
+operator or, after a unitary change of mode basis, to a
+single damped mode. M¨uller and Strunz have shown that
+every physical BCF consisting of N exponentials can be
+represented by N coupled pseudomodes of which only one
+is damped, by exploiting the unitary freedom in the con-
+struction of the Lindbladian [60]. Here, this structure is
+not imposed: our parametrization allows a full-rank K,
+and the rank-one solution emerges from unconstrained
+optimization starting from random initial conditions. Be-
+cause the parametrization keeps K strictly positive def-
+inite, the vanishing eigenvalue can only be approached
+asymptotically (xj →−∞), and the fits return a small
+but finite value. For the fits of this work, a single dissipa-
+tive channel per bath therefore suffices, which we exploit
+in Sec. V B.
+III.
+QUANTUM-TRAJECTORY CIRCUIT
+Figure 1(b) shows the circuit that propagates one tra-
+jectory of the coupled-pseudomode dynamics, Eq. (10).
+This section describes its components: the register and
+the structure of a Trotter step (Sec. III A), and the im-
+plementation of the dissipative channels (Sec. III B).
+A.
+Register and Trotter step
+The register holds ⌈log2 dim HS⌉qubits for the system,
+nq qubits per pseudomode, and a single ancilla that is
+reused by every dissipative channel. The Lindblad equa-
+tion is unraveled into pure-state trajectories [24, 25]: each
+execution of the circuit realizes one trajectory, system
+observables are measured at the end, and averaging over
+executions reproduces the density matrix. Because each
+dissipative channel is implemented as a unitary followed
+by a measurement and reset of the ancilla, both out-
+comes contribute to the trajectory and no postselection
+is needed [15].
+The generator is split into three parts, each imple-
+mented by one type of block in Fig. 1(b): the coherent
+bath block A(τ), generated by the mode Hamiltonians
+and the system–bath couplings of all baths; the system
+propagator Uel(τ) = e−iτHS; and the dissipative channels
+C, one per bath and jump operator, each implemented
+by a dilation unitary Udil acting on the bath and the an-
+cilla, followed by measurement and reset of the ancilla
+(Sec. III B). Each step follows the symmetric sequence
+A(∆t/2) Uel C A(∆t/2), where consecutive half-blocks of
+neighboring steps fuse, so that nt steps read
+A(∆t/2) [Uel C A(∆t)]nt−1 Uel C A(∆t/2)
+(14)
+and require nt + 1 bath blocks instead of 2nt. When A
+is itself a product of noncommuting sub-blocks, fusing
+reorders them; the difference is a splitting error of the
+same order as that of the step, and it vanishes when
+the sub-blocks commute (Sec. V B 3). Since Uel and the
+channels act on disjoint registers, they commute exactly,
+and the accuracy of the step is limited by the dilated
+channels as discussed next.
+B.
+Dissipative channels
+The dissipator of the coupled-pseudomode equation,
+Eq. (10), contains the jump operators Lν of Eq. (11),
+which are linear combinations of the annihilation opera-
+tors bj of the modes of one bath. Each dissipative channel
+C of the Trotter step must reproduce, over one step, the
+evolution generated by the dissipator D[L] of one such
+jump operator, which we denote L in what follows. This
+evolution is not unitary, and can be implemented through
+a Stinespring dilation [26, 78]: the jump operator, which
+acts on the modes of its bath, is combined with the an-
+cilla into the Hermitian operator
+Hdil = i
+ L ⊗σ −L† ⊗σ†
+= A ⊗Y −B ⊗X,
+(15)
+where σ = |1⟩⟨0| acts on the ancilla, X and Y are Pauli
+operators, and L = A + iB with A and B Hermitian.
+The unitary
+Udil = e−i
+√
+∆t Hdil,
+(16)
+denoted U (b)
+dil for bath b in Fig. 1(b), acts on the bath and
+the ancilla, which is prepared in |0⟩and then measured
+and reset. Tracing out the ancilla yields a channel with
+Kraus operators
+K0 = ⟨0| Udil |0⟩= 1 −∆t
+2 L†L + O(∆t2),
+(17)
+K1 = ⟨1| Udil |0⟩=
+√
+∆t L + O(∆t3/2),
+(18)
+
+
+7
+so that Cρ = K0ρK†
+0 + K1ρK†
+1 = ρ + ∆t D[L]ρ + O(∆t2),
+i.e., the dilated channel reproduces the dissipative evolu-
+tion over one step with an error of O(∆t2). In a trajec-
+tory, finding the ancilla in |0⟩applies the no-jump opera-
+tor K0, and finding it in |1⟩applies the jump operator K1;
+both outcomes are kept, and the state is renormalized.
+Because Udil is unitary, the channel is exactly CPTP for
+any ∆t.
+The time argument of the dilation is
+√
+∆t, much larger
+than the step ∆t of the coherent blocks, which makes the
+dilation the numerically most demanding block. When it
+acts on too many qubits for exact synthesis (Sec. V), it
+is implemented with a product formula of order p and r
+repetitions over the Pauli decomposition of Hdil [79, 80].
+Every Pauli term of Hdil acts on the ancilla as X or Y , so
+it flips the ancilla: a product of an even number of such
+terms is diagonal in the ancilla basis and contributes to
+K0, and a product of an odd number contributes to K1.
+The leading error of a product formula of order p is a
+nested commutator of p + 1 terms multiplied by τ p+1,
+with τ =
+√
+∆t. For p = 1 it has two factors and enters K0
+at order τ 2 = ∆t, the same order as the dissipative term
+itself, so the channel is wrong at leading order and the
+error accumulates to O(1) over a trajectory. For p = 2
+it has three factors and enters K1 at order τ 3 = ∆t3/2;
+since K1 is itself O(
+√
+∆t), it modifies the channel only
+at order ∆t2, the same order as the intrinsic error of the
+dilation.
+Second-order splitting is therefore the lowest
+order that preserves the accuracy of the dilated channel,
+and its error decreases further with r. These errors are
+quantified in Sec. V B 2.
+Bilinear dilation.
+Because each jump operator is lin-
+ear in the modes, L = P
+j Lj with Lj = ujbj, its dilation
+splits into one piece per mode, Hdil = P
+j Hj with Hj =
+i(Lj ⊗σ −L†
+j ⊗σ†), each bilinear in the ladder operators
+of one mode and of the ancilla. The pieces share the an-
+cilla and do not commute, [Hi, Hj] = (L†
+iLj −LiL†
+j)⊗Z.
+A symmetric product of the pieces, each acting on a sin-
+gle mode and the ancilla, implements Udil with a single
+second-order step whose leading error enters through the
+ancilla in the same way as for the monolithic dilation.
+This variant reduces the width of the synthesized blocks
+and the circuit depth; on hybrid qubit–oscillator hard-
+ware, each piece is a red-sideband (Jaynes–Cummings)
+interaction. We use it as an alternative to the Pauli-based
+product formula and compare the cost and accuracy of
+both implementations in Sec. V B 3.
+IV.
+STRUCTURE-EXPLOITING ENCODING
+AND COMPILATION
+A.
+Qubit encoding of the modes
+Each truncated mode, b = Pd−1
+n=1
+√n |n −1⟩⟨n|, is en-
+coded in nq = log2 d qubits by writing the Fock index in
+binary [81, 82], and all operators are expanded in Pauli
+strings. The ladder operator then contains d log2 d Pauli
+strings, the number operator ˆn is a sum of nq single-qubit
+Z operators, and a bilinear term b†
+ibj between two modes
+contains up to (d log2 d)2 strings, which makes inter-
+mode couplings in the Hamiltonian the dominant cost of
+a direct encoding (Sec. IV B). As an alternative we use
+the binary-reflected Gray code, P |n⟩= |n ⊕⌊n/2⌋⟩, in
+which adjacent Fock states differ by a single bit [82, 83].
+The number of Pauli strings is unchanged, but each tran-
+sition of the ladder operators flips a single qubit, which
+is designed to reduce the number of entangling gates.
+The number operator remains diagonal, now with multi-
+qubit Z strings instead of single-qubit ones. The Gray
+code thus targets the cx count rather than the number
+of non-Clifford rotations.
+B.
+Normal-mode basis
+Fitted basis
+S
+b1
+b2
+g1
+g2
+h12
+K
+h = S diag(ω) S†
+˜a = S†b
+Normal-mode basis
+S
+˜a1
+˜a2
+ω1
+ω2
+˜g1
+˜g2
+L = c1˜a1 + c2˜a2
+FIG. 2. Normal-mode transformation scheme. In the basis
+of the fit, the two pseudomodes of a bath are coupled coher-
+ently through h12 and dissipatively through the off-diagonal
+elements of K. In the eigenbasis of h, the coherent coupling
+vanishes and the modes evolve independently with frequencies
+ωµ; the inter-mode coupling is carried entirely by the dissi-
+pator, whose jump operators Lν = P
+µ cµν˜aµ act on both
+modes.
+The bilinear term P
+ij hij b†
+ibj dominates the cost of
+a direct encoding, since each inter-mode term contains
+far more Pauli strings than any other term of the bath
+block. We therefore propose to encode the eigenmodes
+of h rather than the original modes. Writing
+h = S diag(ω) S†,
+˜a = S†b,
+(19)
+the mode Hamiltonian becomes P
+µ ωµˆnµ, which is diag-
+onal and compiles exactly into commuting Z-type rota-
+tions: single-qubit Rz rotations in the binary encoding,
+and multi-qubit Z rotations in the Gray code. The cou-
+pling vector and the jump operators transform as
+˜g = S†g,
+Lν =
+X
+µ
+cµν ˜aµ,
+cµν = √κν
+X
+j
+U ∗
+jνSjµ,
+(20)
+which follow from substituting bj = P
+µ Sjµ˜aµ into the
+coupling term and into Eq. (11). The unitary S never ap-
+pears as a gate, since the initial vacuum is invariant under
+the mode transformation and only system observables are
+measured. This transformation is the most effective step
+of the compilation pipeline as shown in Sec. V B 3.
+
+
+8
+In the normal-mode basis, the coupling of each bath to
+the system splits into mutually commuting blocks, one
+per mode, each acting on the system register and a sin-
+gle mode. The size of each block is therefore independent
+of the number of modes. Each block is synthesized ex-
+actly as long as its qubits stay within the exact-synthesis
+threshold of Sec. V, and with a product formula other-
+wise.
+For site-local couplings in the momentum basis,
+each block factorizes further into diagonal phase layers
+and a single-mode unitary (Sec. IV D). The inter-mode
+coupling does not disappear: it moves into the dissipa-
+tor, whose matrix in the normal-mode basis, S†KS, is
+in general not diagonal, so each jump operator acts on
+all modes of its bath (Fig. 2). This trade is favorable
+because the bilinear term multiplies the Pauli strings
+of two modes, whereas the jump operators are linear in
+the modes and only add them, giving at most m d log2 d
+strings per jump. The alternative choice, diagonalizing
+K instead of h, yields a single damped mode when K has
+rank one [60], but leaves the bilinear term in the Hamil-
+tonian, whose Pauli strings multiply across modes; since
+this term enters the coherent block of every step, while
+the jump operators only add strings, diagonalizing h is
+considerably cheaper.
+C.
+Momentum basis for identical baths
+When the system consists of N sites, each coupled
+through its projector Vα = |α⟩⟨α| to its own bath, and all
+baths are identical and independent, we apply a discrete
+Fourier transform over the bath index α, separately for
+each mode j:
+˜bkj =
+1
+√
+N
+N−1
+X
+α=0
+e−2πikα/N bαj,
+k = 0, . . . , N −1.
+(21)
+Since the transformation is unitary in α, the mode
+Hamiltonian P
+α
+P
+ij hijb†
+αibαj and the total dissipator
+P
+αν D[Lαν] keep their form in terms of ˜bkj, so the baths
+remain independent in k. The coupling becomes
+X
+α
+Vα bαj =
+X
+k
+˜Vk ˜bkj,
+˜Vk =
+1
+√
+N
+X
+α
+e
+2πikα
+N
+|α⟩⟨α|,
+(22)
+and its Hermitian conjugate involves ˜V †
+k . The operators
+˜Vk are diagonal, unitary up to the factor N−1/2, and
+non-Hermitian for k̸ = 0, N/2. For k = 0, ˜V0 = I/
+√
+N:
+the symmetric bath couples to the identity, its dynamics
+factorizes from that of the system and the other baths,
+and it can be removed exactly. Only N −1 baths remain,
+which saves m nq qubits. Physically, the system dynam-
+ics is insensitive to the sum of the bath fluctuations and
+responds only to their differences.
+The transformation is exact in the infinite Fock space,
+but truncation does not commute with it, since a Fock
+cutoff in the site basis is not a Fock cutoff in the momen-
+Site basis
+0
+1
+N −1
+J
+bath α=0
+bath α=1
+bath α=N −1
+V0
+V1
+VN−1
+DFT
+over α
+Momentum basis
+S
+bath k =0
+bath k =1
+bath k =N −1
+˜V0 ∝I
+˜V1
+˜VN−1
+decouples
+FIG. 3.
+Momentum basis for N sites with identical, inde-
+pendent baths. In the site basis, each site α couples through
+its projector Vα = |α⟩⟨α| to its own bath. A discrete Fourier
+transform over the bath index, Eq. (21), yields N indepen-
+dent baths labeled by k, which couple to the system through
+the diagonal phase operators ˜Vk of Eq. (22). The symmetric
+bath k = 0 couples through ˜V0 = I/
+√
+N, decouples from the
+system dynamics, and is removed, leaving N −1 baths.
+tum basis. The two truncated models therefore differ by
+an amount that vanishes as d increases.
+The construction requires identical baths but not un-
+correlated ones.
+For spatially correlated baths with
+cyclic translation-invariant correlations of the site in-
+dex, Cαβ(t) = ξ(α −β) C(t) with ξ(0) = 1, the k
+components remain independent with weights wk
+=
+P
+δ e−2πikδ/Nξ(δ), which enter as gk = √wk g.
+Since
+P
+k wk = N, the local bath is unchanged, and the k = 0
+bath still decouples for any w0. All results in this paper
+use uncorrelated baths (wk = 1). For systems whose cou-
+plings are not projectors, such as spin chains with local
+σα
+z couplings, P
+α σα
+z is the total magnetization rather
+than the identity, and the k = 0 bath decouples only
+within a fixed magnetization sector.
+This construction also shows that N identical lo-
+cal baths act on the system as N −1 indepen-
+dent baths, each coupled to a collective system op-
+erator.
+Since
+˜VN−k
+=
+˜V †
+k ,
+real
+combinations
+of
+the
+baths
+k
+and
+N −k
+couple
+through
+the
+Hermitian operators
+p
+2/N P
+α cos(2πkα/N)|α⟩⟨α| and
+p
+2/N P
+α sin(2πkα/N)|α⟩⟨α|, while for even N the bath
+k = N/2 already couples through a Hermitian operator.
+The non-Hermiticity of ˜Vk is therefore a choice of repre-
+sentation; we use the complex form of Eq. (22) because all
+entries of ˜Vk have equal modulus, which enables the exact
+factorization of Sec. IV D. For N = 2 a single collective
+bath remains, coupled through ˜V1 = σz/
+√
+2 = (σz/2)
+√
+2:
+two independent baths with coupling vector g are equiv-
+alent to one shared bath coupled through σz/2 with cou-
+pling vector
+√
+2 g, i.e., with twice the bath correlation
+function, and with the same h, K, and HS.
+
+
+9
+⌈log2 N⌉
+nq
+system
+e+iΘ⊗ˆn
+e−iΘ⊗ˆn
+˜akµ
+Wµ
+FIG. 4.
+Exact factorization of the coupling block between
+momentum bath k and normal mode µ, Eq. (24). The phase
+layers are diagonal products of commuting Z-type rotations,
+and Wµ acts on the mode alone.
+D.
+Exact factorization of the momentum-space
+coupling
+After the normal-mode transformation, the coupling of
+bath k to normal mode µ is
+H(kµ)
+C
+= ˜g∗
+µ ˜Vk ˜akµ + ˜gµ ˜V †
+k ˜a†
+kµ.
+(23)
+For projector-coupled sites, every ˜Vk of Eq. (22) is di-
+agonal in the computational basis of the system register
+and multiplies each basis state |α⟩by a pure phase, ˜Vk =
+N −1/2eiΘ with Θ = diag(2πkα/N). Diagonality makes
+blocks with different (k, µ) commute, so each block can be
+implemented separately, and the pure-phase form allows
+each block to be factorized exactly. A phase multiplying
+a ladder operator can be generated by conjugation with
+the number operator, e−iθˆn a eiθˆn = eiθa, an identity that
+also holds for truncated ladder operators. Applying it on
+each system state |α⟩gives eiΘ⊗a = e−iΘ⊗ˆn(I⊗a) eiΘ⊗ˆn,
+and analogously for e−iΘ ⊗a†, so that
+e−iτH(kµ)
+C
+= e−iΘ⊗ˆnkµ (I ⊗Wµ) e+iΘ⊗ˆnkµ,
+(24)
+Wµ = exp
+
+−iτ
+√
+N
+
+˜g∗
+µ˜akµ + ˜gµ˜a†
+kµ
+
+.
+The single-mode unitary Wµ acts only on the nq qubits
+of one mode, does not depend on the system state, and,
+for uncorrelated baths, is the same for every k; it is there-
+fore synthesized exactly (Sec. V B 3). The phase layers
+e±iΘ⊗ˆn are diagonal, since Θ is linear in the bits of the
+binary label α and ˆn is a sum of Z-type strings. Each
+layer is therefore a product of commuting Z-type rota-
+tions, single- and two-qubit in the binary mode encoding
+and multi-qubit in the Gray code. Unlike Wµ, the layers
+do not rely on generic unitary synthesis: each rotation
+compiles directly into cx gates and one Rz rotation, so
+that the layers are implemented without approximation
+for any N and d (Fig. 4).
+Because the Fourier phases are linear in the bits of
+α, the number of rotations in each phase layer grows
+only linearly with the ⌈log2 N⌉qubits of the system reg-
+ister, and the cost of each block grows as log N, which
+results in a cost per bath that is nearly independent of N
+(Sec. V B 3). A general diagonal phase would instead re-
+quire up to 2nS −1 rotations, and generic synthesis of the
+unfactorized block grows exponentially with its width.
+When N is not a power of two, the unused basis states of
+the system register are never populated, since all terms
+of the Hamiltonian preserve the physical subspace.
+V.
+RESULTS
+We apply the method to two classes of models. Sec-
+tion V A validates the coupled-pseudomode circuit on a
+two-level system coupled to a single bath, for overdamped
+and underdamped spectral densities. Section V B turns
+to chains of sites with independent baths, where the
+transformations of Sec. IV apply; there we validate the
+optimized circuit at N = 2 and N = 3, analyze its error
+budget, and determine the fault-tolerant resources and
+their scaling with N. We first summarize the conventions
+and numerical methods common to all calculations.
+Energies are given in units of Eu = 500 cm−1 and
+times in units of ℏ/Eu ≈10.6 fs. The system Hamilto-
+nians, spectral densities, pseudomode fits, Fock trunca-
+tions, time steps, and simulated time windows are given
+separately for each model.
+The pseudomodes always
+start in the vacuum, and system populations are aver-
+aged over Ntr trajectories, with standard error σ/√Ntr.
+Blocks acting on at most five qubits are compiled by
+exact unitary synthesis [84], whose generic cost is about
+23
+484w cx gates for a w-qubit block, structured blocks
+being cheaper.
+Wider blocks are implemented with a
+second-order Suzuki formula [79] with r repetitions. All
+circuits are transpiled with Qiskit 2.2.3 [85] at optimiza-
+tion level 3.
+The circuits are emulated classically in two modes.
+In deterministic mode, the density matrix of the reg-
+ister is propagated through the same blocks as the cir-
+cuit, and each dissipative channel is applied as the ex-
+act average over both outcomes of its dilated ancilla,
+ρ →K0ρK†
+0 + K1ρK†
+1, so that the approximations of
+the circuit are isolated from sampling noise. Replacing
+these Kraus maps by a fourth-order Runge–Kutta inte-
+gration of the dissipator, while keeping all unitary blocks
+and the step structure unchanged, yields the reference
+used in the error analysis of Sec. V B 2.
+In trajectory
+mode, the state vector is propagated through the cir-
+cuit, and each ancilla measurement outcome is drawn at
+random with its quantum-mechanical probability, as on
+hardware. Because the density matrix grows as 4n with
+the number of qubits n, against 2n for the state vector,
+the deterministic mode is restricted to small registers.
+The emulated trajectories are statistically equivalent
+to hardware shots, since the ancilla outcomes are drawn
+from the same distribution. The emulation, however, has
+access to the full state vector, so that the system popula-
+tions of each trajectory are recorded as expectation val-
+ues and at all times of a single trajectory. On hardware,
+each shot instead yields a single binary outcome from a
+final measurement of the system register, and each point
+in time requires its own set of shots.
+In both modes, each block is applied as a dense matrix
+built from its circuit; blocks implemented with a prod-
+
+
+10
+uct formula are expanded into that formula before the
+matrix is built, so that the emulation reproduces the cir-
+cuit rather than the exact exponential. The gate counts
+of Sec. V B 3 are obtained from the transpiled circuits
+of the same blocks, and applying these transpiled cir-
+cuits instead of the dense matrices reproduces the same
+dynamics. The dense matrices are therefore used for effi-
+ciency, and this agreement verifies the compiled circuits
+on which the resource estimates are based. Trajectories
+are distributed over MPI processes, each propagating in-
+dependent trajectories.
+A.
+Validation on a shared bath
+We consider a two-level system with HS = ∆σx,
+∆= 1, initially in the state |0⟩, coupled to a single bath
+through V = σz/2. The same Hamiltonian describes the
+spin-boson model and an excitonic dimer whose two site
+energies couple, with opposite signs, to a common bath
+coordinate. We use the overdamped Drude–Lorentz and
+the underdamped Brownian spectral densities,
+JD(ω) =
+2λγ ω
+ω2 + γ2 ,
+(25)
+JB(ω) =
+2λγ ω2
+0 ω
+(ω2
+0 −ω2)2 + γ2ω2 ,
+(26)
+both normalized so that the reorganization energy is λ =
+π−1 R ∞
+0
+dω J(ω)/ω.
+The
+parameters
+are
+adapted
+from
+the
+perylene
+bisimide (PBI) dimer of Ref. [66], which we study with
+independent baths in Sec. V B: ω0 = 2.8 (1400 cm−1)
+and γ = 1 (500 cm−1), at T = 300 K. For the valida-
+tion, we reduce the reorganization energy from λ = 2.4
+to λ = 1 (500 cm−1) and use the same λ and γ for both
+spectral densities, so that the two cases differ only in the
+shape of J(ω): a broad overdamped bath and a peaked
+underdamped one with an oscillating BCF. By the equiv-
+alence of Sec. IV C, a shared bath with BCF C(t) coupled
+through σz/2 is equivalent to a dimer with two indepen-
+dent baths, each with BCF C(t)/2, so these models probe
+a weaker coupling than the independent-bath model of
+Sec. V B. For each spectral density, the HEOM reference
+uses the poles of J(ω) together with two Pad´e terms of
+the Bose function [49], with the hierarchy converged at
+depth Nmax = 12, and m = 2 coupled pseudomodes are
+fitted to this decomposition on 100 (Drude–Lorentz) and
+50 (Brownian) uniformly spaced points in t ∈[0, 10], fol-
+lowing the procedure of Sec. II E.
+These calculations use a simpler version of the cir-
+cuit, without the step structure of Sec. III A and the
+transformations of Sec. IV. The full coherent Hamilto-
+nian H of Eq. (10) is propagated as a single block with
+a second-order product formula over its Pauli decompo-
+sition, followed by the dilated channels, implemented as
+in Sec. III B with a second-order product formula with
+r = 2 repetitions; the pseudomodes are encoded in the
+basis of the fit with a binary encoding, and all dissipa-
+tive channels are retained. As a reference for the circuit,
+the coupled-pseudomode Lindblad equation is integrated
+directly with a fourth-order Runge–Kutta scheme. The
+difference between this reference and HEOM measures
+the error of the fit alone, while the difference between the
+circuit trajectories and the reference contains the errors
+of the circuit and the sampling noise; a detailed decom-
+position of these errors is given in Sec. V B 2. Each mode
+is truncated at d = 8 Fock states, and Ntr = 1 × 104
+trajectories are propagated up to t = 10 (≈106 fs) with
+time steps ∆t = 2 × 10−2, 1 × 10−2, and 5 × 10−3 for
+both spectral densities.
+Figure 5 summarizes the results for the shared baths.
+The Drude–Lorentz BCF requires special care [Fig. 5(a)].
+Because JD(ω) decays only as 1/ω, its BCF is singular
+at t = 0: Im C(0+) = −λγ̸ = 0, and Re C(0) diverges
+logarithmically.
+A finite set of pseudomodes yields a
+BCF that is continuous at t = 0 (Sec. II E), so the fit
+approximates the short-time behavior with a rapidly de-
+caying exponential component (fast mode). Two coupled
+modes reproduce both parts of the BCF, except in the
+immediate vicinity of t = 0, where the fitted imaginary
+part starts from zero and reaches the target through the
+fast mode within about one femtosecond. The Brown-
+ian BCF [Fig. 5(d)] is instead continuous at t = 0, with
+Im C(0) = 0; its dominant term oscillates with frequency
+˜ω =
+p
+ω2
+0 −γ2/4 and decays at rate γ/2, while the low-
+temperature corrections decay faster, and two coupled
+modes reproduce it without any fast mode.
+The populations [Figs. 5(c) and 5(f)] show damped
+coherent oscillations between the two states. They are
+damped more slowly for the Brownian bath, whose spec-
+tral weight is concentrated around ω0 rather than at
+the low frequencies that dominate dephasing, and whose
+dynamics also shows a shoulder near 25 fs due to the
+coupling to the underdamped vibration. For both spec-
+tral densities, the direct integration of the coupled-
+pseudomode model and the circuit trajectories with ∆t =
+2×10−2 follow the HEOM dynamics over the whole time
+window.
+The deviation of the direct integration from HEOM,
+which measures the error of the fit, remains below 3 ×
+10−3 for the Drude–Lorentz bath and 1.4 × 10−3 for the
+Brownian bath [Figs. 5(b) and 5(e)]. The singular behav-
+ior of the Drude–Lorentz BCF leaves no visible error at
+short times and the shape of the deviation differs between
+the two baths. For the Drude–Lorentz bath, it vanishes
+at the maxima and minima of the populations and is
+largest where ρ0 and ρ1 cross, which corresponds to a
+slight shift in the frequency of the coherent oscillations.
+For the Brownian bath, it vanishes where the popula-
+tions cross and is largest at their maxima and minima,
+positive at the maxima of ρ0 and negative at its minima,
+which corresponds to slightly weaker damping of the os-
+cillations.
+The deviation of the trajectories is larger, up to 1.2 ×
+10−2 for the Drude–Lorentz bath and 5.6 × 10−3 for the
+
+
+11
+0
+20
+40
+60
+80
+100
+Time (fs)
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+Population
+(c)
+Drude–Lorentz
+HEOM
+Deterministic
+Trajectories
+ρ0
+ρ1
+0
+25
+50
+75
+100
+Time (fs)
+−1.0
+−0.5
+0.0
+0.5
+1.0
+1.5
+2.0
+2.5
+C(t)
+(a)
+HEOM
+Fit
+Re C
+Im C
+0
+25
+50
+75
+100
+Time (fs)
+−10
+0
+10
+20
+ρPM
+0
+−ρHEOM
+0
+×10−3
+(b)
+Deterministic
+Δt=2×10−2
+Δt=1×10−2
+Δt=5×10−3
+0
+20
+40
+60
+80
+100
+Time (fs)
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+Population
+(f)
+Brownian
+HEOM
+Deterministic
+Trajectories
+ρ0
+ρ1
+0
+25
+50
+75
+100
+Time (fs)
+−2
+−1
+0
+1
+2
+C(t)
+(d)
+HEOM
+Fit
+Re C
+Im C
+0
+25
+50
+75
+100
+Time (fs)
+−8
+−4
+0
+4
+8
+12
+ρPM
+0
+−ρHEOM
+0
+×10−3
+(e)
+Deterministic
+Δt=2×10−2
+Δt=1×10−2
+Δt=5×10−3
+FIG. 5.
+Validation on a shared bath at T = 300 K, for a Drude–Lorentz (left) and a Brownian (right) spectral density.
+(a,d) Real and imaginary parts of the BCF: HEOM decomposition and coupled-pseudomode fit. (b,e) Deviation of ρ0 from
+HEOM for the deterministic propagation and for trajectories with several time steps, averaged over 1 × 104 trajectories. (c,f)
+Populations from HEOM, from the direct integration of the coupled-pseudomode Lindblad equation (deterministic), and from
+circuit trajectories with ∆t = 2 × 10−2.
+Brownian bath at ∆t = 2 × 10−2. The statistical un-
+certainty was not recorded for these runs; it is bounded
+by 1/(2√Ntr) ≈5 × 10−3, and repeating the Brownian
+calculation with ∆t = 2 × 10−2 changes the deviation
+by a few 10−3, which indicates the size of the sampling
+noise.
+For the Drude–Lorentz bath, the deviation de-
+creases systematically as ∆t is reduced, to 6 × 10−3 at
+∆t = 5 × 10−3, approaching the error of the fit, as ex-
+pected for the first-order splitting between the coherent
+and dissipative steps. For the Brownian bath, the circuit
+error is smaller and comparable to the sampling noise, so
+that no systematic trend with ∆t can be resolved with
+this number of trajectories. To resolve contributions of
+this size, the independent-bath calculations of Sec. V B
+use up to 5 × 105 trajectories and record the statistical
+uncertainty of each run.
+These results establish that two coupled pseudomodes
+per bath, implemented with a single reusable ancilla and
+without postselection, reproduce the HEOM dynamics
+for both spectral densities within the accuracy of the fit.
+Having validated the method, we now apply the opti-
+mized circuit to the PBI dimer and trimer with indepen-
+dent baths (Sec. V B), where we analyze the structure-
+exploiting transformations, the sources of numerical er-
+ror, and the implementation cost.
+B.
+Independent baths
+We consider N sites forming an open chain,
+HS = J
+N−2
+X
+α=0
+(|α⟩⟨α + 1| + |α + 1⟩⟨α|) ,
+(27)
+with J = 1 and equal site energies, so that HS = Jσx
+for N = 2.
+Each site couples through its projector
+Vα = |α⟩⟨α| to its own bath, all baths being identical and
+uncorrelated. This is the Frenkel-exciton model of energy
+transfer [86], here with the parameters of the PBI aggre-
+gates of Ref. [66]. Each bath has the Brownian spectral
+density of Eq. (26) with ω0 = 2.8 (1400 cm−1), λ = 2.4
+(1200 cm−1), and γ = 1 (500 cm−1), at T = 300 K.
+We study the dimer (N = 2) and the trimer (N = 3),
+starting with the excitation on the first site, |0⟩, and the
+pseudomodes in the vacuum.
+As in Sec. V A, the HEOM reference uses the poles
+of J(ω) together with two Pad´e terms of the Bose func-
+tion, and the hierarchy is converged at depth Nmax = 12.
+Since the BCF scales with the reorganization energy, we
+fit m = 2 coupled modes to the decomposition for λ = 2.4
+with the procedure and the time grid of Sec. V A. The
+fitted correlation function is a sum of two complex ex-
+
+
+12
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+Population
+(a)
+N = 2
+HEOM
+Deterministic
+Trajectories
+ρ0
+ρ1
+−6
+−4
+−2
+0
+2
+4
+6
+ρPM −ρHEOM
+×10−3
+(b)
+N = 2
+Deterministic
+1 × 105 traj.
+2 × 105 traj.
+5 × 105 traj.
+0
+25
+50
+75
+100
+125
+150
+175
+200
+Time (fs)
+0.0
+0.2
+0.4
+0.6
+0.8
+1.0
+Population
+(c)
+N = 3
+HEOM
+Trajectories
+ρ0
+ρ1
+ρ2
+0
+25
+50
+75
+100
+125
+150
+175
+200
+Time (fs)
+−6
+−4
+−2
+0
+2
+4
+6
+ρPM −ρHEOM
+×10−3
+(d)
+N = 3
+ρ0
+ρ1
+ρ2
+FIG. 6. (a,c) Site populations for N = 2 and N = 3, from HEOM (shaded line), from the deterministic propagation without
+dilation (N = 2 only, dashed line), and from circuit trajectories (circle markers). (b) Deviation of ρ0 from HEOM for N = 2:
+deterministic propagation and averages over 1 × 105, 2 × 105, and 5 × 105 trajectories. (d) Deviation of each site population
+from HEOM for N = 3, averaged over 1 × 105 trajectories. Shaded bands give ±2σ/√Ntr.
+ponentials, one reproducing the Brownian pole and one
+effective low-temperature pole with a negative amplitude,
+which independent modes could not represent [Eq. (9)].
+The fit thus compresses the four terms of the HEOM de-
+composition into two exponentials, represented by two
+coupled modes. The Fock truncation is considered to be
+converged at d = 8 (nq = 3): the difference with respect
+to d = 16 is of the order of 10−6 in the populations.
+As anticipated in Sec. II E, the dissipation matrix of
+the fit is effectively of rank one: one of its eigenvalues
+is several orders of magnitude smaller than the other.
+Dissipative channels with κν < κcut = 10−3 are dis-
+carded, which removes the negligible channel associated
+with the small eigenvalue and leaves a single dissipative
+channel per bath, halving the number of dilations and
+mid-circuit measurements per step. In the normal-mode
+basis, the remaining jump operator acts on both modes
+of each bath.
+These calculations use all the transformations of
+Sec. IV: the momentum basis, which leaves N −1 baths,
+the normal-mode basis, the exact factorization of the cou-
+pling blocks, and the Gray code, together with merged
+half-blocks and the channel cutoff. The coherent blocks
+are synthesized exactly, and the dilation is implemented
+with a second-order product formula with r = 2 rep-
+etitions.
+The dynamics is propagated up to t = 20
+(≈212 fs) with ∆t = 1 × 10−3 (nt = 20 000 steps). The
+deterministic mode, whose cost grows with the square of
+the register dimension, is used only for N = 2 (8 qubits),
+where it serves as a reference for trajectory averages over
+Ntr = 1 × 105, 2 × 105, and 5 × 105 and for the error
+analysis of Sec. V B 2. For N = 3 (15 qubits), the de-
+terministic propagation becomes impractical, and only
+trajectories are used, with Ntr = 1 × 105.
+1.
+Population dynamics
+For each time we record the mean population over Ntr
+trajectories, its standard deviation σ, and the standard
+error σ/√Ntr.
+Each MPI process draws from its own
+random stream, with seeds chosen such that no stream is
+shared between runs; configurations that are compared
+directly use the same seeds, so that their difference is not
+masked by sampling noise. The sampling noise is corre-
+lated in time, so that a single run deviates smoothly from
+the mean and can resemble a small phase or amplitude
+shift, which should not be mistaken for a systematic er-
+ror.
+Figure 6 shows the populations for N = 2 and N = 3
+[(a) and (c)] and their deviation from HEOM [(b) and
+(d)], where shaded bands give ±2σ/√Ntr. For N = 2
+[Fig. 6(a)], the population of the initially excited site is
+modulated during the first 25 fs by the underdamped
+vibration, as in the shared-bath case, and then relaxes
+through damped oscillations to equal populations, as re-
+quired by the symmetry of the dimer. The determinis-
+tic propagation and the trajectories follow the HEOM
+
+
+13
+0
+25
+50
+75
+100
+125
+150
+175
+200
+Time (fs)
+−1.5
+−1.0
+−0.5
+0.0
+0.5
+1.0
+ρPM
+0
+−ρHEOM
+0
+×10−3
+(a)
+N = 2
+No dilation (reference)
+Exact dilation
+Dilation, 2nd order, r = 2
+r = 1
+Bilinear dilation
+0
+25
+50
+75
+100
+125
+150
+175
+200
+Time (fs)
+−1.5
+−1.0
+−0.5
+0.0
+0.5
+1.0
+ρPM
+0
+−ρHEOM
+0
+×10−3
+(b)
+N = 2
+No dilation (reference)
+No dilation, fitted modes
+Dilation, 2nd order, r = 2
+Binary encoding
+Channel cutoff
+FIG. 7.
+Error budget for N = 2: deviation of ρ0 from HEOM for deterministic propagations with ∆t = 1 × 10−3.
+(a)
+Implementation of the dilation: reference without dilation, exact dilation, and dilations implemented with a second-order
+product formula with r = 2 and r = 1 repetitions or split into per-mode pieces (bilinear dilation). (b) Transformations and
+simplifications: reference without dilation with and without the normal-mode transformation (fitted modes), and the r = 2
+configuration with binary instead of Gray encoding or with the channel cutoff.
+dynamics over the whole time window.
+The deviation
+of the deterministic propagation from HEOM [Fig. 6(b)]
+stays below 1.3 × 10−3.
+The trajectory averages con-
+verge to it as the number of trajectories increases, from
+a maximum deviation of 2.9 × 10−3 with 1 × 105 trajec-
+tories to 1.6 × 10−3 with 5 × 105, and the deterministic
+result remains within about their statistical uncertainty.
+The residual difference is consistent with the sampling
+noise, which is correlated in time; the errors of the dila-
+tion and of the other circuit approximations, which the
+deterministic reference does not include, are analyzed in
+Sec. V B 2. At long times the deviation vanishes, since
+the populations relax to 1/2 independently of the bath.
+For N = 3 [Fig. 6(c)], where the deterministic prop-
+agation is no longer feasible, the trajectories reproduce
+the HEOM dynamics, including the relaxation toward a
+state in which the central site is more populated, consis-
+tent with the thermalization of the chain, whose ground
+state has the largest weight on the central site. Unlike
+for N = 2, the long-time populations now depend on the
+system–bath equilibrium. After about 50 fs, the trajec-
+tories develop a deviation of about −3.6 × 10−3 for the
+central site, compensated by +1.8 × 10−3 on each outer
+site [Fig. 6(d)], as required by the conservation of the to-
+tal population and the symmetry of the chain. This de-
+viation persists over time and, since the equilibrium pop-
+ulations are sensitive to the representation of the bath,
+we attribute this deviation mainly to the error of the fit,
+comparable to the error of the fit found for N = 2 and
+for the shared bath, which no longer averages out at long
+times as it does for the symmetric dimer.
+2.
+Error Isolation
+Numerical errors in this problem are signed and can
+cancel, so comparing each approximation only with
+HEOM can be misleading. We therefore compare each
+approximation against a numerical reference with the
+same pseudomode model and the same step structure,
+in which the dilated channels are replaced by a Runge–
+Kutta integration of the dissipator and all unitary blocks,
+in the normal-mode basis, are synthesized exactly. The
+difference between this reference and the dilated circuit
+isolates the contribution of the Stinespring dilation, while
+the deviation of the reference from HEOM is dominated
+by the error of the fit, with a smaller contribution from
+the splitting between blocks. Each further approxima-
+tion is then switched on individually, and its effect is
+measured against the configuration that differs only in
+that approximation. We report the maximum absolute
+population difference over the simulated time window.
+Figure 7 shows the deviation from HEOM of each con-
+figuration, with the implementations of the dilation in
+panel (a) and the remaining transformations and sim-
+plifications in panel (b); the contribution of each ap-
+proximation is given below and, together with its cost,
+in Sec. V B 3. The largest error is that of the pseudo-
+mode fit, which, as stated in Sec. V B 1, stays below
+1.3×10−3, while all numerical approximations are several
+times smaller.
+The Stinespring dilation [Fig. 7(a)] contributes less
+than 1.6×10−4 when it is implemented exactly. Although
+not explicitly shown here, in a separate test the local er-
+ror of a single dilated channel decreases by a factor of ap-
+proximately 4 when ∆t is halved, confirming the O(∆t2)
+error derived in Sec. III B. Implementing the dilation with
+a second-order product formula adds a maximum error
+below 5 × 10−5 with r = 2 repetitions and 2 × 10−4 with
+r = 1, and the bilinear dilation adds 2.1×10−4, similar to
+the monolithic dilation with one repetition, since both re-
+tain the dominant commutator through the ancilla. The
+bilinear curve lies closer to HEOM than the r = 2 curve
+in Fig. 7(a) only because its error has the opposite sign
+
+
+14
+103
+104
+105
+Gates per Trotter step
+Fitted modes, binary, r = 2
++ Normal modes
++ Gray code
++ Merged half-blocks
++ Factorized coupling
++ Channel cutoff (production)
+Production, r = 1
+Production, bilinear
+59,484
+20,317
+1,181
+1,429
+1,034
+1,400
+914
+1,124
+866
+968
+586
+728
+330
+429
+327
+650
+(a)
+CX
+Rz
+10−7
+10−6
+10−5
+10−4
+10−3
+10−2
+Change of ρ0 per step, Δρmax
+1.1e-4
+1.4e-5
+machine prec.
+machine prec.
+4.5e-6
+1.5e-4
+2.6e-4
+fit error
+(b)
+approximation
+change of basis
+FIG. 8. Cost and accuracy along the compilation pipeline for N = 2. (a) cx gates and non-Clifford Rz rotations per Trotter
+step; optimizations are cumulative down to the production configuration, and the last two rows, below the dashed line, modify
+only its dilation. (b) Maximum change of ρ0 caused by each step alone, with respect to the configuration above or, for the
+last two rows, to the production configuration; the changes are signed and can partially cancel, so their sum only bounds the
+combined effect. Hatched bars mark exact changes of basis, whose effect arises from the different discretization of the dynamics,
+and the dotted line marks the error of the pseudomode fit, which dominates the deviation of all configurations from HEOM.
+to that of the fit and partially cancels it. A first-order
+splitting of the dilation, in contrast, fails within the first
+steps, as anticipated by the parity argument of Sec. III B,
+and is therefore not shown.
+The transformations and simplifications of Sec. IV
+[Fig. 7(b)] have smaller effects. The normal-mode trans-
+formation is an exact change of basis, but the reference
+without it (fitted modes) differs from the reference by
+1.1×10−4, through the different splitting of the step and
+the Fock truncation, which does not commute with the
+mode transformation. The Gray code is an exact relabel-
+ing of the Fock states, replacing it by the binary encod-
+ing changes the populations of the r = 2 configuration by
+1.4 × 10−5, through the different Pauli decomposition of
+the Trotterized dilation, and the channel cutoff changes
+them by 4.5 × 10−6, so that the binary-encoding and
+channel-cutoff curves coincide with the r = 2 curve on
+the scale of the figure. The factorization of the coupling
+blocks is exact (Sec. IV D), and the compiled circuits re-
+produce the dynamics of the dense blocks. In total, the
+numerical approximations of the production configura-
+tion contribute 1.9 × 10−4, several times less than the
+error of the fit, while the statistical error of 1 × 105 tra-
+jectories is of order 1 × 10−3, comparable to the latter.
+3.
+Resources and scaling
+Gate counts are obtained per Trotter step from the
+transpiled circuits, assuming all-to-all connectivity. Two-
+qubit counts and depth refer to the {u, cx} basis. Non-
+Clifford rotations are counted after recompiling into the
+Clifford+Rz basis {Rz,
+√
+X, X, cx} and keeping the Rz
+gates whose angles are not multiples of π/2, the stan-
+dard metric for fault-tolerant cost [87–89]. Each rotation
+is converted into T gates with the Ross–Selinger esti-
+mate of 3 log2(1/ϵ) T gates per rotation [90].
+We use
+ϵ = 10−11, which costs 110 T gates per rotation and,
+for N = 2, bounds the accumulated synthesis error over
+a trajectory of nt = 20 000 steps below 2 × 10−4 even
+if the errors of the repeated rotations add coherently.
+For larger systems, ϵ must decrease in proportion to the
+number of rotations per trajectory, which increases the T
+count only logarithmically. We also report the number of
+mid-circuit measurements per step and the total number
+of qubits,
+nqubits = ⌈log2 dim HS⌉+ m nq B + 1,
+(28)
+for B baths of m modes each, with B = N −1 in the
+momentum basis.
+Every compiled block acting on at
+most ten qubits is checked against its exact matrix.
+Figure 8 follows the compilation pipeline for N = 2,
+from a direct encoding of the fitted modes to the produc-
+tion configuration, and shows for each step its cost [(a)]
+and its effect on the populations [(b)], taken from the
+error budget of Sec. V B 2. The normal-mode transfor-
+mation is by far the most effective step: it removes the
+inter-mode Pauli strings of the bilinear term and reduces
+the cost per step from 59 484 to 1 181 cx gates, a factor
+of about 50, and from 20 317 to 1 429 rotations. Since
+the direct encoding uses the same split step structure as
+the other configurations, it applies the expensive mode
+block twice per bath block; a step that applied it only
+once would cost about half as much, so that the reduc-
+tion in cx gates attributable to the normal modes alone
+is closer to a factor of 25. The Gray code, the merging
+
+
+15
+TABLE I. Resources for the factorized coupling with the channel cutoff and r = 2 (r = 1 in parentheses): logical qubits, cx
+gates and non-Clifford rotations per step, and T gates per trajectory of nt = 20 000 steps for ϵ = 10−11. The two-qubit depth
+per step is 0.86–0.98 times the cx count, and each step contains N −1 mid-circuit measurements, one per bath.
+N
+Qubits
+cx/step
+Rz/step
+T/trajectory
+2
+8
+586 (330)
+728 (429)
+1.6 × 109 (9.4 × 108)
+3
+15
+1 294 (782)
+1 511 (913)
+3.3 × 109 (2.0 × 109)
+4
+21
+1 800 (1 032)
+2 218 (1 321)
+4.9 × 109 (2.9 × 109)
+8
+46
+4 378 (2 586)
+5 281 (3 188)
+1.2 × 1010 (7.0 × 109)
+16
+95
+9 947 (6 107)
+11 799 (7 314)
+2.6 × 1010 (1.6 × 1010)
+32
+192
+21 789 (13 853)
+25 268 (15 999)
+5.5 × 1010 (3.5 × 1010)
+8
+15
+21
+46
+95
+192
+Logical qubits
+2
+3
+4
+8
+16
+32
+Number of sites N
+103
+104
+105
+CX per step
+(a)
+unfactorized, r = 2
+factorized, r = 2
+factorized, r = 1
+∝N −1
+8
+15
+21
+46
+95
+192
+Logical qubits
+2
+3
+4
+8
+16
+32
+Number of sites N
+103
+104
+105
+Rz rotations per step
+(b)
+FIG. 9. Cost per Trotter step as a function of the number of sites N, in the momentum basis with the channel cutoff: (a) cx
+gates and (b) non-Clifford Rz rotations, for the unfactorized and factorized coupling with r = 2 dilation repetitions, and for
+the factorized coupling with r = 1. The top axis gives the number of logical qubits, and the dotted line is proportional to the
+number of baths, N −1, normalized to the factorized r = 2 configuration at N = 2.
+of half-blocks, the factorization of the coupling, and the
+channel cutoff reduce the cost further. The normal-mode
+transformation and the Gray code are exact changes of
+basis, but they modify the discretization of the dynam-
+ics: in the normal-mode basis the Trotter step is split into
+different blocks and the Fock truncation, which does not
+commute with the mode transformation, acts on differ-
+ent modes, which changes the populations by 1.1×10−4;
+the Gray code changes the Pauli decomposition of the
+Trotterized dilation, and hence its product-formula er-
+ror, which changes them by 1.4 × 10−5. Neither change
+is an approximation of the model, and both are small
+compared with the error of the fit. The factorization is
+exact, and the merged and unmerged sequences agree to
+machine precision, so that the channel cutoff, with an ef-
+fect of 4.5×10−6, is the only approximation among these
+steps.
+The production configuration requires 586 cx gates
+and 728 rotations per step, a reduction by factors of
+about 100 and 28 with respect to the direct encoding
+with the same step structure, while all configurations de-
+viate from HEOM by 1.2–1.5×10−3, close to the error of
+the fit. With the channel cutoff, a single mid-circuit mea-
+surement per step suffices, and the compilation is exact:
+every compiled block reproduces the elements of its exact
+matrix to 3×10−9. Without the cutoff, the transpiler re-
+moves the very small rotations of the negligible channel,
+so that the compiled blocks slightly approximate their ex-
+act matrices and the gate counts of those configurations
+are slightly underestimated.
+The production configuration uses r = 2 repetitions in
+the dilation. A single repetition reduces the cost by a
+further factor of about 1.7, to 330 cx gates and 429 rota-
+tions per step, and changes the populations by 1.5×10−4,
+several times less than the error of the fit and the sam-
+pling noise of 1 × 105 trajectories; when these dominate,
+r = 1 is an equally accurate and cheaper choice. The
+bilinear dilation, with an accuracy comparable to that of
+r = 1, requires the same number of cx gates and has the
+smallest two-qubit depth (246 per step, against 318 for
+r = 1), but needs more rotations (650). It is therefore
+preferable where circuit depth is the limiting resource,
+whereas r = 1 minimizes the non-Clifford cost.
+Figure 9 shows the cost per step as a function of N up
+to N = 32, in cx gates [(a)] and non-Clifford rotations
+[(b)]. With the factorized coupling, the cost grows nearly
+
+
+16
+linearly with the number of baths, N −1: the production
+configuration requires about 590–700 cx gates and 730–
+820 rotations per bath and step, and the slow increase
+of these values reflects the log N growth of each coupling
+block. The case N = 3 lies on the same trend, so the
+unused basis states of a system register whose dimension
+is not a power of two add no cost. The number of qubits,
+Eq. (28), and the number of mid-circuit measurements,
+one per bath and step, also grow linearly with N −1.
+Without the factorization, the coupling blocks act on
+the whole system register and one mode, ⌈log2 N⌉+ nq
+qubits. At N = 3 and 4 they reach five qubits, still within
+the exact-synthesis threshold, but the generic synthesis
+of such blocks is already expensive in rotations, which
+explains the jump of the unfactorized rotation count be-
+tween N = 2 and N = 3 in Fig. 9(b). For N > 4 the
+blocks exceed the threshold and are implemented with
+product formulas, which explains the steep increase of
+the unfactorized cx count between N = 4 and N = 8
+in Fig. 9(a). The advantage of the factorization there-
+fore grows with N: it reduces the cx count by factors
+of 1.6, 5.1, 8.9, and 14.2, and the rotation count by fac-
+tors of 2.3, 1.8, 2.4, and 3.3, at N = 4, 8, 16, and 32.
+A single repetition of the dilation instead of two reduces
+the cost by a nearly constant factor of 1.6–1.8 for all N,
+as expected from a change that affects each dissipative
+channel in the same way.
+Table I summarizes the resources of one trajectory of
+nt = 20 000 steps. For N = 2, the production config-
+uration requires 8 logical qubits and 1.6 × 109 T gates;
+for N = 32, a size comparable to the 27 pigments of
+the LH2 antenna complex, it requires 192 logical qubits
+and 5.5×1010 T gates. These estimates assume baths de-
+scribed by two modes; structured spectral densities would
+require more modes per bath. The circuit is essentially
+sequential: the two-qubit depth per step is close to the
+cx count, because the coupling blocks of all baths act on
+the system register and all dissipative channels share a
+single ancilla. With one ancilla per bath, the dilations of
+different baths would act on disjoint qubits and could run
+in parallel, which would reduce the depth of the dissipa-
+tive part of each step, though not the gate count, at the
+cost of N −2 additional qubits. The circuits are far be-
+yond the reach of hardware without error correction [91]:
+one trajectory for N = 2 already contains about 107 two-
+qubit gates.
+The trajectories are independent and can be dis-
+tributed over several devices, but their number is fixed
+by the required statistical precision: the statistical error
+of 1 × 105 trajectories, shown by the bands in Fig. 6(b),
+is comparable to the error of the fit. On hardware, each
+shot yields a binary outcome with variance p(1−p) ≤1/4,
+generally larger than that of the estimator used in the
+emulation, so that more shots are needed for the same
+precision. The 1 × 105 trajectories of the N = 2 calcu-
+lation thus amount to about 1.6 × 1014 T gates, and the
+corresponding calculation for N = 32 to about 5.5×1015.
+In fault-tolerant terms, the method is thus demand-
+ing in time rather than in space. The number of logical
+qubits is small compared with quantum-chemistry tar-
+gets such as FeMoco [92], which require thousands of
+logical qubits in the most efficient estimates [89]. The
+total cost, in contrast, is set by the number of time steps
+and of trajectories, which are fixed by the required dis-
+cretization and statistical errors, rather than by the com-
+pilation of a single step. At fixed precision, this cost can
+be reduced through higher-order dilated channels, which
+allow larger time steps for the same discretization error,
+or through variance-reduction techniques, which reduce
+the number of trajectories for the same statistical error;
+otherwise, the rate of magic-state production and the
+parallel execution of trajectories over several devices are
+the limiting factors.
+C.
+Comparison with other approaches
+As discussed in Secs. I and II C, other routes to non-
+Markovian dynamics on quantum hardware start from
+generators that are not completely positive, and there-
+fore require a doubled register, postselection, or the read-
+out of amplitudes. Coupled Lindblad pseudomodes avoid
+all of these requirements: each trajectory uses a single
+reusable ancilla, keeps both measurement outcomes, and
+yields the populations as ordinary measurement proba-
+bilities, and at fixed time step its cost grows linearly with
+the simulated time.
+The coupled-pseudomode equation can also be sim-
+ulated with general-purpose Lindbladian algorithms.
+Methods based on linear combinations of unitaries [93,
+94] and quantum signal processing [20, 21] require a num-
+ber of queries that grows linearly with the product of the
+simulated time and the norm of the Lindbladian, with
+only a polylogarithmic dependence on the precision, and
+randomized-dissipation methods [22] require a number
+of segments that grows quadratically with that product.
+Their favorable dependence on the precision thus comes
+with a prefactor set by the norm of a Pauli or block en-
+coding, which for bosonic baths is dominated by the jump
+operators: a truncated ladder operator contains d log2 d
+Pauli strings with coefficients growing as √n. Product
+formulas, such as the circuit of Sec. III, have a less fa-
+vorable dependence on the precision, but their cost is set
+by the number and width of the blocks, each synthesized
+from its compact operator form, rather than by the norm
+of their Pauli decomposition; their splitting error depends
+on norms of commutators of these blocks, which grow
+much more slowly with the truncation than the Pauli
+norm.
+In terms of scaling, norm-based algorithms are
+therefore superior in the precision, whereas product for-
+mulas have a much smaller prefactor for bosonic baths.
+The relevant precision is not a free parameter: there is
+no benefit in simulating the pseudomode model more ac-
+curately than the error of the fit, of order 10−3, or the
+sampling noise of the trajectories.
+In this regime, we
+therefore expect the large norm of the bosonic encoding
+
+
+17
+to outweigh the favorable precision scaling of norm-based
+algorithms, which would pay off only at much smaller
+target errors.
+For the benchmarks of this work, classical methods
+are efficient. The cost of HEOM grows with the num-
+ber of auxiliary density operators,
+ Nmax+K
+K
+
+for K ex-
+ponentials in total; for independent baths K grows lin-
+early with N, so that the hierarchy grows combinatori-
+ally with the number of sites, although free-pole decom-
+positions [67, 68] and tensor-network representations of
+the hierarchy [33–35, 95, 96] reduce this cost in practice.
+The classical propagation of the coupled-pseudomode
+model, which we use as a reference, grows exponentially
+with the number of baths, since the register gains m nq
+qubits per bath, whereas tensor-network methods such
+as DAMPF [41–43] avoid this growth when the entangle-
+ment between the system and the modes remains mod-
+erate. In the quantum circuit, in contrast, the number
+of qubits and the cost per step grow nearly linearly with
+the number of baths (Sec. V B 3), independently of the
+entanglement generated during the dynamics, and the
+dissipation damps the numerical errors, so that they do
+not accumulate over long simulated times (Fig. 7). The
+quantum approach is therefore expected to become com-
+petitive for large systems with strong system–bath cou-
+pling and long simulated times, where the entanglement
+between the system and its environment limits tensor-
+network methods; establishing the crossover requires a
+dedicated comparison for specific systems.
+In terms of fault-tolerant resources, the method re-
+quires few logical qubits (Sec. V B 3), which makes it
+a natural candidate for early fault-tolerant devices [97],
+and the non-Clifford cost of a single trajectory, 109–1011
+T gates for N = 2–32, is of the same order as that of a sin-
+gle phase-estimation run for quantum-chemistry targets
+such as FeMoco [92], about 5 × 109 Toffoli gates in the
+most efficient estimates [89]. Unlike the energy in phase
+estimation, whose precision is set by the circuit depth,
+the populations are expectation values that must be es-
+timated from repeated trajectories, whose number grows
+as the inverse square of the statistical precision. Ampli-
+tude estimation could reduce this to the inverse preci-
+sion, at the cost of a coherent implementation without
+mid-circuit measurements. Overall, the cost scales poly-
+nomially in all parameters: nearly linearly in the number
+of baths, linearly in the simulated time at fixed time step,
+logarithmically in the synthesis precision, and as the in-
+verse square of the statistical precision. These estimates
+assume logical error rates low enough for each trajectory
+to run without logical errors; the corresponding overhead
+in code distance, physical qubits, and magic-state facto-
+ries depends on the hardware and is not included. Ap-
+plications to realistic systems will further require more
+modes per bath for structured spectral densities.
+Finally, platforms with native bosonic modes offer a
+different route. In trapped ions, the pseudomodes can be
+realized directly as motional modes damped by sympa-
+thetic cooling [64], programmable simulations of bosonic
+systems have been demonstrated [98, 99], and models
+of the same class have already been simulated in this
+way [65]. This analog formulation is not covered by the
+present analysis and would require its own: the qubit en-
+coding of the modes and the errors of the splitting and
+the dilation are replaced by the noise and control errors
+of the hardware, which are not corrected. Several ele-
+ments of the construction nevertheless carry over. The
+coupled-pseudomode fit and its error are unchanged; the
+momentum basis still removes one bath exactly, now with
+the Hermitian collective couplings of Sec. IV C, which re-
+duces the number of modes required; and a rank-one dis-
+sipation matrix means that only one mode per bath needs
+to be cooled. The preferred mode basis, however, might
+be inverted: cooling a single mode is native, whereas cor-
+related dissipation over several modes is not, so that di-
+agonalizing K and keeping the coherent inter-mode cou-
+pling would be natural there, unlike in the digital cir-
+cuit. Analyzing coupled pseudomodes on such platforms,
+where the encoding overhead disappears but error correc-
+tion is unavailable, is an interesting direction for future
+work.
+VI.
+CONCLUSIONS
+We
+have
+developed
+and
+benchmarked
+quantum-
+trajectory circuits for non-Markovian open-system dy-
+namics based on coupled Lindblad pseudomodes.
+Be-
+cause the coupled-pseudomode generator is completely
+positive, each trajectory runs with a single reusable an-
+cilla, without postselection, and yields the populations
+as ordinary measurement probabilities.
+Two coupled
+modes per bath reproduce HEOM within the accuracy
+of the fit for Drude–Lorentz and Brownian baths, in-
+cluding the low-temperature corrections that indepen-
+dent Lorentzian modes cannot represent, and the opti-
+mized dissipation matrix turns out to be effectively of
+rank one, so that a single dissipative channel per bath
+suffices.
+The cost of the circuits is dominated by the structure
+of the encoding. Encoding the eigenmodes of the pseudo-
+mode Hamiltonian removes the inter-mode Pauli strings
+and is by far the most effective step, and, for identical
+baths, the discrete Fourier transform over the bath index
+removes one bath and turns the remaining couplings into
+phase waves whose propagators factorize exactly. With
+these transformations and further compilation steps, the
+cost per step at N = 2 is reduced by two orders of magni-
+tude, and the cost grows nearly linearly with the number
+of baths up to N = 32, with an advantage of the factor-
+ization that grows with N. The error budget shows that
+the Stinespring dilation requires at least a second-order
+product formula for its implementation, and that all nu-
+merical approximations remain several times below the
+error of the fit, which, together with the sampling noise,
+sets the accuracy of the method.
+In fault-tolerant terms, the method is demanding in
+
+
+18
+time rather than in space: systems of the size of the
+LH2 antenna complex require about two hundred logi-
+cal qubits, and a single trajectory requires a non-Clifford
+cost comparable to that of a phase-estimation run for
+quantum-chemistry targets, but the time evolution must
+be sampled over many trajectories. For bosonic baths,
+scaling arguments suggest that the circuit could be more
+efficient than general-purpose Lindbladian algorithms in
+the regime of precision set by the model, since the cost of
+the latter is dominated by the large norm of the qubit en-
+coding; a quantitative comparison is left for future work.
+Reducing the number of time steps through higher-order
+dilated channels and the number of trajectories through
+variance reduction are therefore the main routes to lower
+costs.
+The momentum-basis construction applies to any sys-
+tem Hamiltonian, provided that the baths are identical
+and couple through site projectors, as in standard mod-
+els of the Fenna–Matthews–Olson complex and of ring-
+shaped antenna complexes, where spatially correlated
+baths are also exactly circulant. Structured spectral den-
+sities will require more modes per bath; since a represen-
+tation with a single damped mode exists for any number
+of modes, it can be imposed directly in the fit through a
+rank-one dissipation matrix, which also reduces the num-
+ber of fit parameters. The width of each monolithic di-
+lation then grows with the number of modes per bath,
+whereas each piece of the bilinear dilation still acts on a
+single mode and the ancilla. Combining these elements
+with end-to-end fault-tolerant estimates, and comparing
+them with the cost of HEOM and tensor-network meth-
+ods for the same systems, would identify the system sizes
+at which the quantum approach becomes advantageous;
+we leave this analysis for future work.
+ACKNOWLEDGMENTS
+We thank Neill Lambert and Paul Menczel (RIKEN)
+for many insightful discussions on pseudomode meth-
+ods and their implementation on quantum computers.
+This work was supported by MEXT Q-LEAP Pro-
+gram (JPMXS0120319794), and JSPS KAKENHI Grants
+(JP23H01921).
+Computations were partly performed
+using the Research Center for Computational Science,
+Okazaki, Japan (Project: 26-IMS-C029).
+[1] H.-P. Breuer and F. Petruccione, The Theory of Open
+Quantum Systems (Oxford University Press, Oxford,
+2002).
+[2] U. Weiss, Quantum Dissipative Systems, 4th ed. (World
+Scientific, Singapore, 2012).
+[3] A. J. Leggett, S. Chakravarty, A. T. Dorsey, M. P. A.
+Fisher, A. Garg, and W. Zwerger, Dynamics of the dissi-
+pative two-state system, Rev. Mod. Phys. 59, 1 (1987).
+[4] T. C. Berkelbach and M. Thoss, Special topic on dy-
+namics of open quantum systems, J. Chem. Phys. 152,
+020401 (2020).
+[5] I. de Vega and D. Alonso, Dynamics of non-Markovian
+open quantum systems, Rev. Mod. Phys. 89, 015001
+(2017).
+[6] R. P. Feynman, Simulating physics with computers, Int.
+J. Theor. Phys. 21, 467 (1982).
+[7] S. Lloyd, Universal quantum simulators, Science 273,
+1073 (1996).
+[8] S. McArdle, S. Endo, A. Aspuru-Guzik, S. C. Benjamin,
+and X. Yuan, Quantum computational chemistry, Rev.
+Mod. Phys. 92, 015003 (2020).
+[9] B. Bauer, S. Bravyi, M. Motta, and G. K.-L. Chan,
+Quantum algorithms for quantum chemistry and quan-
+tum materials science, Chem. Rev. 120, 12685 (2020).
+[10] V. Gorini, A. Kossakowski, and E. C. G. Sudarshan,
+Completely positive dynamical semigroups of N-level sys-
+tems, J. Math. Phys. 17, 821 (1976).
+[11] G. Lindblad, On the generators of quantum dynamical
+semigroups, Commun. Math. Phys. 48, 119 (1976).
+[12] M. Kliesch, T. Barthel, C. Gogolin, M. Kastoryano, and
+J. Eisert, Dissipative quantum Church-Turing theorem,
+Phys. Rev. Lett. 107, 120501 (2011).
+[13] A. M. Childs and T. Li, Efficient simulation of sparse
+Markovian quantum dynamics, Quantum Inf. Comput.
+17, 901 (2017).
+[14] Z. Hu, R. Xia, and S. Kais, A quantum algorithm for
+evolving open quantum dynamics on quantum computing
+devices, Sci. Rep. 10, 3301 (2020).
+[15] Z. Ding, X. Li, and L. Lin, Simulating open quantum
+systems using Hamiltonian simulations, PRX Quantum
+5, 020332 (2024).
+[16] A. W. Schlimgen,
+K. Head-Marsden,
+L. M. Sager,
+P. Narang, and D. A. Mazziotti, Quantum Simulation of
+Open Quantum Systems Using a Unitary Decomposition
+of Operators, Phys. Rev. Lett. 127, 270503 (2021).
+[17] A. W. Schlimgen,
+K. Head-Marsden,
+L. M. Sager,
+P. Narang, and D. A. Mazziotti, Quantum simulation of
+the Lindblad equation using a unitary decomposition of
+operators, Phys. Rev. Res. 4, 023216 (2022).
+[18] C. Burdine and E. P. Blair, Trotterless simulation of open
+quantum systems for NISQ quantum devices, Adv. Quan-
+tum Technol. 8, 2400240 (2025).
+[19] H. Kamakari, S.-N. Sun, M. Motta, and A. J. Minnich,
+Digital Quantum Simulation of Open Quantum Systems
+Using Quantum Imaginary–Time Evolution, PRX Quan-
+tum 3, 010320 (2022).
+[20] R. Cleve and C. Wang, Efficient quantum algorithms
+for simulating Lindblad evolution, in 44th International
+Colloquium on Automata, Languages, and Programming
+(ICALP 2017), LIPIcs, Vol. 80 (2017) pp. 17:1–17:14.
+[21] X. Li and C. Wang, Simulating Markovian open quan-
+tum systems using higher-order series expansion, in 50th
+International Colloquium on Automata, Languages, and
+Programming (ICALP 2023), LIPIcs, Vol. 261 (2023) pp.
+87:1–87:20.
+[22] J. Kato, K. Wada, K. Ito, and N. Yamamoto, Expo-
+nentially accurate open quantum simulation via random-
+ized dissipation with minimal ancilla, PRX Quantum 7,
+
+
+19
+033046 (2026).
+[23] S. Peng, X. Sun, Q. Zhao, and H. Zhou, Quantum-
+trajectory-inspired Lindbladian simulation, PRX Quan-
+tum 6, 030358 (2025).
+[24] J. Dalibard, Y. Castin, and K. Mølmer, Wave-function
+approach to dissipative processes in quantum optics,
+Phys. Rev. Lett. 68, 580 (1992).
+[25] M. B. Plenio and P. L. Knight, The quantum-jump ap-
+proach to dissipative dynamics in quantum optics, Rev.
+Mod. Phys. 70, 101 (1998).
+[26] W. F. Stinespring, Positive functions on C*-algebras,
+Proc. Amer. Math. Soc. 6, 211 (1955).
+[27] Y. Tanimura and R. Kubo, Time evolution of a quan-
+tum system in contact with a nearly Gaussian-Markoffian
+noise bath, J. Phys. Soc. Jpn. 58, 101 (1989).
+[28] Y. Tanimura, Numerically “exact” approach to open
+quantum dynamics: The hierarchical equations of mo-
+tion (HEOM), J. Chem. Phys. 153, 020901 (2020).
+[29] X. Dan, E. Geva, and V. S. Batista, Simulating non-
+Markovian quantum dynamics on NISQ computers using
+the hierarchical equations of motion, J. Chem. Theory
+Comput. 21, 1530 (2025).
+[30] D. An, A. M. Childs, and L. Lin, Quantum Algorithm
+for Linear Non-unitary Dynamics with Near-Optimal De-
+pendence on All Parameters, Commun. Math. Phys. 407,
+19 (2026).
+[31] A. Seneviratne, P. L. Walters, and F. Wang, Exact Non-
+Markovian Quantum Dynamics on the NISQ Device Us-
+ing Kraus Operators, ACS Omega 9, 9666 (2024).
+[32] M.
+Gajewski,
+A.
+D.
+Somoza,
+G.
+Schmiedinghoff,
+P. Stadler, M. Marthaler, and B. Horstmann, Simulat-
+ing electron transfer on noisy quantum computers, Nat.
+Commun. 17, 4779 (2026).
+[33] R. Borrelli and S. Dolgov, Expanding the range of hier-
+archical equations of motion by tensor-train implemen-
+tation, J. Phys. Chem. B 125, 5397 (2021).
+[34] H. Takahashi and R. Borrelli, Tensor-train format hierar-
+chical equations of motion formalism: Charge transfer in
+organic semiconductors via dissipative Holstein models,
+J. Chem. Theory Comput. 20, 7052 (2024).
+[35] Y. Ke, R. Borrelli, and M. Thoss, Hierarchical equations
+of motion approach to hybrid fermionic and bosonic en-
+vironments: Matrix product state formulation in twin
+space, J. Chem. Phys. 156, 194102 (2022).
+[36] J. Prior, A. W. Chin, S. F. Huelga, and M. B. Plenio,
+Efficient simulation of strong system-environment inter-
+actions, Phys. Rev. Lett. 105, 050404 (2010).
+[37] D. Tamascelli, A. Smirne, J. Lim, S. F. Huelga, and
+M. B. Plenio, Efficient simulation of finite-temperature
+open quantum systems, Phys. Rev. Lett. 123, 090402
+(2019).
+[38] A. Strathearn, P. Kirton, D. Kilda, J. Keeling, and B. W.
+Lovett, Efficient non-Markovian quantum dynamics us-
+ing time-evolving matrix product operators, Nat. Com-
+mun. 9, 3322 (2018).
+[39] H. Wang and M. Thoss, Multilayer formulation of the
+multiconfiguration time-dependent Hartree theory, J.
+Chem. Phys. 119, 1289 (2003).
+[40] A.
+H.
+Werner,
+D.
+Jaschke,
+P.
+Silvi,
+M.
+Kliesch,
+T. Calarco, J. Eisert, and S. Montangero, Positive Tensor
+Network Approach for Simulating Open Quantum Many-
+Body Systems, Phys. Rev. Lett. 116, 237201 (2016).
+[41] A. D. Somoza, O. Marty, J. Lim, S. F. Huelga, and M. B.
+Plenio, Dissipation-assisted matrix product factorization,
+Phys. Rev. Lett. 123, 100502 (2019).
+[42] N. Lorenzoni, N. Cho, J. Lim, D. Tamascelli, S. F.
+Huelga, and M. B. Plenio, Systematic coarse graining of
+environments for the nonperturbative simulation of open
+quantum systems, Phys. Rev. Lett. 132, 100403 (2024).
+[43] N. Lorenzoni, T. Lacroix, J. Lim, D. Tamascelli, S. F.
+Huelga, and M. B. Plenio, Full microscopic simulations
+uncover persistent quantum effects in primary photosyn-
+thesis, Sci. Adv. 11, eady6751 (2025).
+[44] B. M. Garraway, Nonperturbative decay of an atomic sys-
+tem in a cavity, Phys. Rev. A 55, 2290 (1997).
+[45] B. J. Dalton, S. M. Barnett, and B. M. Garraway, Theory
+of pseudomodes in quantum optical processes, Phys. Rev.
+A 64, 053813 (2001).
+[46] D. Tamascelli, A. Smirne, S. F. Huelga, and M. B. Plenio,
+Nonperturbative treatment of non-Markovian dynamics
+of open quantum systems, Phys. Rev. Lett. 120, 030402
+(2018).
+[47] F. Mascherpa, A. Smirne, S. F. Huelga, and M. B. Plenio,
+Open systems with error bounds: Spin-boson model with
+spectral density variations, Phys. Rev. Lett. 118, 100401
+(2017).
+[48] R. Trivedi, D. Malz, and J. I. Cirac, Convergence guaran-
+tees for discrete mode approximations to non-Markovian
+quantum baths, Phys. Rev. Lett. 127, 250404 (2021).
+[49] J. Hu, R.-X. Xu, and Y. Yan, Communication: Pad´e
+spectrum decomposition of Fermi function and Bose
+function, J. Chem. Phys. 133, 101106 (2010).
+[50] N. Lambert, S. Ahmed, M. Cirio, and F. Nori, Mod-
+elling the ultra-strongly coupled spin-boson model with
+unphysical modes, Nat. Commun. 10, 3721 (2019).
+[51] M. Cirio, S. Luo, P. Liang, F. Nori, and N. Lambert,
+Modeling the unphysical pseudomode model with phys-
+ical ensembles: Simulation, mitigation, and restructur-
+ing of non-Markovian quantum noise, Phys. Rev. Res. 6,
+033083 (2024).
+[52] P. Menczel, K. Funo, M. Cirio, N. Lambert, and F. Nori,
+Non-Hermitian pseudomodes for strongly coupled open
+quantum systems: Unravelings, correlations, and ther-
+modynamics, Phys. Rev. Res. 6, 033237 (2024).
+[53] G. Park, Z. Huang, Y. Zhu, C. Yang, G. K.-L. Chan,
+and L. Lin, Quasi-Lindblad pseudomode theory for open
+quantum systems, Phys. Rev. B 110, 195148 (2024).
+[54] A. Dorda, M. Nuss, W. von der Linden, and E. Arrigoni,
+Auxiliary master equation approach to nonequilibrium
+correlated impurities, Phys. Rev. B 89, 165105 (2014).
+[55] A. Dorda, M. Ganahl, H. G. Evertz, W. von der Linden,
+and E. Arrigoni, Auxiliary master equation approach
+within matrix product states: Spectral properties of the
+nonequilibrium Anderson impurity model, Phys. Rev. B
+92, 125145 (2015).
+[56] F. Mascherpa, A. Smirne, A. D. Somoza, P. Fern´andez-
+Acebal, S. Donadi, D. Tamascelli, S. F. Huelga, and M. B.
+Plenio, Optimized auxiliary oscillators for the simulation
+of general open quantum systems, Phys. Rev. A 101,
+052108 (2020).
+[57] G. Pleasance, B. M. Garraway, and F. Petruccione, Gen-
+eralized theory of pseudomodes for exact descriptions of
+non-Markovian quantum processes, Phys. Rev. Res. 2,
+043058 (2020).
+[58] M. Lednev, F. J. Garc´ıa-Vidal, and J. Feist, Lindblad
+master equation capable of describing hybrid quantum
+systems in the ultrastrong coupling regime, Phys. Rev.
+Lett. 132, 106902 (2024).
+
+
+20
+[59] Z. Huang, G. Park, G. K.-L. Chan, and L. Lin, Coupled
+Lindblad pseudomode theory for simulating open quan-
+tum systems, Phys. Rev. Lett. 136, 090403 (2026).
+[60] K. M¨uller and W. T. Strunz, One-to-one correspon-
+dence between hierarchical equations of motion and
+pseudomodes
+for
+open
+quantum
+system
+dynamics,
+arXiv:2604.06466 (2026).
+[61] F. Gallina, M. Bruschi, R. Cacciari, and B. Fresch, Simu-
+lating non-Markovian dynamics in multidimensional elec-
+tronic spectroscopy via quantum algorithm, J. Chem.
+Theory Comput. 20, 10588 (2024).
+[62] H. M. Christensen, J. Agerskov, and F. Nathan, Ancilla-
+train quantum algorithm for simulating non-Markovian
+open quantum systems, Phys. Rev. A 114, 042422
+(2026).
+[63] D. Kim and B. Singh, Quantum simulation of Markovian
+and non-Markovian open quantum dynamics in heavy-
+ion collisions, arXiv:2608.31173 (2026).
+[64] A. Lemmer, C. Cormick, D. Tamascelli, T. Schaetz, S. F.
+Huelga, and M. B. Plenio, A trapped-ion simulator for
+spin-boson models with structured environments, New J.
+Phys. 20, 073002 (2018).
+[65] V. So, M. Duraisamy Suganthi, A. Menon, M. Zhu,
+R. Zhuravel, H. Pu, P. G. Wolynes, J. N. Onuchic, and
+G. Pagano, Trapped-ion quantum simulation of electron
+transfer models with tunable dissipation, Sci. Adv. 10,
+eads8011 (2024).
+[66] M. Cainelli, R. Borrelli, and Y. Tanimura, Effect of mixed
+Frenkel and charge transfer states in time-gated fluores-
+cence spectra of perylene bisimides H-aggregates: Hier-
+archical equations of motion approach, J. Chem. Phys.
+157, 084103 (2022).
+[67] M. Xu, Y. Yan, Q. Shi, J. Ankerhold, and J. T. Stock-
+burger, Taming quantum noise for efficient low temper-
+ature simulations of open quantum systems, Phys. Rev.
+Lett. 129, 230601 (2022).
+[68] M. Xu, V. Vadimov, M. Krug, J. T. Stockburger, and
+J. Ankerhold, A universal framework for quantum dissi-
+pation: Minimally extended state space and exact time-
+local dynamics, arXiv:2307.16790 (2023).
+[69] H. Takahashi, S. Rudge, C. Kaspar, M. Thoss, and
+R. Borrelli, High accuracy exponential decomposition of
+bath correlation functions for arbitrary and structured
+spectral densities: Emerging methodologies and new ap-
+proaches, J. Chem. Phys. 160, 204105 (2024).
+[70] T. Ikeda and G. D. Scholes, Generalization of the hierar-
+chical equations of motion theory for efficient calculations
+with arbitrary correlation functions, J. Chem. Phys. 152,
+204101 (2020).
+[71] I. S. Dunn, R. Tempelaar, and D. R. Reichman, Remov-
+ing instabilities in the hierarchical equations of motion:
+Exact and approximate projection approaches, J. Chem.
+Phys. 150, 184109 (2019).
+[72] Y. Yan, T. Xing, and Q. Shi, A new method to improve
+the numerical stability of the hierarchical equations of
+motion for discrete harmonic oscillator modes, J. Chem.
+Phys. 153, 204109 (2020).
+[73] M. Krug and J. Stockburger, On stability issues of the
+HEOM method, Eur. Phys. J. Spec. Top. 232, 3219
+(2023).
+[74] B. Donvil and P. Muratore-Ginanneschi, Quantum tra-
+jectory framework for general time-local master equa-
+tions, Nat. Commun. 13, 4140 (2022).
+[75] M. R. Hush, I. Lesanovsky, and J. P. Garrahan, Generic
+map from non-Lindblad to Lindblad master equations,
+Phys. Rev. A 91, 032113 (2015).
+[76] T. Liu, J.-G. Liu, and H. Fan, Probabilistic nonunitary
+gate in imaginary time evolution, Quantum Inf. Process.
+20, 204 (2021).
+[77] T. Kosugi, Y. Nishiya, H. Nishi, and Y.-i. Matsushita,
+Imaginary-time evolution using forward and backward
+real-time evolution with a single ancilla: First-quantized
+eigensolver algorithm for quantum chemistry, Phys. Rev.
+Res. 4, 033121 (2022).
+[78] M. A. Nielsen and I. L. Chuang, Quantum Computation
+and Quantum Information, 10th ed. (Cambridge Univer-
+sity Press, Cambridge, 2010).
+[79] M. Suzuki, General theory of fractal path integrals
+with applications to many-body theories and statistical
+physics, J. Math. Phys. 32, 400 (1991).
+[80] A. M. Childs, Y. Su, M. C. Tran, N. Wiebe, and S. Zhu,
+Theory of Trotter error with commutator scaling, Phys.
+Rev. X 11, 011020 (2021).
+[81] A.
+Macridin,
+P.
+Spentzouris,
+J.
+Amundson,
+and
+R. Harnik, Digital quantum computation of fermion-
+boson interacting systems, Phys. Rev. A 98, 042312
+(2018).
+[82] N. P. D. Sawaya, T. Menke, T. H. Kyaw, S. Johri,
+A. Aspuru-Guzik, and G. G. Guerreschi, Resource-
+efficient digital quantum simulation of d-level systems
+for photonic, vibrational, and spin-s Hamiltonians, npj
+Quantum Inf. 6, 49 (2020).
+[83] O. Di Matteo, A. McCoy, P. Gysbers, T. Miyagi, R. M.
+Woloshyn, and P. Navr´atil, Improving Hamiltonian en-
+codings with the Gray code, Phys. Rev. A 103, 042405
+(2021).
+[84] V. V. Shende, S. S. Bullock, and I. L. Markov, Synthesis
+of quantum-logic circuits, IEEE Trans. Comput.-Aided
+Des. Integr. Circuits Syst. 25, 1000 (2006).
+[85] A. Javadi-Abhari,
+M. Treinish,
+K. Krsulich,
+C. J.
+Wood, J. Lishman, J. Gacon, S. Martiel, P. D. Na-
+tion,
+L. S. Bishop,
+A. W. Cross,
+B. R. Johnson,
+and J. M. Gambetta, Quantum computing with Qiskit,
+arXiv:2405.08810 (2024).
+[86] A. Ishizaki and G. R. Fleming, Theoretical examina-
+tion of quantum coherence in a photosynthetic system at
+physiological temperature, Proc. Natl. Acad. Sci. U.S.A.
+106, 17255 (2009).
+[87] D. Wecker, B. Bauer, B. K. Clark, M. B. Hastings, and
+M. Troyer, Gate count estimates for performing quantum
+chemistry on small quantum computers, Phys. Rev. A 90,
+022305 (2014).
+[88] R. Babbush,
+N. Wiebe,
+J. McClean,
+J. McClain,
+H. Neven, and G. K.-L. Chan, Low-Depth Quantum Sim-
+ulation of Materials, Phys. Rev. X 8, 011044 (2018).
+[89] J. Lee, D. W. Berry, C. Gidney, W. J. Huggins, J. R. Mc-
+Clean, N. Wiebe, and R. Babbush, Even more efficient
+quantum computations of chemistry through tensor hy-
+percontraction, PRX Quantum 2, 030305 (2021).
+[90] N. J. Ross and P. Selinger, Optimal ancilla-free Clif-
+ford+T approximation of z-rotations, Quantum Inf.
+Comput. 16, 901 (2016).
+[91] J. Preskill, Quantum Computing in the NISQ era and
+beyond, Quantum 2, 79 (2018).
+[92] M. Reiher, N. Wiebe, K. M. Svore, D. Wecker, and
+M. Troyer, Elucidating reaction mechanisms on quan-
+tum computers, Proc. Natl. Acad. Sci. U.S.A. 114, 7555
+(2017).
+
+
+21
+[93] A. M. Childs and N. Wiebe, Hamiltonian simulation us-
+ing linear combinations of unitary operations, Quantum
+Inf. Comput. 12, 901 (2012).
+[94] D. W. Berry, A. M. Childs, R. Cleve, R. Kothari, and
+R. D. Somma, Simulating Hamiltonian Dynamics with a
+Truncated Taylor Series, Phys. Rev. Lett. 114, 090502
+(2015).
+[95] Q. Shi, Y. Xu, Y. Yan, and M. Xu, Efficient propaga-
+tion of the hierarchical equations of motion using the ma-
+trix product state method, J. Chem. Phys. 148, 174102
+(2018).
+[96] R.
+Borrelli,
+Density
+matrix
+dynamics
+in
+twin-
+formulation:
+An
+efficient
+methodology
+based
+on
+tensor-train
+representation
+of
+reduced
+equations
+of
+motion, J. Chem. Phys. 150, 234102 (2019).
+[97] A. Katabarwa, K. Gratsea, A. Caesura, and P. D.
+Johnson, Early fault-tolerant quantum computing, PRX
+Quantum 5, 020101 (2024).
+[98] W. Chen, Y. Lu, S. Zhang, K. Zhang, G. Huang, M. Qiao,
+X. Su, J. Zhang, J.-N. Zhang, L. Banchi, M. S. Kim, and
+K. Kim, Scalable and programmable phononic network
+with trapped ions, Nat. Phys. 19, 877 (2023).
+[99] O. Katz and C. Monroe, Programmable quantum simu-
+lations of bosonic systems with trapped ions, Phys. Rev.
+Lett. 131, 033604 (2023).
