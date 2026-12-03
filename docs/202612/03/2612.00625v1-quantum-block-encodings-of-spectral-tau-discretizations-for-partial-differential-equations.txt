@@ -1,0 +1,1895 @@
+Title: Quantum Block Encodings of Spectral Tau Discretizations for Partial Differential Equations
+
+URL Source: https://arxiv.org/pdf/2612.00625v1
+
+Published Time: Wed, 02 Dec 2026 02:06:02 GMT
+
+Number of Pages: 24
+
+Markdown Content:
+QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PARTIAL DIFFERENTIAL EQUATIONS ∗
+
+XINYU LIU † , KAIFENG BU † ‡ , AND XIANGXIONG ZHANG §
+
+Abstract. We present explicit quantum block encodings of spectral tau discretizations for boundary value problems in arbitrary dimensions, for use in quantum linear system algorithms. The construction is based on the tau method in Jacobi coefficient space, which leads to banded matrices with one additional row per boundary condition. This structure allows the differential operator and the boundary conditions to be encoded by separate circuits. The encodings handle variable coefficients and general boundary conditions, including nonlocal ones. Boundary conditions can be replaced without changing the circuit for the operator. The gate count per call grows linearly with the number of coefficients per dimension, and nearly linearly with the dimension for the Laplacian. Numerical experiments in one to three dimensions show spectral convergence and confirm that the circuits reproduce the tau matrices to rounding error. The encodings offer the potential for spectrally accurate quantum solvers for boundary value problems with general boundary conditions. 
+
+Key words. block encoding, quantum linear system algorithms, spectral methods, tau method, boundary conditions, variable coefficients 
+
+MSC codes. 65N35, 68Q12, 81P68 
+
+1. Introduction. Boundary value problems for partial differential equations (PDEs) arise throughout science and engineering. Their numerical solution suffers from the curse of dimensionality: with N unknowns per dimension, a tensor-product discretization has N d unknowns in d dimensions. Classical solvers must store all of them unless the solution admits a low-rank approximation [4, 37]. In contrast, a quan-tum state holds them in the amplitudes of d log 2 N qubits. This has motivated quan-tum algorithms for linear ordinary differential equations [2, 3] and for PDEs ranging from the Poisson and heat equations to electromagnetic scattering [7, 27, 13, 28, 21]; see [25] for an overview. Comparisons with classical solvers indicate that the quantum speedup grows with the dimension [28] and is at most polynomial when the dimension is fixed [28, 27]. With such limited speedups, a quantum solver needs a discretization that is accurate with few unknowns and an efficient circuit for its matrix. Many quantum solvers for PDEs rely on a quantum linear system algorithm [19, 9, 14]. Such an algorithm makes repeated calls to a block encoding of the matrix, a unitary circuit whose top-left block is the matrix divided by a normalization factor [17, 14]. Explicit block encodings have been constructed for finite-difference and related grid-based discretizations with various local boundary conditions [22, 18, 8, 20, 5, 26], in some cases with polylogarithmically many gates per call [22, 18, 20]. Although such circuits can be efficient, discretizations of fixed order converge only algebraically, so N must grow polynomially in 1 /ε to reach an accuracy ε.Spectral methods can converge exponentially for smooth solutions, requiring only 
+
+N = O(log(1 /ε )) unknowns per dimension [41]. Quantum spectral methods exploit this property [10, 11, 16, 42]. However, for non-periodic problems they have mostly been limited to Dirichlet boundary conditions and constant coefficients. The extension 
+
+> ∗
+
+Funding: K. B. was supported by NSF grant DMS-2606749. X.Z. was supported by a Simons Foundation Travel Support for Mathematicians grant (SFI-MPS-TSM-00021912). 
+
+> †
+
+Department of Mathematics, The Ohio State University, Columbus, OH (liu.12165@osu.edu, bu.115@osu.edu). 
+
+> ‡
+
+Department of Physics, Harvard University, Cambridge, MA. 
+
+> §
+
+Department of Mathematics, Purdue University, West Lafayette, IN (zhan1966@purdue.edu). 1arXiv:2612.00625v1 [math.NA] 1 Dec 2026 2 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+to Neumann or mixed boundary conditions and to variable coefficients was posed as an open question in [11], because the quantum Fourier transform no longer yields a sparse system in these cases. The exceptions use homogeneous or pointwise constraints [43, 32, 33] or assume oracles for the coefficients [34]. Moreover, spectral discretizations are expected to be harder to block encode than finite differences, since their matrices lack a sparse and regularly repeating structure [22]. In this paper, we consider the tau method in Jacobi coefficient space [23, 31], which has a sparse structure of its own. There, differentiation, basis conversion, and multiplication by a polynomial are banded [31, 30], so variable coefficients given by polynomials preserve this structure. Each boundary condition replaces one row [31]. The one-dimensional tau matrix is therefore a banded matrix plus one rank-one row per boundary condition, and the d-dimensional tau matrix is assembled from these two parts by tensor products. Local and nonlocal boundary conditions differ only in the boundary rows, and nonhomogeneous data enter only the right-hand side. The main contribution of this work is a set of explicit block encodings for this discretization, with variable coefficients and general boundary conditions in arbitrary dimensions. Using standard primitives [17, 6, 38], we encode the banded part diagonal by diagonal and each boundary row by a rank-one circuit, and combine the two by a linear combination of unitaries (LCU) [12]. Variable coefficients are handled by the same construction without requiring oracles for the coefficients. The circuits for the operator and for the boundary conditions are independent, so either can be replaced without changing the other. Such a separation is known for grid discretizations with local boundary conditions [22, 18, 35] and for homogeneous point and line constraints in Chebyshev coefficient space [43]. To the best of our knowledge, this is the first explicit block encoding of a spectral discretization of non-periodic problems in which general boundary conditions, local or nonlocal, can be replaced directly. We show that one call to the encoding requires a number of gates that is linear in N and polynomial in d. For the Laplacian, we introduce a shared encoding that applies the basis conversions once for all axes and reduces this number from O(d2N )to O(dN + d log 2 d). As a demonstration, we consider boundary value problems in one to three dimensions with different boundary conditions and variable coefficients. The discretization converges spectrally, and the simulated circuits reproduce the tau matrices to rounding error. The paper is organized as follows. Section 2 formulates the boundary value prob-lems and the tau method. Section 3 constructs the block encodings in one and d
+
+dimensions. Section 4 analyzes the gate complexity and relates the number of calls to the effective condition number. Section 5 presents the numerical experiments, and section 6 concludes the paper. 
+
+2. Problem formulation and preliminaries. 2.1. Boundary value problem. We first consider the one-dimensional problem on Ω = [ −1, 1], (2.1) Lu := 
+
+> s
+
+X
+
+> j=0
+
+ρj (x) dj udx j = f, Bi[u] = gi, i = 1 , . . . , s, 
+
+where L is a differential operator of order s, each ρj is a polynomial, and the Bi are real linear functionals, as in Dirichlet, Neumann, Robin, mixed, integral, or multipoint conditions. For the multidimensional domain Ω = [ −1, 1] d, we consider differential operators QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 3with nsep separable terms that (2.2) Lu := 
+
+nsep 
+
+X
+
+> p=1
+
+Lp, 1 ⊗ · · · ⊗ L p,d 
+
+
+
+u = f, Lp,i =
+
+> si
+
+X
+
+> j=0
+
+ρp,i,j (xi) ∂jxi ,
+
+with boundary conditions (2.3) Bi,j [u] = gi,j , i = 1 , . . . , d, j = 1 , . . . , s i.
+
+Here si is the order of L in the coordinate xi, and each ρp,i,j is a polynomial. The functional Bi,j acts on this coordinate as in (2.1) and the boundary data gi,j depend only on the other d − 1 coordinates. The form (2.2) also covers polynomial coefficients in several coordinates, which are finite sums of products of one-variable polynomials. 
+
+2.2. Jacobi polynomials and banded assembly. 
+
+Definition 2.1 (Jacobi polynomials). For α, β > −1, the Jacobi polynomials 
+
+{P (α,β ) 
+
+> n
+
+}n≥0 are orthogonal on [−1, 1] with respect to the weight ω(α,β )(x) = (1 −
+
+x)α(1 + x)β :
+
+Z 1
+
+> −1
+
+P (α,β ) 
+
+> m
+
+P (α,β ) 
+
+> n
+
+ω(α,β ) dx = h(α,β ) 
+
+> n
+
+δmn .
+
+We use the normalization 
+
+P (α,β ) 
+
+> n
+
+(1) = 
+
+n + αn
+
+
+
+.
+
+We approximate the solution of (2.1) by 
+
+uN (x) =  
+
+> N−1
+
+X
+
+> k=0
+
+ˆukP (α,β ) 
+
+> k
+
+(x), ˆu = (ˆ u0, . . . , ˆuN −1)T .
+
+To represent derivatives in coefficient space, we use the classical Jacobi differentiation identity [39, 36]: for j ≥ 1, (2.4) dj
+
+dx j P (α,β ) 
+
+> k
+
+(x) = 
+
+
+
+Γ( k + α + β + j + 1) 2j Γ( k + α + β + 1) P (α+j,β +j) 
+
+> k−j
+
+(x), k ≥ j, 
+
+0, k < j. 
+
+Thus differentiation lowers the polynomial degree by j and shifts both Jacobi param-eters by j.For 1 ≤ j ≤ s, define the coefficient differentiation matrix D(α,β ) 
+
+> j
+
+by 
+
+h
+
+D(α,β )
+
+> j
+
+i
+
+> k−j,k
+
+= Γ( k + α + β + j + 1) 2j Γ( k + α + β + 1) , j ≤ k < N, 
+
+with all other entries zero. Set D(α,β )0 = IN . Then 
+
+dj
+
+dx j uN (x) =  
+
+> N−1
+
+X
+
+> k=0
+
+
+
+D(α,β ) 
+
+> j
+
+ˆu
+
+
+
+> k
+
+P (α+j,β +j) 
+
+> k
+
+(x), 0 ≤ j ≤ s. 
+
+Hence D(α,β ) 
+
+> j
+
+maps the coefficients of uN in the ( α, β ) basis to those of its jth derivative in the ( α + j, β + j) basis. 4 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+Since L combines derivatives of different orders, its terms are represented in dif-ferent Jacobi bases. We therefore convert their coefficients to a common basis before forming the coefficient matrix of L. For λ = 0 , . . . , s − 1, define the one-step upward conversion matrix Sλ [30] by [Sλ]ij =
+
+
+
+1, i = j = 0 ,
+
+(j + α + β + 2 λ + 1)( j + α + β + 2 λ + 2) (2 j + α + β + 2 λ + 1)(2 j + α + β + 2 λ + 2) , i = j ≥ 1,
+
+(α − β)( j + α + β + 2 λ + 1) (2 j + α + β + 2 λ)(2 j + α + β + 2 λ + 2) , i = j − 1, j ≥ 1,
+
+− (j + α + λ)( j + β + λ)(2 j + α + β + 2 λ)(2 j + α + β + 2 λ + 1) , i = j − 2, j ≥ 2,
+
+0, otherwise .
+
+Here i and j index the output and input coefficients, respectively, with 0 ≤ i, j < N .The matrix Sλ converts coefficients from the ( α + λ, β + λ) basis to the ( α + λ + 1 , β +
+
+λ + 1) basis while preserving the represented polynomial. Products of these matrices express all derivative terms in the common ( α + s, β + s) basis. Define 
+
+Cj→s := 
+
+(
+
+Ss−1Ss−2 · · · Sj , 0 ≤ j < s, IN , j = s. 
+
+The rightmost factor acts first. Thus Cj→s converts coefficients from the ( α + j, β + j)basis to the ( α + s, β + s) basis. Let Mρj ∈ RN ×N be the matrix of multiplication by ρj in the ( α + s, β + s)basis: [Mρj ]ik is the coefficient of P (α+s,β +s) 
+
+> i
+
+in ρj P (α+s,β +s) 
+
+> k
+
+, 0 ≤ i, k < N . By orthogonality, [ Mρj ]ik = 0 for |i − k| > deg ρj [31, 30]. The coefficient matrix of L is (2.5) LN := 
+
+> s
+
+X
+
+> j=0
+
+Mρj Cj→sD(α,β ) 
+
+> j
+
+.
+
+Since Cj→sD(α,β ) 
+
+> j
+
+does not raise the degree, LN is the leading N ×N block of the semi-infinite matrix representing L; multiplying before converting can truncate high-degree modes and the result need not be this leading block [31]. Nonpolynomial coefficients can be treated in the same way after replacing them by their Chebyshev interpolants [41]. For a nonzero matrix A, define its bandwidth by 
+
+w(A) := max {| i − j| : Aij ̸ = 0 },
+
+and set w(0) = 0. 
+
+Proposition 2.2 (Banded operator matrix). Let α, β > −1 and N > s . Every nonzero entry [LN ]ik satisfies 
+
+(2.6) − max  
+
+> j:ρj̸=0
+
+{2s − j + deg ρj } ≤ i − k ≤ max  
+
+> j:ρj̸=0
+
+{deg ρj − j}.
+
+In particular, w(LN ) ≤ max  
+
+> j:ρj̸=0
+
+{2s − j + deg ρj }, which is independent of N and at most 2s for constant coefficients. QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 5
+
+Proof. In the jth term of (2.5), D(α,β ) 
+
+> j
+
+shifts entries by j rows toward smaller row indices, each of the s − j factors of Cj→s by at most two more, and Mρj by at most deg ρj rows in either direction, which gives (2.6). Bounds of this type are standard for ultraspherical and Jacobi discretizations [31, 30]. 
+
+2.3. The tau method. 2.3.1. One-dimensional formulation. Define the weighted inner product 
+
+⟨u, v ⟩ω(α+s,β +s) := 
+
+Z 1
+
+> −1
+
+(1 − x)α+s(1 + x)β+su(x)v(x) dx. 
+
+The tau method seeks the approximation uN that satisfies 
+
+D
+
+LuN − f, P (α+s,β +s)
+
+> i
+
+E 
+
+> ω(α+s,β +s)
+
+= 0 , 0 ≤ i < N − s, (2.7a) 
+
+Bi[uN ] = gi, 1 ≤ i ≤ s. (2.7b) The s boundary conditions replace the residual tests with N − s ≤ i < N .Since LN is a leading block, orthogonality makes (2.7a) equivalent to  
+
+> N−1
+
+X
+
+> j=0
+
+[LN ]ij ˆuj = ˆfi, 0 ≤ i < N − s, 
+
+where ˆfi = 1
+
+> h(α+s,β +s)
+> i
+
+D
+
+f, P (α+s,β +s)
+
+> i
+
+E 
+
+> ω(α+s,β +s)
+
+. The boundary equations take the form  
+
+> N−1
+
+X
+
+> j=0
+
+Bi[P (α,β ) 
+
+> j
+
+]ˆ uj = gi, 1 ≤ i ≤ s. 
+
+For endpoint conditions, the entries Bi[P (α,β ) 
+
+> k
+
+] follow from (2.4) and the endpoint values P (α,β ) 
+
+> k
+
+(1) =  k+αk
+
+ and P (α,β ) 
+
+> k
+
+(−1) = ( −1) k k+βk
+
+; a multipoint condition on 
+
+u(1) − γu (ξ) with ξ ∈ (−1, 1) uses the values P (α,β ) 
+
+> k
+
+(ξ). For an integral condition, the polynomial identity P (α,β ) 
+
+> k
+
+= 2 
+
+> k+α+βddx
+
+P (α−1,β −1)  
+
+> k+1
+
+gives 
+
+Z 1
+
+> −1
+
+P (α,β ) 
+
+> k
+
+dx =
+
+
+
+2, k = 0 ,α − β, k = 1 ,
+
+2(α)k+1 + ( −1) k(β)k+1 
+
+
+
+(k + α + β)( k + 1)! , k ≥ 2,
+
+where ( a)n = a(a + 1) · · · (a + n − 1). This row is dense in general; for Legendre polynomials only its first entry is nonzero. Combining these equations gives the tau matrix [Aτ ]ij := 
+
+(
+
+[LN ]ij , 0 ≤ i < N − s, 
+
+Bi−N +s+1 [P (α,β ) 
+
+> j
+
+], N − s ≤ i < N, 0 ≤ j < N. 
+
+With Pbulk := diag( IN −s, 0s), we write 
+
+Aτ = Abulk + ABC ,6 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+where Abulk = Pbulk LN and ABC = Aτ − Abulk . Here Abulk contains the first N − s
+
+banded residual rows, while ABC contains the final s boundary rows and can be dense. The resulting linear system is 
+
+Aτ ˆu = bτ ,
+
+where bτ = ( ˆf0, . . . , ˆfN −s−1, g 1, . . . , g s)T .
+
+2.3.2. Multidimensional formulation. Let x = ( x1, . . . , x d) ∈ Ω = [ −1, 1] d.On each axis i, choose αi, β i > −1 and use N > s i Jacobi polynomials. The approxi-mation is 
+
+uN (x) =  
+
+> N−1
+
+X
+
+> k1=0
+
+· · ·  
+
+> N−1
+
+X
+
+> kd=0
+
+Uk1,...,k d
+
+> d
+
+Y
+
+> i=1
+
+P (αi,β i) 
+
+> ki
+
+(xi), U ∈ RN ×···× N .
+
+Applying (2.5) to each factor Lp,i in (2.2) gives 
+
+Lp,i,N =
+
+> si
+
+X
+
+> j=0
+
+Mρp,i,j C(i) 
+
+> j→si
+
+D(αi,β i) 
+
+> j
+
+.
+
+Here the superscript ( i) refers to the parameters ( αi, β i). The matrix Lp,i,N repre-sents Lp,i with output coefficients in the ( αi + si, β i + si) basis and is banded by Proposition 2.2. For each multi-index l = ( l1, . . . , l d) with 0 ≤ li < N − si, impose the residual condition (2.8) 
+
+Z
+
+> Ω
+
+(LuN − f )( x)
+
+> d
+
+Y
+
+> i=1
+
+h
+
+P (αi+si,β i+si) 
+
+> li
+
+(xi)ω(αi+si,β i+si)(xi)
+
+i
+
+dx = 0 .
+
+Define the coefficients of f in the same tensor-product basis by 
+
+Fl := 
+
+R 
+
+> Ω
+
+f (x) Qdi=1 
+
+h
+
+P (αi+si,β i+si) 
+
+> li
+
+(xi)ω(αi+si,β i+si)(xi)
+
+i
+
+dx 
+
+Qdi=1 h(αi+si,β i+si)
+
+> li
+
+, 0 ≤ li < N. 
+
+Let F = ( Fl) ∈ RN ×···× N . By product orthogonality, (2.8) is equivalent to  
+
+> N−1
+
+X
+
+> k1=0
+
+· · ·  
+
+> N−1
+
+X
+
+> kd=0
+> nsep
+
+X
+
+> p=1
+> d
+
+Y
+
+> i=1
+
+[Lp,i,N ]liki
+
+!
+
+Uk1,...,k d = Fl, 0 ≤ li < N − si.
+
+For each axis, define Pbulk ,i = diag( IN −si , 0si ). With the last tensor index varying fastest, the bulk matrix is (2.9) A(d)bulk := 
+
+> d
+
+O
+
+> i=1
+
+Pbulk ,i 
+
+! nsep 
+
+X
+
+> p=1
+> d
+
+O
+
+> i=1
+
+Lp,i,N 
+
+!
+
+.
+
+Thus the retained residual equations can be written as 
+
+A(d)bulk vec( U) = 
+
+> d
+
+O
+
+> i=1
+
+Pbulk ,i 
+
+!
+
+vec( F ).QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 7The projector retains dQ
+
+> i=1
+
+(N − si) residual rows and sets all remaining rows to zero. For each axis i, embed its boundary functionals into ABC ,i ∈ RN ×N :[ABC ,i ]lk := 
+
+(0, 0 ≤ l < N − si,
+
+Bi,l −N +si+1 [P (αi,β i) 
+
+> k
+
+], N − si ≤ l < N, 0 ≤ k < N. 
+
+Fix the axis order 1 , . . . , d and define (2.10) A(d)BC := 
+
+> d
+
+X
+
+> i=1
+
+O
+
+> i′<i
+
+Pbulk ,i ′
+
+!
+
+⊗ ABC ,i ⊗ O
+
+> i′>i
+
+IN
+
+!
+
+,
+
+where empty tensor products are omitted. The term associated with axis i occupies precisely the rows satisfying 
+
+li′ < N − si′ for all i′ < i, li ≥ N − si.
+
+Thus each non-bulk row is assigned to the first axis whose index lies in a boundary-row position. The assignments are disjoint and fill all N d − dQ
+
+> i=1
+
+(N − si) non-bulk rows. The multidimensional tau matrix is 
+
+A(d) 
+
+> τ
+
+:= A(d)bulk + A(d)BC .
+
+The right-hand side b(d) 
+
+> τ
+
+contains Fl in the bulk rows and, in the boundary rows, the coefficients of gi,j in the original Jacobi bases, with the same row assignment. The resulting system is (2.11) A(d) 
+
+> τ
+
+ˆu = b(d) 
+
+> τ
+
+, ˆu := vec( U).
+
+We assume that A(d) 
+
+> τ
+
+is nonsingular and that the boundary data are compatible, 
+
+Bi′,j ′ [gi,j ] = Bi,j [gi′,j ′ ] for i̸ = i′. For classical treatments of tensor-product boundary constraints and their elimination, see [40, 37]. 
+
+3. Block encoding of the tau matrix. The tau discretization reduces the boundary value problem to a linear system for the Jacobi coefficients. A quantum linear system algorithm accesses the matrix of this system through a block encoding, which we construct first in one dimension and then in higher dimensions using the tensor-product structure. 
+
+3.1. One-dimensional construction. In one dimension, the tau matrix splits as Aτ = Abulk + ABC . We encode the two parts separately and then combine them. 
+
+3.1.1. Bulk matrix encoding. We begin with the bulk matrix Abulk , which collects the banded rows of the tau matrix. Its banded structure allows us to encode it diagonal by diagonal and to combine the diagonals by an LCU. Let N = 2 n, where n is the number of system qubits. We construct a block encoding [17] of Abulk , that is, a unitary Ubulk satisfying (⟨0abulk | ⊗ IN )Ubulk (|0abulk ⟩ ⊗ IN ) = Abulk 
+
+αbulk 
+
+,
+
+where abulk is the number of ancillary qubits and αbulk > 0 is the normalization factor. 8 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+Define the cyclic shift operator Π by Π|k⟩ = |(k + 1) mod N ⟩, 0 ≤ k < N. 
+
+By Proposition 2.2, the bandwidth w := w(Abulk ) is bounded independently of N .For each diagonal offset ν = −w, . . . , w , define Ξν := diag( aν, 0, . . . , a ν,N −1), aν,k := 
+
+(
+
+[Abulk ]k+ν,k , 0 ≤ k + ν < N, 
+
+0, otherwise .
+
+Let Λ = {ν ∈ {− w, . . . , w } : Ξ ν̸ = 0 }, then (3.1) Abulk = X
+
+> ν∈Λ
+
+Πν Ξν .
+
+The diagonal factor supplies the entry in column k, and Π ν shifts it to row k + ν.For each ν ∈ Λ, denote αν = max  
+
+> 0≤k<N
+
+|aν,k |. Using one amplitude ancilla, define the controlled rotation 
+
+O(ν)val :=  
+
+> N−1
+
+X
+
+> k=0
+
+Ry
+
+
+
+2 arccos aν,k 
+
+αν
+
+
+
+⊗ | k⟩⟨ k|,
+
+where Ry (θ) denotes the single-qubit y-rotation that 
+
+Ry (θ) := 
+
+cos( θ/ 2) − sin( θ/ 2) sin( θ/ 2) cos( θ/ 2) 
+
+
+
+.
+
+Applying the shift after the rotation gives Uν = ( I2 ⊗ Πν )O(ν)val , which block encodes Πν Ξν with normalization αν .To combine these encodings, set αbulk = P
+
+> ν∈Λ
+
+αν . On a selector register with 
+
+mbulk = ⌈log 2 |Λ|⌉ qubits, assign each ν ∈ Λ a distinct basis state |ν⟩ and choose a unitary satisfying PREPARE bulk |0mbulk ⟩ = X
+
+> ν∈Λ
+
+r αν
+
+αbulk 
+
+|ν⟩.
+
+Define SELECT bulk = X
+
+> ν∈Λ
+
+|ν⟩⟨ ν| ⊗ Uν + I2mbulk − X
+
+> ν∈Λ
+
+|ν⟩⟨ ν|
+
+!
+
+⊗ I2N ,
+
+where unused selector labels apply the identity. Only the active offsets in Λ are assigned consecutive selector labels, using 
+
+⌈log 2 |Λ|⌉ selector qubits; this relabeling leaves the encoded block and normaliza-tion unchanged. With the registers ordered as selector, amplitude ancilla, and system, define 
+
+Ubulk = (PREPARE † 
+
+> bulk
+
+⊗I2N ) SELECT bulk (PREPARE bulk ⊗I2N ).
+
+By the linear-combination rule for block encodings [17] and (3.1), Ubulk satisfies (⟨0abulk | ⊗ IN )Ubulk (|0abulk ⟩ ⊗ IN ) = X
+
+> ν∈Λ
+
+αν
+
+αbulk 
+
+Πν Ξν
+
+αν
+
+= Abulk 
+
+αbulk 
+
+,QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 9where abulk = mbulk + 1 counts the selector qubits and the amplitude ancilla. 
+
+3.1.2. Boundary matrix encoding. Each boundary condition contributes one row of ABC , so ABC is a sum of s rank-one matrices. We write each rank-one matrix as a scaled average of two unitaries and combine them by an LCU. For i = 1 , . . . , s , let qi = N − s + i − 1 and |ri⟩ = N −1P
+
+> k=0
+
+Bi[P (α,β ) 
+
+> k
+
+]|k⟩, then 
+
+ABC =
+
+> s
+
+X
+
+> i=1
+
+|qi⟩⟨ ri|.
+
+Write qi = n−1P
+
+> t=0
+
+qi,t 2t with qi,t ∈ { 0, 1}, and let 
+
+Uqi = Xqi,n −1 ⊗ · · · ⊗ Xqi, 0 , X =
+
+0 11 0
+
+
+
+,
+
+then Uqi |0n⟩ = |qi⟩.For each nonzero row, we have the normalized state |ˆri⟩ = |ri⟩/∥ri∥2. If |ˆri⟩̸ =
+
+|0n⟩, denote 
+
+Uri = IN − 2|vi⟩⟨ vi|, |vi⟩ = |0n⟩ − | ˆri⟩
+
+|0n⟩ − | ˆri⟩ 2
+
+.
+
+Otherwise, set Uri = IN . For the real boundary coefficients considered here, this Householder reflection satisfies Uri |0n⟩ = |ˆri⟩.Define the reflection R0 = 2 |0n⟩⟨ 0n| − IN and let Vi, 0 = Uqi U † 
+
+> ri
+
+and Vi, 1 =
+
+Uqi R0U † 
+
+> ri
+
+, then 
+
+Vi, 0 + Vi, 1
+
+2 = Uqi |0n⟩⟨ 0n|U † 
+
+> ri
+
+= |qi⟩⟨ ˆri|.
+
+Thus 
+
+ABC = X
+
+> i:∥ri∥2>0
+
+∥ri∥2
+
+2 (Vi, 0 + Vi, 1) .
+
+Set αBC = sP
+
+> i=1
+
+∥ri∥2. Use an mBC -qubit row selector, where mBC = ⌈log 2 s⌉, and one branch qubit. Choose a state-preparation unitary satisfying PREPARE BC 
+
+ |0mBC ⟩ ⊗ | 0⟩ =
+
+ X
+
+> i:∥ri∥2>0
+
+s
+
+∥ri∥2
+
+αBC 
+
+|i − 1⟩
+
+ ⊗ | +⟩,
+
+where |+⟩ = |0⟩ + |1⟩√2 . Define the controlled unitary SELECT BC = X
+
+> i:∥ri∥2>0
+
+|i − 1⟩⟨ i − 1| ⊗ (|0⟩⟨ 0| ⊗ Vi, 0 + |1⟩⟨ 1| ⊗ Vi, 1)+
+
+I2mBC − X
+
+> i:∥ri∥2>0
+
+|i − 1⟩⟨ i − 1|
+
+ ⊗ I2N ,10 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+> n
+
+|0⟩ H H
+
+|ψ⟩ U † 
+
+> ri
+
+R0 Uqi
+
+Fig. 1 . Circuit encoding the normalized boundary row |qi⟩⟨ ˆri| for a fixed index i with ∥ri∥2 > 0.The upper wire is the branch qubit, and the lower wire is the n-qubit system register. The system undergoes Vi, 0 = Uqi U † 
+
+> ri
+
+when the branch qubit is |0⟩ and Vi, 1 = Uqi R0U † 
+
+> ri
+
+when it is |1⟩. The two Hadamard gates are the branch-qubit components of PREPARE BC and its inverse, so projecting the branch qubit onto |0⟩ gives (Vi, 0 + Vi, 1)/2 = |qi⟩⟨ ˆri|.
+
+where labels of zero rows and unused labels apply the identity. The branch qubit selects Vi, 0 or Vi, 1 by controlling R0, as shown for a single row in Figure 1. In the register order row selector, branch qubit, and system, define 
+
+UBC = (PREPARE † 
+
+> BC
+
+⊗IN ) SELECT BC (PREPARE BC ⊗IN ).
+
+With aBC = mBC + 1, the same LCU construction gives (⟨0aBC | ⊗ IN )UBC (|0aBC ⟩ ⊗ IN ) = X
+
+> i:∥ri∥2>0
+
+∥ri∥2
+
+2αBC 
+
+(Vi, 0 + Vi, 1) = ABC 
+
+αBC 
+
+.
+
+3.1.3. Assembly of the tau matrix. It remains to combine Ubulk and UBC 
+
+into an encoding of Aτ = Abulk + ABC by a two-term LCU. With abulk = mbulk + 1 and aBC = mBC + 1, set 
+
+aτ = 1 + max {abulk , a BC }, ατ = αbulk + αBC .
+
+Pad the encodings to use aτ − 1 ancillary qubits that 
+
+eUbulk = I2aτ −1−abulk ⊗ Ubulk , eUBC = I2aτ −1−aBC ⊗ UBC .
+
+Both unitaries now act on the same ancillary and system registers, with their top-left blocks unchanged. On one additional selector qubit, choose a unitary satisfying PREPARE τ |0⟩ =
+
+r αbulk 
+
+ατ
+
+|0⟩ +
+
+r αBC 
+
+ατ
+
+|1⟩,
+
+and define SELECT τ = |0⟩⟨ 0| ⊗ eUbulk + |1⟩⟨ 1| ⊗ eUBC .
+
+The full tau encoding is 
+
+Uτ = (PREPARE † 
+
+> τ
+
+⊗I2aτ −1N ) SELECT τ (PREPARE τ ⊗I2aτ −1N ),
+
+which satisfies (⟨0aτ | ⊗ IN )Uτ (|0aτ ⟩ ⊗ IN ) = αbulk 
+
+ατ
+
+Abulk 
+
+αbulk 
+
++ αBC 
+
+ατ
+
+ABC 
+
+αBC 
+
+= Aτ
+
+ατ
+
+.QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 11 
+
+Remark 3.1. The functionals Bi enter only through UBC and αBC , and the data 
+
+gi only through bτ . The operator L enters only through Ubulk and αbulk , apart from its order s. The boundary conditions and the operator can therefore be changed independently, and only PREPARE τ depends on both. A compiled bulk circuit can be reused with other boundary conditions, and a compiled boundary circuit with other operators of the same order. 
+
+3.2. Multidimensional construction. We construct the encoding of A(d) 
+
+> τ
+
+from its one-dimensional factors, using the tensor-product representations defined above. For simplicity of notation, we use the same truncation size N = 2 n on each axis, requiring dn system qubits. The construction extends directly to axis-dependent sizes Ni = 2 ni .For the bulk contribution, the one-dimensional banded construction gives a block encoding Up,i of each factor Lp,i,N that (⟨0ap,i | ⊗ IN )Up,i (|0ap,i ⟩ ⊗ IN ) = Lp,i,N 
+
+αp,i 
+
+,
+
+where ap,i = ⌈log 2 |Λp,i |⌉ + 1 with Λ p,i the set of offsets of Lp,i,N nonzero diagonals and αp,i is the sum of the maximum absolute entries on these diagonals. The row projector Pbulk ,i admits a normalization-one encoding using one ancillary qubit that 
+
+UP,i = I2 ⊗ Pbulk ,i + X ⊗ (IN − Pbulk ,i ).
+
+Taking the tensor product of Up,i over the axes gives a unitary U (d)bulk ,p that block encodes dN
+
+> i=1
+
+Lp,i,N with normalization dQ
+
+> i=1
+
+αp,i . Combine these tensor-product circuits by LCU over p, padding their ancillary registers with identities where necessary. Then apply dN
+
+> i=1
+
+UP,i once, using separate projector ancillas (Figure 2(a)); this layer imple-ments the row restriction in (2.9). Set α(d)bulk =
+
+> nsep
+
+P
+
+> p=1
+> d
+
+Q
+
+> i=1
+
+αp,i . Writing a(d)bulk for the total number of encoding ancillas, the resulting unitary satisfies (⟨0a(d)bulk | ⊗ IN d )U (d)bulk (|0a(d)bulk ⟩ ⊗ IN d ) = A(d)bulk 
+
+α(d)bulk 
+
+.
+
+For the boundary contribution, the one-dimensional boundary construction gives a block encoding UBC ,i of ABC ,i on each axis i, with aBC ,i = ⌈log 2 si⌉ + 1 ancillary qubits and normalization 
+
+αBC ,i =
+
+> si
+
+X
+
+> j=1
+
+∥ri,j ∥2, |ri,j ⟩ = 
+
+> N−1
+
+X
+
+> k=0
+
+Bi,j [P (αi,β i) 
+
+> k
+
+]|k⟩.
+
+The term of axis i in (2.10) is encoded by UBC ,i on axis i, UP,i ′ on the axes i′ < i , and identities on the axes i′ > i . Set α(d)BC = dP
+
+> i=1
+
+αBC ,i and combine these terms by LCU over the axes. In the terms with i > i ′, nothing else acts on axis i′ or on the ancillary 12 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+qubit of UP,i ′ . Each UP,i ′ is therefore applied once, controlled on the selected axis being larger than i′. For i = d, . . . , 2 in turn, apply UBC ,i controlled on the selector being i, flip a work qubit under the same control, and then apply UP,i −1 controlled on the work qubit. Finally, apply UBC ,1 controlled on the selector being 1 and reset the work qubit. Figure 2(b) shows the circuit for d = 3. Writing a(d)BC for its number of encoding ancillas, the resulting unitary satisfies (⟨0a(d)BC | ⊗ IN d )U (d)BC (|0a(d)BC ⟩ ⊗ IN d ) = A(d)BC 
+
+α(d)BC 
+
+.
+
+Finally, combine U (d)bulk and U (d)BC by the two-term LCU of subsection 3.1.3, padding both to a common ancillary register. This gives U (d) 
+
+> τ
+
+. As in Remark 3.1, the boundary conditions enter only through U (d)BC and α(d)BC , and the operator, apart from the orders 
+
+si, only through U (d)bulk and α(d)bulk .
+
+Proposition 3.2 (Block encoding of the tau matrix). For N = 2 n and d ≥ 2,the unitary U (d) 
+
+> τ
+
+above satisfies 
+
+(⟨0a(d) 
+
+> τ
+
+| ⊗ IN d ) U (d) 
+
+> τ
+
+(|0a(d) 
+
+> τ
+
+⟩ ⊗ IN d ) = A(d)
+
+> τ
+
+α(d)
+
+> τ
+
+, α(d) 
+
+> τ
+
+=
+
+> nsep
+
+X
+
+> p=1
+> d
+
+Y
+
+> i=1
+
+αp,i +
+
+> d
+
+X
+
+> i=1
+
+αBC ,i ,
+
+with a(d) 
+
+> τ
+
+= 1 + max {a(d)bulk , a (d)BC } encoding ancillas, where 
+
+a(d)bulk = ⌈log 2 nsep ⌉ + max 
+
+> pd
+
+X
+
+> i=1
+
+ap,i + d, a(d)BC = ⌈log 2 d⌉ + max  
+
+> 1≤i≤d
+
+(i − 1 + aBC ,i ).
+
+The boundary part applies each UP,i , i < d , once; the comparisons with the selected axis are accumulated in one work qubit, which is returned to |0⟩. In particular, a(d) 
+
+> τ
+
+=
+
+O(d + log 2 nsep ), independently of N .Proof. The bulk part follows by taking tensor products and applying the linear-combination and product rules for block encodings [17]: after padding, the tensor terms use max 
+
+> p
+
+P
+
+> i
+
+ap,i ancillas, the term selector ⌈log 2 nsep ⌉, and the projector layer d.In the boundary part, branch i uses the projector ancillas of the axes i′ < i and the register of UBC ,i . Since the projector ancilla of axis i′ is used only in branches i > i ′,these can occupy the first i − 1 + aBC ,i qubits of one common register; adding the 
+
+⌈log 2 d⌉ selector qubits gives a(d)BC . The projector layers implement the row restrictions in (2.9) and (2.10), and the two-term LCU adds one selector qubit. The bound on 
+
+a(d) 
+
+> τ
+
+follows since ap,i and aBC ,i do not depend on N .
+
+3.3. Block encoding of the Laplacian. The Laplacian ∆ = dP
+
+> i=1
+
+∂2 
+
+> xi
+
+is a com-mon and fundamental differential operator in PDEs. Its tensor structure allows the conversion circuits to be applied once on all axes, followed by a controlled correction on the selected axis. This reduces the controlled operations required by the generic construction of subsection 3.2. QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 13 
+
+(a) Axis i of the bulk circuit 
+
+> ap,i
+> n
+
+|0ap,i ⟩
+
+Up,i 
+
+system iUP,i 
+
+|0⟩
+
+(b) Three-dimensional boundary encoding 
+
+> aBC ,1
+> naBC ,2
+> naBC ,3
+> n
+
+|0⟩
+
+PREPARE (3) BC (PREPARE (3) BC )†
+
+|0⟩|0⟩|0aBC ,1 ⟩
+
+UP, 1 UBC ,1
+
+system 1 
+
+|0aBC ,2 ⟩
+
+UP, 2 UBC ,2
+
+system 2 
+
+|0aBC ,3 ⟩
+
+UBC ,3
+
+system 3 
+
+Fig. 2 . Multidimensional block encoding. (a) The selected term applies Up,i on axis i; after the LCU over the terms, UP,i acts once on that axis with its own ancillary qubit. (b) For d = 3 ,the two selector qubits choose the axis ( 00 , 01 , 10 for axes 1, 2, 3; 11 is unused), and open and filled controls test 0 and 1. The work qubit (third wire) records whether the selected axis exceeds the current one, so each UP,i is applied once; the last two Toffoli gates reset it. Each UP,i uses one qubit of the register of axis i; the registers are drawn separately, and Proposition 3.2 counts them in one common register. 
+
+For the Laplacian, the bulk matrix (2.9) becomes 
+
+A(d)bulk =
+
+> d
+
+X
+
+> i=1
+
+O
+
+> i′<i
+
+Pbulk ,i ′ C(i′)0→2
+
+!
+
+⊗
+
+
+
+Pbulk ,i D(αi,β i)2
+
+
+
+⊗ O
+
+> i′>i
+
+Pbulk ,i ′ C(i′)0→2
+
+!
+
+.
+
+The one-dimensional banded construction gives block encodings UC,i and UD2,i of 
+
+C(i)0→2 and D(αi,β i)2 , with normalizations αC,i and αD2,i , respectively. On each axis, pad these two unitaries with identity factors to use the same ancillary register. Define the shared conversion circuit U (d) 
+
+> C
+
+= dN
+
+> i=1
+
+UC,i . For each axis i, let Ucorr ,i 
+
+act as UD2,i U † 
+
+> C,i
+
+on the ancillary and system registers of axis i, and as the identity on all other axes. Then 
+
+Ucorr ,i U (d) 
+
+> C
+
+= O
+
+> i′<i
+
+UC,i ′
+
+!
+
+⊗ UD2,i ⊗ O
+
+> i′>i
+
+UC,i ′
+
+!
+
+.
+
+The right-hand side is the tensor-product circuit of the ith term in the generic con-struction. 14 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+Set α(d)bulk = dP
+
+> i=1
+
+αD2,i 
+
+Q 
+
+> i′̸=i
+
+αC,i ′ . On a selector register with m(d)bulk = ⌈log 2 d⌉ qubits, choose a unitary satisfying PREPARE (d)bulk |0m(d)bulk ⟩ =
+
+> d
+
+X
+
+> i=1
+
+s αD2,i 
+
+Q  
+
+> i′̸=i
+
+αC,i ′
+
+α(d)bulk 
+
+|i − 1⟩.
+
+Define SELECT (d)bulk by SELECT (d)bulk 
+
+ |i − 1⟩ ⊗ | ψ⟩ = |i − 1⟩ ⊗ Ucorr ,i |ψ⟩, 1 ≤ i ≤ d, 
+
+where |ψ⟩ is any state of the ancillary and system registers of all axes. The operator acts as the identity on unused selector labels. The bulk circuit consists of four steps: 1. Apply PREPARE (d)bulk to the selector. 2. Apply the shared conversion circuit U (d) 
+
+> C
+
+.3. Apply SELECT (d)bulk , which applies the correction Ucorr ,i on the selected axis. 4. Apply dN
+
+> i=1
+
+UP,i using separate projector ancillas, and uncompute the selector with (PREPARE (d)bulk )†.The resulting unitary U (d)bulk block encodes A(d)bulk with normalization α(d)bulk .We call this bulk encoding the shared encoding, since the conversion circuits are shared by all d terms. The bulk encoding of subsection 3.2 is called the generic encoding. For the Laplacian, the two encodings have the same normalization. The shared encoding uses 
+
+a(d)bulk = ⌈log 2 d⌉ +
+
+> d
+
+X
+
+> i=1
+
+max {aC,i , a D2,i } + d
+
+encoding ancillas, where aC,i and aD2,i are the ancilla counts of UC,i and UD2,i . The boundary encoding and the final two-term LCU assembly of U (d) 
+
+> τ
+
+remain unchanged. Hence Proposition 3.2 holds with this value of a(d)bulk .
+
+Remark 3.3. The shared encoding applies whenever every tensor term differs from 
+
+C(1) 0→s1 ⊗ · · · ⊗ C(d)0→sd on a single axis, with the corresponding one-axis factor in place of D(αi,β i)2 . An example is − dP
+
+> i=1
+
+∂xi
+
+ ρi(xi)∂xi u with polynomial coefficients ρi.
+
+4. Complexity analysis. We first analyze the gate complexity of the block encodings. We then examine how normalization and conditioning affect the query complexity of solving the linear system (2.11). 
+
+4.1. Gate complexity. We analyze the number of elementary gates required for one application of the block encodings constructed above. The one-dimensional construction, the multidimensional construction, and the Laplacian are treated in turn, followed by a summary. We take arbitrary single-qubit rotations and CNOT gates as elementary gates. Work qubits are returned to |0⟩ after use and are not counted as encoding ancillas. A multicontrolled X gate with m controls requires 
+
+O(m) elementary gates and one work qubit [1]. QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 15 
+
+4.1.1. One-dimensional construction. For the one-dimensional bulk encod-ing, each O(ν)val applies a rotation selected by the n-qubit system register. With the rotation angles precomputed classically, a uniformly controlled rotation decomposi-tion requires O(N ) elementary gates [29]. The cyclic shift Π ν can be implemented by reversible addition modulo N [15], using O(log 2 N ) gates and clean work qubits that are restored to zero. Thus each Uν requires O(N ) gates. The operator PREPARE bulk and its inverse each require O(2 mbulk ) gates for a general mbulk -qubit state [29]. To implement SELECT bulk , we compute the equality test for each selector label into a work qubit, apply the corresponding Uν controlled on that qubit, and uncompute the test. The equality tests require O(|Λ|mbulk ) gates in total, and the controlled applications of the Uν require O(|Λ|N ) gates. Combining these costs, one application of Ubulk requires 
+
+O(|Λ|N + 2 mbulk + |Λ|mbulk ) = O(|Λ|N )elementary gates, since 2 mbulk < 2|Λ| and mbulk ≤ n + 1. For the boundary encoding, Uri is implemented by conjugating the reflection 
+
+IN − 2|0n⟩⟨ 0n| with a circuit preparing |vi⟩. The preparation and its inverse take 
+
+O(N ) gates [29] and the reflection takes O(n) gates, so Uri and U † 
+
+> ri
+
+each take O(N )gates. Since |qi⟩ is a computational-basis state, Uqi requires at most n Pauli-X gates. The controlled reflection R0 requires O(n) gates using clean work qubits to compute and uncompute the all-zero test. Thus the circuit for each boundary row in Figure 1 requires O(N ) elementary gates. The operator PREPARE BC and its inverse each require O(s) gates. As in the bulk construction, multiplexing the row circuits requires O(s log 2 s) gates for the selector equality tests and O(sN ) gates for the controlled row circuits. Consequently, one application of UBC requires 
+
+O(sN + s log 2 s) = O(sN )elementary gates. The outer two-term LCU combines Ubulk and UBC using one additional selector qubit. Its preparation and inverse require O(1) gates. Controlling each inner circuit increases its gate count by only a constant factor. Therefore, one application of Uτ
+
+requires O(( |Λ| + s)N ) elementary gates. The same asymptotic bound holds for U †
+
+> τ
+
+and the controlled version of Uτ . The ancilla count aτ excludes the work qubits used in the elementary gate decompositions. 
+
+4.1.2. Multidimensional construction. The one-dimensional analysis gives a gate count of O(|Λp,i |N ) for Up,i . Thus each tensor-product circuit U (d)bulk ,p requires 
+
+O
+
+
+
+N dP
+
+> i=1
+
+|Λp,i |
+
+
+
+gates. After the LCU over p, the projector encodings act once on all axes. Each UP,i requires O(log 2 N ) gates to test whether the system index satisfies 
+
+ki < N − si, giving O(d log 2 N ) gates for this layer. For the LCU over p, the selector preparation and its inverse each require O(nsep )elementary gates. The equality tests on the selector add O(nsep log 2 nsep ) gates beyond the controlled tensor-product circuits. Consequently, one application of U (d)bulk requires 
+
+O N
+
+> nsep
+
+X
+
+> p=1
+> d
+
+X
+
+> i=1
+
+|Λp,i | + nsep log 2 nsep 
+
+!16 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+elementary gates. The O(d log 2 N ) gates of the projector layer are absorbed in the first term, since |Λp,i | ≥ 1. For the boundary encoding, each UBC ,i requires O(siN ) gates. Each projec-tor encoding UP,i with i < d is applied once, so the projector applications require 
+
+O(d log 2 N ) gates in total. The axis-selector preparation, the equality tests, and the updates of the work qubit contribute O(d log 2 d) gates. Hence one application of U (d)BC 
+
+requires (4.1) O N
+
+> d
+
+X
+
+> i=1
+
+si + d log 2 d
+
+!
+
+elementary gates. The O(d log 2 N ) gates of the projector applications are absorbed in the first term, since si ≥ 1. The outer two-term LCU combines the bulk and boundary encodings with a constant-factor gate overhead. Therefore, one application of U (d) 
+
+> τ
+
+requires (4.2) O N
+
+> nsep
+
+X
+
+> p=1
+> d
+
+X
+
+> i=1
+
+|Λp,i | + N
+
+> d
+
+X
+
+> i=1
+
+si + nsep log 2 nsep + d log 2 d
+
+!
+
+elementary gates. The same asymptotic bound holds for the adjoint and controlled versions. 
+
+4.1.3. Laplacian operator. For the Laplacian, each tensor term contains one second-derivative factor and d − 1 conversion factors. The generic encoding compiles the d tensor terms independently and therefore requires O(d2N ) elementary gates. In the shared encoding of subsection 3.3, the conversion circuit U (d) 
+
+> C
+
+first applies UC,i 
+
+once on every axis. This layer requires O(dN ) gates. For each axis i, the correction Ucorr ,i applies U † 
+
+> C,i
+
+followed by UD2,i . Each such correction requires O(N ) gates, so the d controlled corrections require O(dN ) gates. The selector preparation and equality tests contribute O(d log 2 d) gates. Applying the bulk projector encodings on all axes adds O(d log 2 N ) gates. Thus one application of the shared encoding requires 
+
+O(dN + d log 2 d)elementary gates. The boundary encoding and the outer two-term LCU remain unchanged. With 
+
+si = 2 on each axis, the boundary estimate (4.1) gives the same bound, which there-fore holds for one application of U (d) 
+
+> τ
+
+. The same asymptotic bound holds for the adjoint and controlled versions. The shared encoding leaves the normalization α(d)
+
+> τ
+
+unchanged. Combining the estimates above, we obtain the following result. 
+
+Proposition 4.1 (Gate complexity). One application of U (d) 
+
+> τ
+
+, its adjoint, or its controlled version requires 
+
+O N
+
+> nsep
+
+X
+
+> p=1
+> d
+
+X
+
+> i=1
+
+|Λp,i | + N
+
+> d
+
+X
+
+> i=1
+
+si + nsep log 2 nsep + d log 2 d
+
+!
+
+elementary gates. For the Laplacian, nsep = d and this count is O(d2N ). The shared encoding reduces it to O(dN + d log 2 d).QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 17 The general bound is polynomial in d whenever nsep is, and it is linear in N .The factor N comes from loading the matrix entries: they vary along each diagonal, and the boundary rows are dense in general. The number of diagonals |Λp,i | does not grow with N by Proposition 2.2. Other approaches depend more weakly on 
+
+N . Finite-difference encodings use polylogarithmically many gates per call [22], and transform-based solvers polylogarithmically many per solve [16]. The factor N is nevertheless small here: for analytic solutions, N = O(log(1 /ε )) coefficients per axis reach accuracy ε [41]. 
+
+4.2. Conditioning and query complexity. The query complexity of solving a nonsingular tau system depends on the effective condition number [24] 
+
+κ(d)eff = α(d)
+
+> τ
+
+σmin (A(d) 
+
+> τ
+
+) .
+
+We focus on the Laplacian, which appears in many PDEs, with identical fixed Jacobi parameters α, β > −1 on all axes and two unscaled endpoint Dirichlet conditions per axis. We first estimate the normalization α(d) 
+
+> τ
+
+from the encoding construction. We then give the number of calls for a given upper bound on κ(d)eff .For the Laplacian, Proposition 3.2 gives α(d) 
+
+> τ
+
+= d α D2 αd−1 
+
+> C
+
++ d α BC where αD2 ,
+
+αC , and αBC are the common values of αD2,i , αC,i , and αBC ,i . For fixed Jacobi parameters, αD2 = ( N + α + β)( N + α + β + 1) /4 = O(N 2). Each one-step conversion matrix has at most three nonzero diagonals with uni-formly bounded entries. Their product C0→2 therefore has at most five nonzero diag-onals with entries bounded independently of N . Since αC is the sum of the maximum absolute entries on these diagonals, αC ≤ cC for some constant cC ≥ 1 depending only on the fixed Jacobi parameters. The endpoint identities P (α,β ) 
+
+> k
+
+(1) =  k+αk
+
+ and P (α,β ) 
+
+> k
+
+(−1) = ( −1) k k+βk
+
+ give 
+
+αBC = 
+
+> N−1
+
+X
+
+> k=0
+
+k + αk
+
+2!1/2
+
++ 
+
+> N−1
+
+X
+
+> k=0
+
+k + βk
+
+2!1/2
+
+.
+
+Using  k+tk
+
+ = O(kt) for fixed t > −1, we obtain 
+
+α(d) 
+
+> τ
+
+= O
+
+
+
+d c d−1 
+
+> C
+
+N max {2, α +1 /2, β +1 /2}
+
+.
+
+The implicit constant depends only on the fixed Jacobi parameters. In particular, for 
+
+α = β = 0, αBC = 2 √N and the exponent is 2. Given an upper bound κ ≥ κ(d)eff , the quantum linear system algorithm of [14] pre-pares the normalized discrete solution state to error δ ∈ (0 , 1/2) using O(κ log(1 /δ )) expected calls to U (d) 
+
+> τ
+
+and its adjoint. Combining this number of calls with Proposition 4.1, the expected number of elementary gates used in calls to U (d) 
+
+> τ
+
+for the Laplacian is 
+
+O(κ (dN + d log 2 d) log(1 /δ )) .
+
+This estimate does not include right-hand-side state preparation or classical output extraction. The algorithm also makes O(κ log(1 /δ )) calls to a unitary preparing the normalized b(d) 
+
+> τ
+
+, and its output encodes ˆ u/ ∥ˆu∥2, which is not the normalized uN
+
+because the Jacobi polynomials are not orthonormal. 18 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+Remark 4.2 (Conditioning). We do not give a general bound on κ(d)eff . It depends on the operator, the boundary conditions, and the dimension. In the representation used here it may grow with d, because the conversion factors on the non-differentiated axes multiply. For the homogeneous Dirichlet Laplacian, eliminating the boundary conditions and using an orthonormal basis gives a Kronecker-sum system whose con-dition number is bounded independently of d [42]. 
+
+5. Numerical experiments. We first test the accuracy of the classical tau method, then verify the encoded matrices and compare circuit resources. We also report effective condition numbers and an ideal solution-state simulation with a non-separable right-hand side. The purpose is to verify the construction, so the problem sizes are kept small enough to simulate the circuits classically. 
+
+5.1. Accuracy test. We consider boundary value problems on Ω = [ −1, 1] d for 
+
+d = 1 , 2, 3 with manufactured solutions. The problems are chosen to cover local and nonlocal boundary conditions, nonhomogeneous data, and variable coefficients. We measure the relative L2 error 
+
+∥uN − u∥L2(Ω) 
+
+∥u∥L2(Ω) 
+
+.
+
+For d = 1, we consider two problems. The first is the Dirichlet problem 
+
+(
+
+−u′′ (x) = f (x), x ∈ (−1, 1) ,u(−1) = u(1) = 0 ,
+
+with the exact solution u(x) = sin( πx ), discretized with Legendre polynomials. The second problem has a Neumann condition and an integral condition: 
+
+(
+
+−u′′ (x) = f (x), x ∈ (−1, 1) ,u′(−1) = g1, R 1 
+
+> −1
+
+u(x) dx = g2,
+
+where f , g1, and g2 are computed from the exact solution u(x) = ex cos( πx/ 2). We use Legendre polynomials and Jacobi polynomials with parameters (1 , 2). Table 1 lists the errors for N = 4 , 8, 12 , 16 coefficients. We observe spectral convergence for both problems, with and without the nonlocal condition.       
+
+> Table 1
+> Relative L2errors for d= 1 . The Jacobi parameters are (1 ,2) .
+
+Dirichlet Integral condition 
+
+N Legendre Legendre Jacobi 4 1.91 × 10 −1 4.56 × 10 −1 7.57 × 10 −1
+
+8 5.86 × 10 −4 2.48 × 10 −4 1.15 × 10 −3
+
+12 2.63 × 10 −7 2.46 × 10 −7 1.51 × 10 −6
+
+16 3.30 × 10 −11 9.46 × 10 −12 8.51 × 10 −11 
+
+For d = 2, we consider two problems. The first is a mixed-derivative problem with nonhomogeneous Robin conditions: 
+
+
+
+−∂2 
+
+> x1
+
+u − ∂x1 ∂x2 u − ∂2 
+
+> x2
+
+u = f, x ∈ (−1, 1) 2,u − ∂xi u = gi, 1, xi = −1, i = 1 , 2,u + ∂xi u = gi, 2, xi = 1 , i = 1 , 2,QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 19 where f and gi,j are computed from the exact solution u(x1, x 2) = (1 + x1 + x41)(2 + 2x2 + x32). We test two basis choices: Legendre polynomials on both axes, and Jacobi polynomials with parameters (1 , 2) on axis 1 and (0 , 1) on axis 2. We take Ni coef-ficients on axis i, with ( N1, N 2) = (8 , 8), (8 , 12), and (12 , 8). The exact solution is representable at these sizes, so the tau solution is exact up to rounding. The relative errors are below 1 .4 × 10 −14 . The boundary residuals, sampled at 65 points on each edge, are below 8 .7 × 10 −13 .The second problem has variable coefficients, with Dirichlet conditions on axis 1 and Robin conditions on axis 2: (5.1) 
+
+
+
+−∂x1
+
+ (2 + x1)∂x1 u − ∂x2
+
+ (1 + 12 x22)∂x2 u = f, x ∈ (−1, 1) 2,u = g1,1, x1 = −1,u = g1,2, x1 = 1 ,u − ∂x2 u = g2,1, x2 = −1,u + ∂x2 u = g2,2, x2 = 1 ,
+
+where f and gi,j are computed from the exact solution u(x1, x 2) = ex1 sin( πx 2/2 + 1). The coefficients enter through the multiplication matrices in (2.5). We use the same two basis choices. Table 2 lists the errors for N = 4 , 8, 12 , 16 coefficients per axis and shows spectral convergence.       
+
+> Table 2
+> Relative L2errors for the variable-coefficient problem ( d= 2 ) and the Robin problem ( d= 3 ), with Ncoefficients per axis.
+
+d = 2 d = 3 
+
+N Legendre Jacobi Legendre Jacobi 4 1.52 × 10 −1 1.45 × 10 −1 3.58 × 10 −1 4.23 × 10 −1
+
+8 1.09 × 10 −4 2.05 × 10 −4 3.52 × 10 −4 5.72 × 10 −4
+
+12 9.03 × 10 −9 2.30 × 10 −8 1.90 × 10 −8 3.99 × 10 −8
+
+16 1.55 × 10 −13 4.99 × 10 −13 7.71 × 10 −14 1.94 × 10 −13 
+
+For d = 3, we consider the boundary value problem with homogeneous Robin conditions: 
+
+
+
+−∆u = f, x ∈ (−1, 1) 3,u − ∂xi u = 0 , xi = −1, i = 1 , 2, 3,u + ∂xi u = 0 , xi = 1 , i = 1 , 2, 3,
+
+where f is computed from the exact solution u(x) = 3Q
+
+> i=1
+
+hti (xi) with 
+
+ht(x) = 6 − t2 − 2tx + ( t2 − 2) x2
+
+6 − t2 etx , (t1, t 2, t 3) =   12 , 1, 32
+
+ .
+
+We test two basis choices: Legendre polynomials on all three axes, and Jacobi poly-nomials with parameters (1 , 2), (0 , 1), and (1 , 1) on axes 1, 2, and 3, respectively. The errors in Table 2 again converge spectrally. 
+
+5.2. Block-encoding verification. We next verify that the circuits of section 3 encode the tau matrices. We simulate the encoding circuits on the joint amplitudes of the system and ancillary registers. For each encoding circuit U with normalization 20 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG 
+
+α and a encoding ancillas, we recover ˆA = α(⟨0a| ⊗ I)U (|0a⟩ ⊗ I)and compare it with the reference matrix A, which is assembled classically and inde-pendently of the circuit. The relative matrix error is ∥ ˆA−A∥F /∥A∥F . Bulk, boundary, and complete tau blocks are verified separately. The one-dimensional tests cover the operators −∂2 
+
+> x
+
+and −∂2 
+
+> x
+
++ ∂x + I in Legendre and Jacobi bases, and signed banded matrices. The boundary rows are tested at 
+
+N = 8 and 16 for Dirichlet, Robin, Neumann, and integral conditions. All relative matrix errors are below 6 × 10 −16 .Table 3 lists the multidimensional tests, all with the generic encoding: 
+
+• Laplacian: ∆ = dP
+
+> i=1
+
+∂2 
+
+> xi
+
+with Dirichlet conditions. The Jacobi case replaces the condition at x2 = 1 by a Robin condition on u + ∂x2 u.
+
+• Mixed derivative: ∆ + 14 ∂x1 ∂x2 with Dirichlet conditions. 
+
+• Unequal sizes: ∆ with Robin conditions on axis 1, and a Neumann and a Robin condition on axis 2. 
+
+• Variable coefficients: the problem (5.1). The cases not labeled Legendre use Jacobi parameters (1 , 2) on axis 1 and (0 , 1) on axis 2, except (0 , 0) on axis 2 in the mixed-derivative case. All relative errors are below 6 × 10 −16 .    
+
+> Table 3
+> Relative Frobenius errors of the encoded blocks in the multidimensional tests. The ancilla column gives a(d)
+> τof Proposition 3.2 ; each circuit also uses one work qubit.
+
+Case d (Ni) Ancillas Bulk Boundary Tau Legendre Laplacian 2 (4 , 4) 7 2.78 × 10 −16 3.52 × 10 −16 4.71 × 10 −16 
+
+Jacobi Laplacian 2 (4 , 4) 8 2.76 × 10 −16 4.15 × 10 −16 3.88 × 10 −16 
+
+Legendre Laplacian 3 (4 , 4, 4) 11 4.74 × 10 −16 5.15 × 10 −16 4.26 × 10 −16 
+
+Jacobi mixed derivative 2 (4 , 4) 10 1.69 × 10 −16 4.76 × 10 −16 4.31 × 10 −16 
+
+Unequal sizes 2 (4 , 8) 9 2.40 × 10 −16 4.29 × 10 −16 4.95 × 10 −16 
+
+Variable coefficients 2 (4 , 4) 10 3.64 × 10 −16 4.09 × 10 −16 4.26 × 10 −16 
+
+Variable coefficients 2 (8 , 8) 12 2.66 × 10 −16 2.78 × 10 −16 3.48 × 10 −16 
+
+For the Laplacian cases, we also verify the shared encoding of subsection 3.3. Its bulk blocks have relative errors below 7 × 10 −16 . Its complete tau blocks are checked for d = 2, with errors below 6 × 10 −16 . In all tests, the encoded blocks agree with the reference matrices to rounding error, which confirms the constructions of section 3. 
+
+5.3. Gate counts. We examine how the gate counts depend on the dimension 
+
+d. Here, we choose the Laplacian with Legendre bases, the same N on each axis, and Dirichlet boundary conditions. We compare the gate counts of the generic and shared bulk encodings. The counts refer to one application of the encoding and are obtained by generating the circuits without statevector simulation. Elementary-gate complexity is analyzed in section 4. The generic encoding implements d(d − 1) conversion factors across the tensor terms, whereas the shared encoding uses d conversions and d inverse conversions within the corrections. Figure 3 shows that the generic count grows quadratically in d and the shared count linearly. The shared encoding uses more gates at d = 2, the same number at d = 3, and fewer for d ≥ 4. The growth in d agrees with QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 21 
+
+(a) (b)        
+
+> Fig. 3 .Bulk gate counts for the generic and shared encodings of the Laplacian with Legendre bases: (a) N= 4 and (b) N= 8 coefficients per axis. Each multicontrolled gate counts as one gate.
+
+Proposition 4.1. 
+
+5.4. Solution-state simulation. Finally, we use the encodings in a linear solver and simulate the normalized solution states. We consider the generic and shared tau encodings for the two-dimensional Poisson problem on the domain Ω = [ −1, 1] 2:
+
+(
+
+∆u = f, x ∈ (−1, 1) 2,u = 0 , x ∈ ∂Ω,
+
+with the exact solution u(x1, x 2) = (1 − x21)(1 − x22)ex1x2 . We use tensor-product Legendre polynomials with ( N1, N 2) = (4 , 4). The right-hand side bτ is nonseparable: reshaped as a 4 × 4 matrix, it has a second-to-first singular-value ratio of 0 .263. We omit the superscript (2) on Aτ , bτ , Uτ , ατ , and κeff in this subsection. To test the generic encoding beyond the Laplacian, we also solve Lu = f with 
+
+L = −∆ − ∂x1 ∂x2 + I, 
+
+using the same exact solution, basis, truncation sizes, and boundary conditions, with 
+
+f = Lu. This operator has four tensor terms. We use the Chebyshev approximation of 1 /x in [9] with approximation parameter 10 −3. This parameter determines the polynomial degree; the resulting solution-state error is reported separately. The effective condition number is computed by SVD of the assembled tau matrix and used to select the inverse-polynomial parameters. The normalization and effective condition number are reported in Table 4. For the Lapla-cian comparison, both encodings use the same Aτ , bτ , normalization, and inverse-polynomial parameters. The normalized bτ is initialized directly in the simulator. We simulate a quantum walk for the Hermitian dilation of Aτ /α τ , in which each step applies Uτ and U † 
+
+> τ
+
+once. The polynomial terms are accumulated classically, and an independent Chebyshev recurrence on the dilation checks the walk output. The success probability is computed before amplitude amplification. It equals the squared norm of the polynomial output divided by the squared sum of the absolute coefficients [9]. The state errors in Table 4 are below 10 −6 in all three cases, so the encodings yield the correct solution states. The two Laplacian encodings give the same output up to 8.8 × 10 −16 . The shared encoding uses more gates in this small two-dimensional case, 22 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG                    
+
+> Table 4
+> Ideal solution-state simulations for 16 ×16 tau systems. The mixed operator is L=−∆−
+> ∂x1∂x2+I. Encoding ancillas are counted as in Proposition 3.2 . Gate counts refer to the complete tau encoding, with each multicontrolled gate counted once. State errors are Euclidean distances to the normalized solution of Aτˆu=bτ, minimized over an overall sign. Success probabilities are calculated before amplitude amplification.
+
+Quantity Generic Laplacian Shared Laplacian Generic mixed operator 
+
+ατ 20 .8571 20 .8571 24 .7602 
+
+κeff 22 .0377 22 .0377 28 .2662 Encoding ancillas 7 8 9Gates per encoding call 132 160 204 Walk steps 573 573 755 Calls to Uτ and U † 
+
+> τ
+
+1146 1146 1510 Relative tau block error 4.71 × 10 −16 5.61 × 10 −16 4.69 × 10 −16 
+
+Walk/recurrence consistency error 9.08 × 10 −16 1.10 × 10 −15 1.22 × 10 −15 
+
+Normalized solution-state error 8.87 × 10 −7 8.87 × 10 −7 9.91 × 10 −7
+
+Polynomial-LCU success probability 5.01 × 10 −3 5.01 × 10 −3 3.49 × 10 −3
+
+consistent with Figure 3. These simulations do not include amplitude amplification or classical output extraction, and the algorithm of [14] used in subsection 4.2 is not simulated. 
+
+6. Conclusions. This work presents explicit block encodings for boundary value problems in arbitrary dimensions, based on spectral tau discretizations in Jacobi co-efficient space. By encoding the banded bulk matrix and the rank-one boundary rows separately, the approach accommodates variable coefficients and general boundary conditions, and allows either part to be changed without recompiling the other. Using test problems in one to three dimensions, we demonstrate that the dis-cretizations converge spectrally and that the circuits reproduce the tau matrices to rounding error. The gate count per call is linear in the number of coefficients per di-mension, and a shared encoding makes it nearly linear in the dimension for the Lapla-cian. The proposed encodings offer the potential for spectrally accurate quantum solvers for boundary value problems with variable coefficients and general boundary conditions. 
+
+Acknowledgments. Generative AI tools such as ChatGPT and Claude were used to assist with code development, and to check the derivations and improve the clarity of the manuscript. After using AI tools, the authors have carefully reviewed, edited and polished the manuscript, and take full responsibility for the content. QUANTUM BLOCK ENCODINGS OF SPECTRAL TAU DISCRETIZATIONS FOR PDES 23 
+
+REFERENCES [1] A. Barenco, C. H. Bennett, R. Cleve, D. P. DiVincenzo, N. Margolus, P. Shor, T. Sleator, J. A. Smolin, and H. Weinfurter , Elementary gates for quantum com-putation , Phys. Rev. A, 52 (1995), pp. 3457–3467. [2] D. W. Berry , High-order quantum algorithm for solving linear differential equations , J. Phys. A, 47 (2014), p. 105301. [3] D. W. Berry, A. M. Childs, A. Ostrander, and G. Wang , Quantum algorithm for lin-ear differential equations with exponentially improved dependence on precision , Commun. Math. Phys., 356 (2017), pp. 1057–1081. [4] G. Beylkin and M. J. Mohlenkamp , Algorithms for numerical analysis in high dimensions ,SIAM J. Sci. Comput., 26 (2005), pp. 2133–2159. [5] A. Boutot and V. Dsouza , Explicit block encodings of discrete Laplacians with mixed bound-ary conditions , arXiv preprint arXiv:2603.12405, (2026). [6] D. Camps, L. Lin, R. Van Beeumen, and C. Yang , Explicit quantum circuits for block en-codings of certain sparse matrices , SIAM J. Matrix Anal. Appl., 45 (2024), pp. 801–827. [7] Y. Cao, A. Papageorgiou, I. Petras, J. Traub, and S. Kais , Quantum algorithm and circuit design solving the Poisson equation , New J. Phys., 15 (2013), p. 013021. [8] L. Chen, T. Liu, L. Xu, and K. Wang , Quantum circuits for the advection-diffusion equation with boundary conditions based on LCHS , arXiv preprint arXiv:2605.17542, (2026). [9] A. M. Childs, R. Kothari, and R. D. Somma , Quantum algorithm for systems of linear equations with exponentially improved dependence on precision , SIAM J. Comput., 46 (2017), pp. 1920–1950. [10] A. M. Childs and J.-P. Liu , Quantum spectral methods for differential equations , Commun. Math. Phys., 375 (2020), pp. 1427–1457. [11] A. M. Childs, J.-P. Liu, and A. Ostrander , High-precision quantum algorithms for partial differential equations , Quantum, 5 (2021), p. 574. [12] A. M. Childs and N. Wiebe , Hamiltonian simulation using linear combinations of unitary operations , Quantum Inf. Comput., 12 (2012), pp. 901–924. [13] B. D. Clader, B. C. Jacobs, and C. R. Sprouse , Preconditioned quantum linear system algorithm , Phys. Rev. Lett., 110 (2013), p. 250504. [14] P. C. S. Costa, D. An, Y. R. Sanders, Y. Su, R. Babbush, and D. W. Berry , Optimal scaling quantum linear-systems solver via discrete adiabatic theorem , PRX Quantum, 3 (2022), p. 040303. [15] S. A. Cuccaro, T. G. Draper, S. A. Kutin, and D. P. Moulton , A new quantum ripple-carry addition circuit , arXiv preprint arXiv:quant-ph/0410184, (2004). [16] E. Febrianto, Y. Wang, B. Liu, M. Ortiz, and F. Cirak , A quantum spectral method for non-periodic boundary value problems , Comput. Methods Appl. Mech. Eng., 457 (2026), p. 118934. [17] A. Gily´ en, Y. Su, G. H. Low, and N. Wiebe , Quantum singular value transformation and beyond: Exponential improvements for quantum matrix arithmetics , in Proceedings of the 51st Annual ACM SIGACT Symposium on Theory of Computing, ACM, 2019, pp. 193– 204. [18] N. Guseynov, X. Huang, and N. Liu , Quantum framework for simulating linear PDEs with Robin boundary conditions , Quantum Sci. Technol., 11 (2026), p. 015057. [19] A. W. Harrow, A. Hassidim, and S. Lloyd , Quantum algorithm for linear systems of equa-tions , Phys. Rev. Lett., 103 (2009), p. 150502. [20] T. Hogancamp, R. Demirdjian, and D. Gunlycke , A linear combination of unitaries de-composition for the Laplace operator , arXiv preprint arXiv:2601.06370, (2026). [21] S. Jin, N. Liu, and Y. Yu , Quantum simulation of partial differential equations via Schr¨ odingerization , Phys. Rev. Lett., 133 (2024), p. 230602. [22] T. Kharazi, A. M. Alkadri, J.-P. Liu, K. K. Mandadapu, and K. B. Whaley , Explicit block encodings of boundary value problems for many-body elliptic operators , Quantum, 9 (2025), p. 1764. [23] C. Lanczos , Trigonometric interpolation of empirical and analytical functions , J. Math. and Phys., 17 (1938), pp. 123–199. [24] L. Lapworth and C. S¨ underhauf , Preconditioned block encodings for quantum linear systems ,Quantum Sci. Technol., 10 (2025), p. 045064. [25] X. Li , A quantum path to partial differential equations , arXiv preprint arXiv:2607.09639, (2026). [26] Y. Liang and J.-P. Liu , Structure-preserving quantum method of lines for evolutionary PDEs with mixed boundary conditions , arXiv preprint arXiv:2606.03407, (2026). 24 XINYU LIU, KAIFENG BU, AND XIANGXIONG ZHANG [27] N. Linden, A. Montanaro, and C. Shao , Quantum vs. classical algorithms for solving the heat equation , Commun. Math. Phys., 395 (2022), pp. 601–641. [28] A. Montanaro and S. Pallister , Quantum algorithms and the finite element method , Phys. Rev. A, 93 (2016), p. 032324. [29] M. M¨ ott¨ onen, J. J. Vartiainen, V. Bergholm, and M. M. Salomaa , Transformation of quantum states using uniformly controlled rotations , Quantum Inf. Comput., 5 (2005), pp. 467–473. [30] S. Olver, R. M. Slevinsky, and A. Townsend , Fast algorithms using orthogonal polynomials ,Acta Numer., 29 (2020), pp. 573–699. [31] S. Olver and A. Townsend , A fast and well-conditioned spectral method , SIAM Rev., 55 (2013), pp. 462–489. [32] A. E. Paine , Effective-Hamiltonian quantum solvers for differential equations: Alternative constructions and function encodings , arXiv preprint arXiv:2609.26330, (2026). [33] P. Pfeffer, P. Brearley, S. Laizet, and J. Schumacher , Spectral quantum algorithm for passive scalar transport in shear flows , Sci. Rep., 15 (2025), p. 41172. [34] P. Ronagh, M. Sobchuk, X. Li, G. Castelazo, and A. Shayeghi , Breaking the curse of dimensionality in quantum PDE solvers via Gevrey regularity , arXiv preprint arXiv:2608.07893, (2026). [35] P. Schleich, T. Kharazi, X. Li, J.-P. Liu, A. Aspuru-Guzik, and N. Wiebe , Arbitrary boundary conditions and constraints in quantum algorithms for differential equations via penalty projections , arXiv preprint arXiv:2506.21751, (2025). [36] J. Shen, T. Tang, and L.-L. Wang , Spectral Methods: Algorithms, Analysis and Applications ,Springer, 2011. [37] C. Str¨ ossner and D. Kressner , Fast global spectral methods for three-dimensional partial differential equations , IMA J. Numer. Anal., 43 (2023), pp. 1519–1542. [38] C. S¨ underhauf, E. Campbell, and J. Camps , Block-encoding structured matrices for data input in quantum computing , Quantum, 8 (2024), p. 1226. [39] G. Szeg˝ o, Orthogonal Polynomials , American Mathematical Society, 4th ed., 1975. [40] A. Townsend and S. Olver , The automatic solution of partial differential equations using a global spectral method , J. Comput. Phys., 299 (2015), pp. 106–123. [41] L. N. Trefethen , Approximation Theory and Approximation Practice , SIAM, 2019. [42] D. Wang and S. Chen , An efficient quantum spectral-Galerkin method for linear elliptic equa-tions , arXiv preprint arXiv:2610.33095, (2026). [43] H.-Y. Wu, A. E. Paine, E. Philip, A. A. Gentile, and O. Kyriienko , Quantum algorithm for solving nonlinear differential equations based on physics-informed effective Hamiltonians ,arXiv preprint arXiv:2504.13174, (2025).

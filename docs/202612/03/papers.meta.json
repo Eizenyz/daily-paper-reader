@@ -1,0 +1,54 @@
+{
+  "label": "2026-12-03",
+  "date": "2026-12-03",
+  "generated_at": "2026-12-03T20:24:42",
+  "count": 3,
+  "papers": [
+    {
+      "paper_id": "202612/03/2611.41812v1-product-formulas-for-hamiltonian-simulation-a-survey-of-optimization-techniques",
+      "section": "deep",
+      "title_en": "Product Formulas for Hamiltonian Simulation: A Survey of Optimization Techniques",
+      "authors": "Anna Matsekh, John Golden, Reuben Tate, Stephan Eidenbenz",
+      "date": "2026-11-30",
+      "pdf": "https://arxiv.org/pdf/2611.41812v1",
+      "score": "8.0",
+      "evidence": "哈密顿量模拟的乘积公式综述与误差界",
+      "tldr": "哈密顿量模拟的Trotter乘积公式虽长期作为标准近似，但在量子奇异值变换等竞争方法出现后仍具研究价值。本文综述面向实现最优性的多种Trotter化方法，先回顾历史并总结基于对易子的误差界、下界及应用特定误差分析。随后系统梳理项排序、随机与部分随机公式、多乘积公式、自适应Trotter化及多能标利用等优化技术。该综述强调乘积公式在代数性质清晰和辅助量子比特开销低方面的优势，为近中期量子架构上的算法设计提供参考。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "Product formula methods for Hamiltonian simulation, or Trotterization, have long become a standard approximation approach in quantum computing. Based on the fundamental Lie-Trotter-Suzuki formulas, Trotterization remains an active area of quantum algorithm research, even in the presence of highly competitive alternatives, such as the quantum singular value transformation, qubitization, and truncated Taylor series based methods. Trotterization often depends on the structure of the Hamiltonian operator, and rigorous worst-case error bounds can be overly pessimistic. However, with relatively well understood algebraic properties and minimal ancilla qubit overheads, product formulas are widely used in Hamiltonian algorithm design and research targeting near term quantum architectures. The goal of this paper is to survey a variety of distinct Trotterization methods in the context of the implementation optimality. We begin this paper with a historical note, followed by a brief summary of the most significant Trotter error analysis results, including commutator-based error bounds, lower bounds, as well as the error bounds in application specific instances. We next survey various methods for analyzing both application-specific and numerical, application agnostic Trotterization methods, including term ordering, randomized and partially randomized formulas, multi-product formulas, adaptive Trotterization, and methods that exploit multiple energy scales.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/03/2612.00625v1-quantum-block-encodings-of-spectral-tau-discretizations-for-partial-differential-equations",
+      "section": "deep",
+      "title_en": "Quantum Block Encodings of Spectral Tau Discretizations for Partial Differential Equations",
+      "authors": "Xinyu Liu, Kaifeng Bu, Xiangxiong Zhang",
+      "date": "2026-12-01",
+      "pdf": "https://arxiv.org/pdf/2612.00625v1",
+      "score": "8.0",
+      "evidence": "偏微分方程谱Tau离散化的显式量子块编码",
+      "tldr": "针对偏微分方程边值问题，提出谱tau离散的显式量子块编码，用于量子线性系统算法。方法在Jacobi系数空间构造带状矩阵，每条边界条件仅增加一行，使微分算子与边界条件可由独立线路编码。结果支持变系数与非局部边界条件，边界条件可替换而不改算子线路，门数随每维系数数线性增长。数值实验显示谱收敛且线路复现tau矩阵至舍入误差，为通用边界条件的谱精度量子求解器提供基础。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "We present explicit quantum block encodings of spectral tau discretizations for boundary value problems in arbitrary dimensions, for use in quantum linear system algorithms. The construction is based on the tau method in Jacobi coefficient space, which leads to banded matrices with one additional row per boundary condition. This structure allows the differential operator and the boundary conditions to be encoded by separate circuits. The encodings handle variable coefficients and general boundary conditions, including nonlocal ones. Boundary conditions can be replaced without changing the circuit for the operator. The gate count per call grows linearly with the number of coefficients per dimension, and nearly linearly with the dimension for the Laplacian. Numerical experiments in one to three dimensions show spectral convergence and confirm that the circuits reproduce the tau matrices to rounding error. The encodings offer the potential for spectrally accurate quantum solvers for boundary value problems with general boundary conditions.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/03/2611.35299v1-a-quantum-capon-beamformer-for-tomosar-super-resolution-retrieval-of-forest-vertical-structure-via-quantum-singular-value-transformation",
+      "section": "quick",
+      "title_en": "A Quantum Capon Beamformer for TomoSAR: Super-Resolution Retrieval of Forest Vertical Structure via Quantum Singular Value Transformation",
+      "authors": "Nikolaos Petropoulos, Andrii Semenov, Niall Murphy, Artur Miroszewski, Gabriele Meoni, Elena Blokhina",
+      "date": "2026-11-25",
+      "pdf": "https://arxiv.org/pdf/2611.35299v1",
+      "score": "6.0",
+      "evidence": "块编码与量子奇异值变换实现矩阵求逆",
+      "tldr": "TomoSAR需逐分辨单元反演垂直后向散射，Capon可超分辨但须逐像素求逆协方差矩阵。本文提出量子Capon波束形成器：块编码协方差，经QSVT求逆，Hadamard测试读出功率，每像素每高度执行单量子线路。经AfriSAR P波段与LVIS激光雷达验证，其峰值高度RMSE与经典Capon相差不足0.02 m，结构相似度高于0.99。QSVT条件数界可作谱选择性正则化参数，并展示对数量子比特占用对更大协方差维度的潜力。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "Synthetic aperture radar tomography (TomoSAR) reconstructs the vertical distribution of backscattered power within each resolution cell, enabling the separation of ground and canopy returns that is central to forest height and biomass retrieval. The Capon, or minimum-variance distortionless-response, beamformer achieves the elevation super-resolution at the cost of inverting a sample covariance matrix at every pixel. We recast this approach as a complete quantum algorithm, the \\emph{quantum Capon beamformer}: the covariance matrix is block encoded, its inverse is realized through a Quantum Singular Value Transformation (QSVT) algorithm, and the Capon power is read out directly from the resulting circuit by a Hadamard test, so that the full pipeline from covariance to power spectrum executes as a single quantum circuit per pixel and height. Validated on ESA AfriSAR P-band data over the Mondah forest against classical Capon and Fourier baselines with airborne LVIS LiDAR as ground truth, the presented algorithm reproduces the classical Capon tomogram with a difference below $0.02$~m between the aggregate peak-height RMSE values against LiDAR and above $0.99$ in structural similarity across the operationally relevant range. We further identify the QSVT condition number bound as a spectrally selective regularizer parameter. By tuning it, we trace a continuous family of reconstructions between the adaptive Capon and non-adaptive Fourier responses, acting on the spectrum selectively rather than solely through uniform shift of diagonal loading. With a logarithmic qubit footprint this method becomes relevant for larger covariance dimensions of related adaptive-filtering and super-resolution problems.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "errors": []
+}

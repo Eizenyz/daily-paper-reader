@@ -1,0 +1,585 @@
+Title: A Quantum Capon Beamformer for TomoSAR: Super-Resolution Retrieval of Forest Vertical Structure via Quantum Singular Value Transformation
+
+URL Source: https://arxiv.org/pdf/2611.35299v1
+
+Published Time: Mon, 30 Nov 2026 01:32:08 GMT
+
+Number of Pages: 12
+
+Markdown Content:
+> 1
+
+# A Quantum Capon Beamformer for TomoSAR: Super-Resolution Retrieval of Forest Vertical Structure via Quantum Singular Value Transformation 
+
+N. Petropoulos, A. Semenov, N. Murphy, A. Miroszewski, G. Meoni, E. Blokhina, 
+
+Abstract —Synthetic aperture radar tomography (TomoSAR) reconstructs the vertical distribution of backscattered power within each resolution cell, enabling the separation of ground and canopy returns that is central to forest height and biomass re-trieval. The Capon, or minimum-variance distortionless-response, beamformer achieves the elevation super-resolution at the cost of inverting a sample covariance matrix at every pixel. We recast this approach as a complete quantum algorithm, the 
+
+quantum Capon beamformer : the covariance matrix is block encoded, its inverse is realized through a Quantum Singular Value Transformation (QSVT) algorithm, and the Capon power is read out directly from the resulting circuit by a Hadamard test, so that the full pipeline from covariance to power spectrum executes as a single quantum circuit per pixel and height. Validated on ESA AfriSAR P-band data over the Mondah forest against classical Capon and Fourier baselines with airborne LVIS LiDAR as ground truth, the presented algorithm reproduces the classical Capon tomogram with a difference below 0.02 m between the aggregate peak-height RMSE values against LiDAR and above 
+
+0.99 in structural similarity across the operationally relevant range. We further identify the QSVT condition number bound as a spectrally selective regularizer parameter. By tuning it, we trace a continuous family of reconstructions between the adaptive Capon and non-adaptive Fourier responses, acting on the spectrum selectively rather than solely through uniform shift of diagonal loading. With a logarithmic qubit footprint this method becomes relevant for larger covariance dimensions of related adaptive-filtering and super-resolution problems. 
+
+Index Terms —SAR tomography (TomoSAR), forest height, im-age processing, super-resolution, Capon beamforming, quantum signal processing (QSP), quantum singular value transformation (QSVT), minimum variance distortionless responce (MVDR), covariance matrix inversion, Earth observation (EO) 
+
+I. I NTRODUCTION 
+
+# SYNTHETIC aperture radar tomography (TomoSAR) ex-tends conventional two-dimensional SAR imaging to the three-dimensional scattering distribution within a resolution cell [1], [2], [3]. By processing a stack of N acquisitions taken from different look angles, TomoSAR resolves backscattered power along the elevation direction, perpendicular to the line 
+
+N. Petropoulos, A. Semenov, N. Murphy, and E. Blokhina are affiliated with Equal1 Labs, Dublin, Ireland (e-mail: andrii.semenov@equal1.com; niall.murphy@equal1.com; elena.blokhina@equal1.com). G. Meoni and A. Miroszewski are affiliated with the Φ-lab, European Space Research Institute (ESRIN), European Space Agency (ESA), Frascati, Italy. G. Meoni is also affiliated with the Advanced Concepts and Studies Office, European Space Research Institute (ESRIN), European Space Agency (ESA), Frascati, Italy. 
+
+of sight. This capability is of particular value over forested terrain, where returns from the ground surface and the veg-etation canopy are superimposed within a single resolution cell and must be separated to retrieve structural parameters such as canopy height and ultimately, above-ground biomass and carbon stock [4], [5]. At each resolution cell, elevation reconstruction reduces to a spectral estimation problem, where the dominant peaks of the estimated power spectrum locate the scattering layers. Conventional Fourier beamforming pro-vides a non-adaptive baseline, whose elevation resolution is limited by the available aperture. Adaptive super-resolution estimators overcome this limitation by exploiting the second-order statistics of the data; the most well-known among them is the Capon, or Minimum Variance Distortionless Response (MVDR), beamformer [6], [7], which minimizes the con-tribution of all elevations except the one of interest, while preserving the response in the look direction. The Capon estimate is defined by the inverse of the sample covariance matrix R ∈ CN ×N , which must be formed and inverted independently for every resolution cell. Given that R
+
+is frequently ill-conditioned due to the closely spaced base-lines, this inversion is conventionally stabilized by diagonal loading [8]. This is a uniform shift of all eigenvalues that trades elevation resolution for numerical stability across the entire spectrum. This single, spectrally uniform lever is usually the only regularization mechanism employed. SAR processing involves a substantial amount of linear algebra and signal processing, which makes it a potential good fit for quantum computing. There have been some efforts to apply quantum computing to SAR processing directly, although almost entirely at the image-formation stage to date. Previous work includes quantum formulations of the range-Doppler [9], [10] and range-migration ( ω-k) [11] focusing algorithms which modify the matched-filtering and Fourier-based steps that turn raw echoes into a focused image, by mapping the fast Fourier transforms at their core onto the quantum Fourier transform. The tomographic problem addressed in this work differs in both stage and computational structure, since it operates on a stack of already-focused complex images, and its core is the inversion of a per-pixel covariance matrix for adaptive spectral estimation. Outside image formation, Huber et al. [12] considered SAR system design, solving the MVDR beamforming problem for arXiv:2611.35299v1 [quant-ph] 25 Nov 2026 2
+
+a five-element receive array on a quantum annealer. There, the noise covariance is taken as the identity, so the MVDR weights reduce to those of the conventional beamformer. No covariance inversion is needed and the solution does not depend on the data. The inversion-dominated adaptive beamforming stage of the SAR chain has to our knowledge not previously been addressed with a quantum algorithm. In this work, we implement a complete quantum realization of the Capon beamformer (which we call the quantum Capon beamformer ), within a TomoSAR processing chain, using the Quantum Singular Value Transformation (QSVT) [13], [14] framework and validate it on real data against the classical Capon and Fourier beamformers. QSVT is a unifying frame-work that applies a chosen polynomial to the singular values of an embedded ( block-encoded ) matrix into a larger unitary. Matrix inversion is a special case in which the polynomial approximates the function f (x) = x−1 over the spectral interval [−1, −1/¯κ] ∪ [1 /¯κ, 1] , where ¯κ is a chosen bound on the condition number κ of R. The bound ¯κ thus enters QSVT in a dual role; it bounds the spectral domain on which the inverse polynomial is approximated sufficiently, and it also sets the degree of the approximating polynomial and the size of the quantum circuit. A motivating case for QSVT based algorithms for linear algebra is that they scale well with large matrices. That is, the number of qubits required to implement the quantum Capon beamformer scales logarithmically, O(log N ), in the matrix dimension N , as opposed to the O(N 2) numbers that a naive classical algorithm uses to store a dense matrix (Fig. 1). Note that the qubit counts in Fig. 1 are logical qubits. QSVT requires a fault-tolerant quantum implementation where many physical qubits encode a single logical qubit to suppress noise. (The number of physical to logical qubits can range from 1 to 3 orders of magnitude depending on the error correction scheme used [15], [16]). Usually ¯κ is fixed once for the sweep while κ varies per pixel. Using ESA AfriSAR P-band acquisitions over the Mondah tropical forest site in Gabon, with co-located LVIS LiDAR canopy height (CHM) and digital terrain (DTM) models [19] as ground truth, we show that for a ¯κ ≥ 148 the QSVT inverter reproduces the classical Capon tomogram to high fidelity across a two-dimensional sweep over track count and condition number bound, measured through peak-height error, center-of-gravity (CoG) bias, and structural-similarity (SSIM) and peak-signal-to-noise (PSNR) metrics between the quantum and classical reconstructions. Furthermore, we for-mulate the Capon power estimate as a quantity that is directly accessible on a quantum processor. Instead of reconstructing 
+
+R−1 explicitly, the scalar a†R−1a (with a ∈ CN the steering vector) that defines the beamformer output is obtained as the expectation value of the QSVT unitary through a Hadamard test [20], offering the ability to read the tomographic power profile out directly from the quantum computer. Moreover, the QSVT formulation provides a joint control mechanism of circuit cost and spectral response. It acts as a polynomial spectral regularization controlled by its in-verse approximation bound. Specifically, the condition number 10 1 10 2 10 3 10 4 10 5  
+
+> Matrix size N
+> 10 0
+> 10 2
+> 10 4
+> 10 6
+> 10 8
+> 10 10
+> 10 12
+> Classical memory (bits)
+> kbit Mbit Gbit Tbit 0.16 TB
+> 10 0
+> 10 2
+> 10 4
+> 10 6
+> 10 8
+> 10 10
+> 10 12
+> Quantum memory (logical qubits)
+> 51 qubits 35 qubits
+> Classical: complex128 dense Classical: complex64 dense FABLE block-encoding LCU block-encoding (Pauli)
+
+Fig. 1: Classical and quantum (QSVT) memory requirements as a function of the covariance matrix dimension N for the TomoSAR problem. Classical memory usage (in bits) for the dense covariance matrix are shown for 128 and 64 complex number formats (left axis, red lines). The usage of logical qubits for the quantum Capon circuit (right axis, blue lines) are shown for two types of matrix quantum block-encoding techniques are given: FABLE [17] and LCU [18]. bound ¯κ acts selectively on the spectrum, faithfully inverting eigenvalues above 1/¯κ while suppressing those below, in contrast to the uniform shift of diagonal loading. It is closely related to the truncated singular value decomposition (SVD) and Tikhonov regularization [21], differing in that the bound arises intrinsically from the inversion rather than as an imposed prior. Lowering it moves the reconstruction away from the adaptive Capon response toward the non-adaptive Fourier one, and past it at the smallest bound we test. The principal contributions of this work are as follows:  
+
+> •
+
+An end-to-end QSVT-based integration of the quantum Capon beamformer within a TomoSAR image processing chain, applied to real ESA AfriSAR P-band data over the Mondah forest and validated against LVIS LiDAR ground truth.  
+
+> •
+
+A quantitative demonstration that quantum Capon repro-duces the classical Capon tomogram with high fidelity for 
+
+¯κ ≥ 148 (aggregate peak-height RMSE against LiDAR and SSIM > 0.99 at every track count).  
+
+> •
+
+A straightforward formulation of the Capon power es-timate, in which the beamformer denominator a†R−1a
+
+is read out directly from the QSVT block encoding via a Hadamard test, so that only a single scalar per look elevation need be measured rather than the full inverse matrix.  
+
+> •
+
+Identification and demonstration of the QSVT condition number bound as a spectrally selective regularizer for adaptive beamforming, qualitatively distinct from diag-onal loading, and tunable to the requirements of the downstream retrieval task. Finally, we highlight that the aim of this work is to introduce the SAR/image-processing community to quantum linear system solvers’ (QLSS) methods than a demonstration of a speedup. In this work all logarithms are base 2 unless 3
+
+otherwise specified. II. T OMO SAR S PECTRAL ESTIMATION AND THE CAPON 
+
+BEAMFORMER SPECTRUM PROBLEM 
+
+A. Tomographic signal model 
+
+TomoSAR reconstructs the vertical distribution of backscat-tered power within each azimuth-range resolution cell from a stack of N co-registered SAR acquisitions taken from slightly displaced orbital or flight tracks [1], [2]. After phase calibra-tion and de-ramping, the N complex observations associated with a given resolution cell are collected into a data vector 
+
+y ∈ CN .In the continuous formulation, each acquisition measures the complex reflectivity profile γ(s) along the height s above the reference surface, modulated by a phase term set by that track’s vertical wavenumber kz,m [22]: 
+
+ym =
+
+Z
+
+γ(s) e jkz,m s ds, m = 1 , . . . , N. (1) Here kz,m is the wavenumber of the m-th track along the vertical direction z, determined by the acquisition geometry (baseline, look angle, slant range, and wavelength). The set 
+
+{kz,m }Nm=1 fixes the elevation point-spread function and hence the achievable resolution. Specifically, a wider spread of vertical wavenumbers (a longer effective baseline aperture) yields finer elevation discrimination. Each observation is thus a sample, at spatial frequency kz,m , of the Fourier transform of the elevation reflectivity, and the acquisition geometry determines which frequencies (i.e. which kz,m ) are observed. Recovering γ(s), or its power P(s) = E |γ(s)|2, from the irregular {kz,m } is the tomographic reconstruction problem. Under the standard discrete-scatterer model, the contribution of a scatterer at elevation s is described by the steering vector 
+
+a(s) ∈ CN :
+
+a(s) =  e jkz, 1s, e jkz, 2s, . . . , e jkz,N s ⊤, (2) so that the exponent e jkz,m s of (1) becomes the n-th en-try of a(s) and the forward model is expressed as y =Z
+
+γ(s) a(s) d s. The tomographic reconstruction problem is the estimation of the power P(s) as a function of height s
+
+over a height axis spanning the ground and canopy returns, and the locations of its dominant peaks identify the physical scattering layers. 
+
+B. Fourier and Capon estimators 
+
+The conventional Fourier (beamforming) estimator forms the matched-filter output: 
+
+PFourier (s) = a(s)† y 2, (3) which is non-adaptive, since its resolution is set entirely by the aperture through {kz,n } and cannot be improved by the data. When the ground and canopy returns fall within one Rayleigh elevation cell, as is common at the track counts available in practice, the Fourier estimator merges them into a single unresolved lobe. The Capon, or Minimum Variance Distortionless Response (MVDR), estimator [6], [7] overcomes this limit by adapting to the second-order statistics of the data. It designs, for each height s, a weight vector w(s) that minimizes the total output power subject to a unit-gain constraint in the look direction: 
+
+min  
+
+> w
+
+w†R w subject to w†a(s) = 1 , (4) where the components of the covariance matrix R ∈ CN ×N ,
+
+Rij = 1
+
+L
+
+> L
+
+X
+
+> l=1
+
+y(l) 
+
+> i
+
+y(l)∗ 
+
+> j
+
+, (5) are estimated as a sample covariance over L statistically homogeneous looks {y(l)}l within a multi-look window. The closed-form solution of (4) is: 
+
+w(s) = R −1a(s)  a(s)†R−1a(s), (6) and the resulting power spectrum is: 
+
+PCapon (s) = 1
+
+a(s)† R−1 a(s) . (7) The adaptive nulling encoded in R−1 suppresses power arriv-ing from heights other than s, sharpening the elevation PSF below the Fourier limit and allowing the separation of ground and canopy returns that share a resolution cell. III. C OMPUTING THE CAPON ESTIMATOR 
+
+A. Problem statement 
+
+The computational task under study in this paper is, given inputs (M , v) ∈ CN ×N × CN , compute ℜ(v†M−1v). When 
+
+M = R is Hermitian positive definite (HPD) with components (5), and v = a(s) has the form (2) for some s ∈ R, we are computing the denominator from (7), which we refer to as the Capon denominator problem (CDP). 
+
+B. The inversion bottleneck and diagonal loading 
+
+Equation (7) shows that the entire adaptive behavior of the Capon estimator is carried by the inverse covariance matrix 
+
+R−1. The covariance matrix is HPD by construction. Although the sample covariance is well estimated here (each multi-look cell averages several hundred looks, so L ≫ N ), R
+
+is frequently ill-conditioned, with a condition number κ =
+
+λmax (R) /λ min (R) . The conditioning is structural rather than from finite sampling, since the backscatter is dominated by a few bright scattering mechanisms (ground and canopy), which concentrate the signal energy into a small number of large eigenvalues, while closely spaced elevation returns render their steering vectors nearly collinear. Direct inversion amplifies the resulting wide spread of eigenvalues along the poorly constrained small eigenvalue directions, motivating the regularization of an intrinsically ill-posed inverse [21]. The standard fix is diagonal loading, in which a scaled identity is added to the covariance prior to inversion: 
+
+Rℓ = R + ℓ tr(R) 
+
+N I, (8) with loading factor ℓ > 0. Diagonal loading shifts every 
+
+eigenvalue of R by the same amount, improving the condition 4
+
+number and suppressing noise amplification at the cost of biasing the covariance towards a scaled identity and hence dampening the adaptive resolution. The factor ℓ thus controls a single, spectrally uniform trade-off between resolution and stability. 
+
+C. Classical Resources 
+
+CDP can be computed in a straight forward way using stan-dard classical (i.e. non-quantum) algorithms. A purely classical computer computes the diagonal loading factor ℓ tr( R)/N 
+
+(see (8)) in O(N ) arithmetic operations, inverts the matrix 
+
+R in O(N 3) time, and computes the inner product in O(N 2)
+
+operations. The matrix inversion step dominates the run-time giving O(N 3) for the whole computation. The non-input memory required for this step is naively on the order of 
+
+O(N 2).
+
+D. Approximate CDP 
+
+In Section IV we describe how to compute an approximation of CDP using a quantum computer. The quantum algorithm presented requires two additional input values, the bound ¯κ ∈
+
+R+ on R condition number and approximation accuracy ε ∈
+
+R+.For QSVT the requirement is to have a large enough value 
+
+¯κ, which can be estimated using a number of methods [14]. Since this ¯κ does not strictly depend on input R it is typically considered an input for this family of quantum algorithms [14]. The input ε ∈ R+ is the approximation error such that 
+
+a(s)†P (R) a(s) ∈ R+ for the polynomial function P on the eigenvalues of R in [−1, −1/¯κ] ∪ [1 /¯κ, 1] , satisfying 
+
+a(s)†  P (R) − R−1 a(s) < ε .With these extra parameters we refer to the Approximate CDP problem. IV. QSVT-B ASED CAPON INVERSION AND READOUT 
+
+An introduction to quantum computing is beyond the scope of this work, we assume that the reader is familiar with the basics of quantum computing [20]. Our quantum implementation proceeds in two stages. First, the inverse is realized as a QSVT (Sections IV-A–IV-B). Second, rather than constructing R−1 explicitly, we obtain the Capon denominator directly as the expectation value of the QSVT unitary through a Hadamard test (Section IV-C), giving an estimate of the tomographic power spectrum, directly from the quantum circuit. The circuit depth and approximation error are discussed in Section IV-D. 
+
+A. Block encoding of the covariance matrix 
+
+First, we note that since the covariance matrix R is a HPD matrix, its singular values are its eigenvalues. To block-encode 
+
+R, we first need to normalize it: 
+
+eR = R /α, 
+
+such that every eigenvalue xk = λk/α ∈ (0 , 1] . For a HPD matrix a straightforward choice is α = Tr(R) , since λmax ≤
+
+Tr(R) holds for any HPD matrix. However it is not the only choice. For example, one can choose α = P 
+
+> i
+
+|ai|, where ai ∈
+
+R are coefficients in the Pauli decomposition of R, which upper bounds ∥R∥2 by the triangle inequality. In each case, 
+
+α/λ max ≥ 1 inflates the condition number bound and hence the polynomial degree by the same factor. A block encoding of eR is a unitary UeR on n + q qubits, with n = ⌈log N ⌉ system qubits and q ancilla qubits, whose projection on a (usually) zero subspace of ancilla qubits reproduces eR:
+
+ Isys ⊗ ⟨ 0|anc 
+
+ UeR
+
+ Isys ⊗ | 0⟩anc 
+
+ = eR.
+
+In the simplest case, one can have q = 1 [14]: 
+
+UeR = eR CC −eR
+
+!
+
+∼=
+
+M
+
+> k
+
+ xk
+
+p1 − x2
+
+> k
+
+p1 − x2 
+
+> k
+
+−xk
+
+
+
+, (9) where the matrix C is the matrix eR with the function 
+
+f (x) = √1 − x2 applied to its eigenvalues, the symbol ∼=
+
+is an equivalence up to the basis, L 
+
+> k
+
+is a direct sum over signal reflection operators WR(xk) = xk Z + p1 − x2 
+
+> k
+
+X,where Z and X are the Pauli Z and X matrices, respectively. The encoding is unitary because eR2 + C 2 = I . This encoding is usually assumed within QSVT, but this is not the only encoding, that can be used [13], [14]. The block-encoding (9) is easy to understand and ma-nipulate mathematically, but its compilation into hardware native gates is not always straightforward. There are other block-encoding methods that are easier to implement, for example, Fast Approximate Block Encoding (FABLE) [17], which encodes eR using q = ⌈log N ⌉ + 1 ancilla qubits, without diagonalizing eR, and with error εbe ∼ O(N 3δc),where δc is a compression threshold. The gate complexity for this method is O(N 2), where N 2 CNOTs and N 2 single-qubit rotations are required. There are also sparse variants that significantly reduce its gate count [23], [24]. Another block-encoding method is the linear combination of unitaries (LCU), which exploits the Pauli decomposition of eR and realizes its block encoding via PREPARE and SELECT oracles [18], [13]. Alternatively, classical data stored in a quantum read-only memory (QROM)-friendly [25] data structure admit a block encoding with subnormalization ∥eR∥F [26], [27], [28]. Finally, if eR has exploitable structure, there are explicit circuits for sparse and structured matrices [29], [30] and hierarchical matrix encodings of dense kernels [31] give more efficient encodings. 
+
+B. QSVT circuits and post-selection 
+
+First, we define a projector-controlled phase shift operator 
+
+Sz (ϕ), a key component of QSVT, which applies a phase rotation Rz (−2ϕ) = ejϕσ z to each signal operator WR(xk)
+
+in the block encoding (9): 
+
+Sz (ϕ) = ejϕ(2Π −I) = M
+
+> k
+
+ejϕσ z , (10) where Π = I sys ⊗| 0⟩anc ⟨0|anc is a projector onto a zero ancilla subspace. By interleaving d applications of the block encoding with 
+
+Sz over a sequence of angles ϕ = {ϕk}dk=1 , QSVT applies a 5           
+
+> Sz(ϕd)
+> qn
+> · · · · · · · · · |0⟩aux Rz(−2ϕd)Rz(−2ϕ1)
+> ⟨0|
+> Post-selection
+> |0⟩anc
+> UeRU†
+> eRUeR
+> ⟨0||ψ⟩sys eP(eR) |ψ⟩sys
+
+Fig. 2: QSVT circuit implementation of UQSV T in Eq. (11) for the odd-degree d polynomial eP applied to the matrix eR
+
+block-encoded with UeR and the post-selection procedure in Eq. (12). polynomial eP to each of the singular values of a matrix block-encoded in a larger unitary UeR, which satisfies the following conditions [14], [13]: 1) deg( eP ) ≤ d,2) eP has parity d mod 2 ,3) | eP | ≤ 1.Because of the block encoding, the arguments of the polyno-mial within QSVT are always in the range [−1, 1] . The angles 
+
+ϕ are dependent only on the type of the polynomial one wants to implement but not on the block-encoding size, and can be found by known techniques [14]. For odd d the QSVT operator takes the form: 
+
+UQSV T = S z (ϕ1)UeR
+
+
+
+> (d−1) /2
+
+Y
+
+> k=1
+
+Sz (ϕ2k)U † 
+
+> eR
+
+Sz (ϕ2k+1 )UeR
+
+ .
+
+(11) Projecting (post-selecting) onto a |0⟩anc subspace of the ancilla qubit subsystem [14] gives the desired result: 
+
+eP (eR) = (I sys ⊗ ⟨ 0|anc )UQSV T (I sys ⊗ | 0⟩anc ). (12) To implement the QSVT sequence on a quantum device, we need one auxiliary qubit for Sz (ϕ) implementation. The full sequence is schematically shown in Fig. 2. Matrix inversion is a special case, in which the applied poly-nomial eP approximates f (x) = x−1. Since x−1 is singular at the origin, the approximation is restricted at the spectral interval [1 /¯κ, 1] and is realized by a bounded polynomial eP (x)
+
+of odd degree d that satisfies: 
+
+ℜ( eP (x)) − bx ≤ ε, ∀x ∈ [−1, −1/¯κ] ∪ [1 /¯κ, 1] ,
+
+where the scaling factor b > 0 is fixed by condition 3) on 
+
+eP discussed above, ε > 0 is approximation accuracy, and ℜ
+
+stands for the real part. We follow the procedure discussed in [14] to obtain the angles ϕ to implement eP , where d
+
+depends only upon ¯κ and ε and scales as O(¯ κ log(¯ κ/ε )) (for more information on this see [14], [13]). Complete coverage of the normalized covariance spectrum requires ¯κ ≥ αλmin (R) .This equals the condition number only when α = λmax (R) .Applying eP to the block encoded matrix gives an operator approximating b eR−1 with respect to the same tolerance: 
+
+ℜ( eP (eR)) − b α R−1 ≤ ε. 
+
+> m
+
+|0⟩ctrl H S† H
+
+⟨σz ⟩|Ψ⟩ U
+
+Fig. 3: Hadamard test estimation [20] of the expectation value 
+
+ℜ ⟨ Ψ| U |Ψ⟩ = ⟨Ψ| (U + U †) |Ψ⟩ /2 (circuit without the S†
+
+gate in red) and ℑ ⟨ Ψ| U |ψ⟩ = ⟨Ψ| (U −U †) |Ψ⟩ /(2 i) (circuit with the S† gate in red) by measuring the expectation value 
+
+⟨σz ⟩ on the control qubit only. To implement the calculation of the (unscaled) approxima-tion a(s)†ℜ( eP (eR)) a(s) of the looked-for scalar product, we will use a procedure known as the Hadamard test. 
+
+C. Hadamard test estimation of the Capon denominator 
+
+Given an m-qubit state |Ψ⟩ as a starting state of a quantum system and a unitary U , the Hadamard test procedure [20] allows for estimating the real and imaginary parts of a scalar product ⟨Ψ| U |Ψ⟩, by introducing and measuring one addi-tional control ancilla qubit. The Hadamard test procedure can be performed in the following steps: 1) Introduce an additional control qubit, initialised in the state |+⟩ctrl = H |0⟩ctrl . The other qubits (referred to as data qubits in what follows) are initialised in the ground state |Ψ⟩.2) Perform a unitary operation U on the data qubits, controlled by the control qubit. 3.1) To estimate ℜ ⟨ Ψ| U |Ψ⟩ = ⟨Ψ| (U + U †) |Ψ⟩ /2, apply a Hadamard gate on the control qubit, and measure the expectation value ⟨σz ⟩ on it. 3.2) To estimate ℑ ⟨ Ψ| U |Ψ⟩ = ⟨Ψ| (U − U †) |Ψ⟩ /(2 i),apply the S† gate and Hadamard on the control qubit, and measure the expectation value ⟨σz ⟩ on it. The circuit for the Hadamard test is given in Fig. 3. Using the Hadamard test with U = UQSV T and |Ψ⟩ =
+
+|a(s)⟩sys ⊗ | 0⟩anc ⊗ | 0⟩aux , where |a(s)⟩ = a(s)/∥a(s)∥ and 
+
+∥a(s)∥ = √N , we can measure 
+
+ℜ ⟨ Ψ| UQSV T |Ψ⟩ = ⟨a(s)|sys ℜ( eP (eR)) |a(s)⟩sys ,
+
+which estimates a(s)†R−1a(s)bα/N up to the accuracy ε of the polynomial approximation of the inversion function and the statistical error δ due to the finite number of shots MS , which scales as O(1 /√MS ) according to Hoeffding’s inequality. Using amplitude estimation techniques [32], we can improve this scaling to O(1 /M S ). The full circuit implementation of this is given in Fig. 4. The Capon denominator is estimated from the Hadamard-test expectation. The auxiliary and block-encoding ancillae need not be post-selected during this scalar readout. Preparation of the system qubits in a particular state is usually done using so-called quantum state preparation algo-rithms [33], [34], which in the general case of |a(s)⟩ can be computationally expensive. 6
+
+> qn
+
+|0⟩ctrl H H
+
+⟨σz ⟩|0⟩aux 
+
+UQSV T |0⟩anc 
+
+|a(s)⟩sys 
+
+Fig. 4: Hadamard test readout of the expectation value ⟨σz ⟩ =
+
+⟨a(s)|sys ℜ( eP (eR)) |a(s)⟩sys on the control qubit for estimating the Capon denominator a(s)†R−1a(s).
+
+D. Quantum Resource Analysis 
+
+We now analyze the quantum resources required to solve Approximate CDP (Section III-D) via the algorithm outlined in Section IV-C. Recall that the number of qubits is n = log 2 N .The first Approximate CDP input is the vector a(s) ∈ CN
+
+which must be amplitude encoded as a state |a(s)⟩. Exact preparation of an arbitrary state |a(s)⟩ for s̸ = 0 requires 
+
+O(N ) gates, and depth O(N/ log N ) (without ancillas) [35]. However, cases where a(s) has a special structure i.e. such that their quantum representation has the form |a(s)⟩ =NMp=1 |ap(s)⟩ with M ≤ n, we can use the general en-coding algorithm for each of the M subsystems, which can significantly reduce the cost of encoding. In the limiting case of a fully separable state ( M = n) or s = 0, the depth of encoding is constant. Assuming the form |ap(s)⟩ =(ejk′ 
+
+> z,p s
+
+|0⟩ + ejk′ 
+
+> z,p +ns
+
+|1⟩)/√2 for each p, full separability is equivalent to the requirement that the following system of N
+
+equations is satisfied: 
+
+kz,m = X 
+
+> p1∈O\g(m)
+
+k′ 
+
+> z,p 1
+
++ X 
+
+> p2∈g(m)
+
+k′ 
+
+> z,p 2+n
+
+(13) where O = {i}ni=1 , and g(x) = {i ∈ O | ⌊ x 
+
+> 2i−1
+
+⌋ mod 2 = 1 }
+
+is the set of positions of the nonzero bits in the binary encoding of x.The second input is the matrix eR ∈ CN ×N , which must be block-encoded into a unitary UeR. The cost of constructing the block-encoding circuit depends on the technique used; for example FABLE requires O(N 2 log N ) gates [17], while LCU requires a unitary decomposition of eR, (which is not always given) and requires O(N 2) gates [36]. The structure and query complexity of the QSVT circuit is fixed for each pair (¯ κ, ε ) which are specified as problem input. The angles ϕ are computed once per (¯ κ, ε ). Using the phase solver of [37] this requires O(¯ κ2 log 2(¯ κ/ε )) classical arithmetic operations. The number of quantum gates in the QSVT circuit will scale as O(¯ κ log(¯ κ/ε )) [14]. The combined gate count for UQSV T (assuming FABLE block-encoding) is O(N + N 2 log N · ¯κ log(¯ κ/ε )) . Using the Hadamard test increases the number of gates by 2. Measuring the Hadamard test result to an accuracy of δ
+
+requires O(1 /δ 2) shots; amplitude estimation [32] reduces this to O(1 /δ ) (coherent) repetitions at the cost of deeper circuits (Section IV-C). V. V ALIDATION METHODOLOGY 
+
+We simulate the quantum Capon beamformer to validate it according to two criteria. The first criterion is numeri-cal accuracy, that is, how closely does the quantum Capon beamformer reproduce the classical one. We use the metrics: peak height RMSE difference, structural-similarity (SSIM), and peak signal-to-noise ratios (PSNR). The second criterion is physical validity, which compares the quantum Capon re-constructed scattering heights against the conventional Fourier beamformer (a non-adaptive reference), and an independent ground truth (measured with airborne LiDAR). We compare results using peak height and center-of-gravity (CoG) statis-tics. The latter also shows the spectral selectivity of the QSVT bound (Section VI-D). Both criteria are evaluated over a two-dimensional sweep in track count N and condition number bound ¯κ. We further verify, at the statevector level on representative pixels, that the Hadamard-test readout of Section IV-C reproduces the Capon denominator computed from the extracted QSVT inverse. 
+
+A. Dataset and preprocessing 
+
+The test data are P-band single-look complex (SLC) ac-quisitions from the ESA AfriSAR campaign [38] over the Mondah forest, Gabon, composed of Nmax = 11 tracks with perpendicular baselines spanning −80 to +80 m . We use the HV polarization throughout our whole analysis. Each SLC is co-registered and flattened to the reference digital elevation model (DEM) measured with the F-SAR product (with the height axis set so that s = 0 coincides with the processor’s terrain reference) prior to tomographic focusing. The ground truth is acquired from co-located LiDAR products from the LVIS instrument [19]. Specifically, a CHM and a DTM, resampled to the tomographic grid are used. A constant 4 m 
+
+offset between the LVIS DTM and the DEM reference surface is removed before any height comparison. The covariance matrix at each cell is estimated by multi-looking the SLC stack. At pixel spacing ( 0.81 m range, 1.20 m 
+
+azimuth) a target resolution of 20 × 20 m corresponds to a 
+
+25 × 17 look window, so each sample covariance R is formed from up to L = 425 looks (well above the N ≤ 11 tracks) so that R is well estimated and the ill-conditioning discussed in Section II is not stemming from a finite sampling effect. Multi-looking on this grid yields approximately 12 820 valid pixels, which is held fixed across every (N, ¯κ) configuration so that all comparisons are made on an identical pixel set. Height metrics are evaluated over the LiDAR-valid subset. 
+
+B. Reconstruction and sweep parameters 
+
+For each pixel, the tomographic power profile is recon-structed on a height axis s ∈ [−20 , 100] m above the reference DEM, sampled at 101 points ( 1.2 m spacing), and the three beamformers share the same sample covariance and steering vectors. The Fourier estimate (3) requires no inversion and is formed from the unloaded covariance as a(s)†R a(s), while both the classical and quantum Capon invert the diagonally-loaded covariance matrix Rℓ from (8) with ℓ = 5 × 10 −3.7
+
+Applying the same diagonal loading to both adaptive methods ensures that any difference between them is attributable to the inversion algorithm only and not to a difference in condition-ing. The quantum Capon tomograms are computed by sim-ulating the QSVT circuit, extracting the approximate inverse from its block, and evaluating the output power PQSVT of the resulting Capon weights; since these weights are invariant under a global rescaling of the inverse, the normalization bα 
+
+does not affect the tomogram. For ¯κ ≥ α/λ min (R ℓ), which reduces to ¯κ ≥ κ for the normalization α = λmax (R ℓ) used in our simulations, this coincides, up to the polynomial error, with the Hadamard-test estimate of Section IV-C. The track count N , which controls the effective baseline aperture, is swept through the following set {2, 3, . . . , 11 },where for each N the tracks are selected with approximately uniform baseline spacing across the sorted 11 -track range, so that increasing N adds aperture without resampling the same baselines. Increasing N also increases the covariance dimen-sion and tends to raise its condition number for the dataset we have chosen. The condition number bound ¯κ is swept through the {8, 15 , 37 , 55 , 81 , 119 , 148 , 197 , 289 , 362 , 481 }, each with a fixed approximation tolerance ε = 0 .1 and a corresponding QSP phase sequence precomputed once and reused across all pixels and track counts. The physical condition number κ used to interpret the results is measured per pixel after diagonal loading. 
+
+C. Metrics a) Peak-height statistics: The peak height ˆsi at the i-th pixel is the height of the maximum backscattered power in the reconstructed profile. With ∆si = ˆ si − sref  
+
+> i
+
+the error relative to the LiDAR reference ( ref = {CHM , DTM }) over the L
+
+valid pixels, we report the root-mean square error RMSE = q
+
+L−1 PLi=1 ∆s2 
+
+> i
+
+, the average bias L−1 PLi=1 ∆si, and the standard deviation σ(∆ si). Peak height is compared primarily against the CHM (top-of-canopy), since the dominant return is the canopy scatterer. 
+
+b) Center-of-gravity statistics: The center-of-gravity (CoG) height: 
+
+sCoG =
+
+> L
+
+X
+
+> k=1
+
+P(sk) skLX
+
+> k=1
+
+P(sk)
+
+(14) is the power-weighted mean elevation of the profile P(sk).Instead of reporting a single maximum, it integrates over the full profile, making the CoG sensitive to sidelobe structure, dynamic range, and spectral leakage (the features that distinguish adaptive from non-adaptive beamformers and, as Section VI shows, the features on which the QSVT regularizer acts). CoG bias and standard deviation are computed against both the CHM and the DTM, similarly to the peak-height statistics. 
+
+c) QSVT-versus-classical similarity: To quantify how faithfully the QSVT reconstruction reproduces the classi-cal Capon one, independently of the LiDAR reference, we compare the two on decibel scaled horizontal slices ex-tracted at reference heights s0 ∈ {0, 10 , 20 , 30 } m above the DTM. On each slice we compute the SSIM [39], which captures luminance, contrast and structural agree-ment, and the PSNR = 10 log 10 (∆ 2/MSE) , where ∆
+
+is the dynamic range of the classical Capon slice and 
+
+MSE = N −1pix 
+
+PNpix 
+
+> i=1
+
+ PdB Capon ,i (s0) − P dB QSVT ,i(s0)2 is the mean-squared error between the QSVT and classical slices. These two metrics, together with the peak-height RMSE difference, form the algorithmic-correctness axis; the peak-height and CoG statistics against LiDAR form the physical-validity axis. VI. S IMULATION RESULTS 
+
+A. Physical validity against LiDAR 
+
+Figure 5 shows the peak height error against the LiDAR CHM as a function of track count. All three beamformers exhibit the same behavior: the RMSE falls quickly from approximately 42 .5 m at N = 2 to a plateau of 22 –24 m by 
+
+N ≈ 6, and the peak height bias moves from +11 m at N = 2 
+
+to a plateau for N ≥ 7, near −16 m for Fourier and between 
+
+−17 .5 m and −18 m for both Capon estimators. The plateau in RMSE coincides with the emergence of two-layer elevation resolution, since once the aperture is wide enough to separate the ground and canopy returns, the profile maximum locks onto the canopy. The residual error is set by the intrinsic offset between the P-band backscatter center and the top-of-canopy height reported by LVIS. This offset (the ∼ 70 cm wavelength penetrates the canopy and scatters most dominantly off larger woody structure and the ground–trunk double bounce, locating the scattering centroid below the leaf surface) is the origin of both the ∼ 22 m RMSE floor and the systematic negative bias, and it is shared by all three methods. The strongest P-band scattering elevation does not need to coincide with the LiDAR canopy top, so these errors should not be interpreted directly as canopy-height retrieval accuracy. The two adaptive methods (classical and quantum Capon) track each other closely across the entire range, and the Fourier baseline is marginally apart. Its RMSE is slightly lower at high N (a consequence of its broader profile placing the maximum fractionally higher, closer to the CHM) and its bias correspondingly slightly less negative. The key observation for the algorithmic comparison is that the QSVT curves have no visible dependence on ¯κ in any of the peak height metrics of Fig. 5. The largest RMSE difference from classical Capon is 0.38 m (Fig. 6). Hence, the choice of phase polynomial does not move the dominant peak, a point we return to in Section VI-D. 
+
+B. Algorithmic correctness against classical Capon 
+
+We quantify the inversion accuracy of QSVT by using three pixel-wise comparisons against classical Capon under identical diagonal loading. These are, the peak height RMSE difference, SSIM and PSNR ratios between the two 8 
+
+> (a) Peak-height RMSE vs CHM (b) Peak-height bias vs CHM
+
+Fig. 5: Peak-height performance against the LiDAR canopy-height model as a function of track count N : (a) RMSE, (b) bias. Curves are shown for Fourier (dashed), classical Capon (grey), and quantum Capon at all tested condition number bounds 
+
+¯κ ∈ { 8, 15 , . . . , 481 }.Δ
+
+Fig. 6: Difference in peak height RMSE between quantum and classical Capon versus N and ¯κ.reconstructions. 
+
+a) Peak height RMSE difference: Figure 6 shows the difference ∆ RMSE = RMSE QSVT − RMSE classical as a function of N and ¯κ. For ¯κ ≥ 148 the difference remains within ±0.02 m for all track counts. This confirms that the QSVT polynomial reproduces the classical inversion success-fully whenever its settings match the pixel data. This is our primary algorithmic correctness result where at sufficient 
+
+¯κ, the quantum inverter and exact inversion yield similar aggregate peak-height RMSE against LiDAR. What is informative is that the difference fans out only at low ¯κ and high N . At ¯κ = 8 it is negative from N = 7 on, reaching ∼ − 0.38 m at N = 10 . For ¯κ = 37 –81 it becomes positive, up to ∼ +0 .14 m (¯κ = 37 , N = 11 ), while ¯κ = 15 
+
+falls to −0.09 m at N = 9 before increasing to +0 .10 m at 
+
+N = 11 . A very low bound suppresses the small eigenvalue contributions that Capon relies on for sidelobe nulling. The profile broadens and its power moves upward (Section VI-D), which brings the dominant peak of some pixels closer to the CHM and lowers the RMSE at ¯κ = 8. The sign of 
+
+∆RMSE does not however identify the regularization regime. For example, ¯κ = 15 has ∆RMSE > 0 at N = 11 although its CoG has already reached the Fourier value (Section VI-D). All of these differences are small, at most 0.38 m against an RMSE 
+
+Fig. 7: Mean SSIM (top) and mean PSNR (bottom) for quantum and classical Capon reconstructions averaged over four horizontal slices at s0 ∈ { 0, 10 , 20 , 30 } m above the DTM. The x-axis is the track count N .of 22 –24 m and a height sampling of 1.2 m . We therefore use 
+
+∆RMSE as a correctness check and the CoG to characterize the regularization effect. 
+
+b) SSIM and PSNR: Figure 7 shows the mean SSIM and PSNR between the quantum and classical height slices. The SSIM approaches unity for the larger tested bounds across every track count, and is lower, 0.88 , at ¯κ = 8 and N = 11 . It is monotonic in ¯κ at fixed N (higher bound, closer to classical) and decreases with N at fixed ¯κ, consistent with the spectrum of R spreading as the aperture size N grows. The PSNR depends non-monotonically on ¯κ, and the best bound increases with N . At N = 2 the highest PSNR, 131 dB, is reached at ¯κ = 55 , while both the smallest bound (¯κ = 8 , 59 dB) and the largest ( ¯κ = 481 , 92 dB) sit lower. The best bound then rises to ¯κ = 119 at N = 3 , 197 at 9
+
+N = 4 , 289 at N = 5 , and 362 at N = 6 . For N ≥ 7
+
+the ordering is monotonic in ¯κ and the PSNR decreases with decreasing bound, from 80 dB at ¯κ = 481 to 25 dB at 
+
+¯κ = 8 at N = 11 . The two regimes reflect the two binding constraints on quantum-versus-classical agreement. At small 
+
+N the spectrum of R is concentrated near unity, so most eigenvalues lie well inside the polynomial’s well-approximated interval and the dominant disagreement is the cumulative numerical error of the degree-d product, which grows with ¯κ,penalizing the largest bounds. As N grows and the spectrum spreads, an increasing fraction of eigenvalues approach or fall below 1/¯κ. Hence, the polynomial’s spectral coverage becomes binding, penalizing the smallest bounds. The optimal bound with respect to PSNR therefore tracks the spread of the spectrum. Even in the worst case ( ¯κ = 8 , N = 11 ), a PSNR of 
+
+∼ 25 dB corresponds to a root mean squared difference ∼ 6% 
+
+of the dynamic range, so the two reconstructions remain close. The three correctness metrics show that for ¯κ ≥ 148 our QSVT implementation reproduces classical Capon to within 
+
+0.02 m in aggregate peak-height RMSE and above 0.99 in mean SSIM at every track count. The only systematic errors occur at low ¯κ. This is due to the regularization behavior, as we show below and not a failure of the inversion. 
+
+C. Visual comparison of vertical profiles 
+
+The quantitative agreement of Section VI-B can also be verified directly from the reconstructed tomograms. Figure 8 shows the vertical power profiles along an azimuth line in fixed range for the three beamformers at N = 11 and ¯κ = 289 , with overlaid LiDAR DTM and DTM+CHM markers. The Capon panels (classical and quantum) put the energy between the LiDAR markers, with little inter-layer leakage. In contrast, the Fourier panel has the returns spread out and much of the power ends up smeared between layers. This is what the nulling looks like in the image itself. The CoG analysis below quantifies it. Additionally, the classical and quantum Capon panels are visually indistinguishable in band sharpness, dynamic range, and azimuth structure. They are consistent with the high SSIM and peak agreement of Section VI-B. Figure 8 is thus a visual confirmation of the accuracy where at sufficient ¯κ, the QSVT inversion produces a Capon tomogram equivalent to its classical counterpart. 
+
+D. Selective regularization by the condition number bound ¯κ
+
+The CoG metrics provide the clearest separation between methods and show the regularization behavior that distin-guishes the QSVT inverter from its classical counterpart. Unlike the peak height, the CoG integrates over the full profile and is sensitive to sidelobe structure and dynamic range. Figure 9 shows the CoG bias against the CHM and the DTM as a function of track count. Against the CHM, the adaptive methods produce sharper profiles than Fourier, since at high N , classical Capon and high-¯κ QSVT converge to a CoG bias of approximately −11 .5 m , while Fourier saturates higher at ∼ − 7 m . The more negative Capon bias shows sidelobe suppression, since the broad Fourier point-spread function leaks power into high-elevation sidelobes above the 0 20 40 60 80 100 120 140 160 20 40 60 80 100 120 140 160 20 40 60 80 100 120 140 160 0-20 50-5 -10 -25 -30 -35 -20 -25 -30 -35 0020 -20 40 60 80 100 height (m) power (dB) power (dB) power (dB) height (m) height (m) Azimuth pixel 020 -20 40 60 80 100 020 -20 40 60 80 100 
+
+Fig. 8: Vertical tomographic profiles along an azimuth line at fixed range, N = 11 , ¯κ = 289 . Top: Fourier; middle: classical Capon; bottom: quantum Capon. Color encodes power in dB (note the differing scale of the Fourier panel); white dots mark the LiDAR DTM (lower) and DTM + CHM (upper) in the height frame of the tomograms. canopy. This inflates its power-weighted height, while Capon’s adaptive nulling removes this leakage and the centroid settles onto the true two-layer distribution (weighted toward the lower scatterers; ground and ground–trunk double bounce), pulling the power-weighted height downward. The picture against the DTM is complementary since the CoG bias is now measured upward from the ground and the sharper Capon profiles place their centroid lower above the terrain. High-¯κ QSVT and classical converge to ∼ +11 m at high N , while the broader Fourier profile spreads power upward and saturates higher , at 
+
+∼ +15 m . The same ordering by profile sharpness therefore appears in both panels, with its sign reversed by the choice of reference. Specifically, Capon pulls the centroid downward, which reads as a more negative bias against the canopy top and a smaller positive bias above the ground. Another important observation is the behavior of the low-¯κ
+
+curves. Although every ¯κ stays within 0.4 m of the classical baseline in the peak-height metrics (Sec. VI-A), the CoG metrics fan out for N ≳ 5. Lowering ¯κ moves the CoG from the classical Capon value toward the Fourier one. At 
+
+N = 11 the CoG-versus-CHM bias is about −11 .5 m for the high-¯κ cluster, −6.7 m at ¯κ = 15 , close to the Fourier value of −7.4 m , and −1.4 m at ¯κ = 8 , which lies beyond the Fourier value for N ≥ 9. The CoG-versus-DTM bias shows the same ordering, with about 11 m for the high-¯κ cluster, 
+
+15 .3 m for Fourier, 15 .8 m at ¯κ = 15 and 21 .4 m at ¯κ = 8 .The mechanism is the selective truncation of Section IV. If 
+
+¯κ is too small to cover a pixel’s spectrum, the polynomial approximation does not invert the small eigenvalues that Capon relies on for tight sidelobe nulling, but suppresses them instead. Power moves into the sidelobes above the canopy, and as a consequence the CoG rises. Diagonal loading maps the 10 0510 15 20 25 30 35 CoG ground bias (m) 
+
+Fig. 9: CoG bias against the DTM, versus track count, for Fourier (dashed), classical Capon (grey), and quantum Capon at all ¯κ (plasma colormap). small eigenvalues to a constant and tends towards the Fourier response, whereas the odd polynomial maps them towards zero, so at the smallest bound the CoG moves past the Fourier value instead of settling on it. Note that this spread appears in the CoG but is absent from the peak height. The location of the spectrum maximum, is set by the brightest, well-conditioned eigenvector direction, which is not affected by the polynomial’s behavior on small eigenval-ues. ¯κ-truncation therefore does not change the location of the dominant peak (Fig. 5b) but instead reshapes the profile tails, redistributing power and shifting the power-weighted height. Figure 10 shows this along a single azimuth line, where at fixed N = 11 , the canopy and ground peak locations are visually invariant as ¯κ decreases from the classical reference through ¯κ = 119 , 37 , 8, while the profile shape degrades progressively. We can see the nulls filling in and the bands losing their sharp edges, so the contrast between peaks and nulls decreases. Also, we can already see that at ¯κ = 119 the quantum is indistinguishable from classical Capon. By ¯κ = 8 
+
+the nulls have largely filled in and power extends well above the canopy. In this dataset, the aggregate peak-height statistics are less sensitive to the bound than the shape of the reconstructed profile. This means that practical applications may not need the full depth d = O(¯ κ log(¯ κ/ε )) when only the canopy peak is required. Applications demanding faithful profile reconstruc-tion (e.g. biomass retrieval from the full vertical structure) would instead require high ¯κ and the corresponding deeper circuits. To our knowledge, this is the first time that the condition number bound of a QSVT phase polynomial has been used as an actual regularization knob with a physical meaning that a user can tune, in a real-world signal-processing pipeline. Our proposed mechanism is also different in kind from the diagonal loading of classical adaptive beamforming. It acts selectively on the spectrum rather than shifting it uniformly. VII. C ONCLUSION 
+
+We have presented a quantum Capon beamformer, which is a quantum realization of the Capon (MVDR) estimator, and 020 -20 40 60 80 100 height (m) height (m) height (m) 020 -20 40 60 80 100 020 -20 40 60 80 100 height (m) 020 -20 40 60 80 100 0 20 40 60 80 100 120 140 160 0 20 40 60 80 100 120 140 160 0 20 40 60 80 100 120 140 160 0 20 40 60 80 100 120 140 160 -20 -25 -30 -35 power (dB) -20 -25 -30 -35 power (dB) -20 -25 -30 -35 power (dB) -15 -20 -25 -30 power (dB) Azimuth pixel 
+
+Fig. 10: From top to bottom: classical Capon (reference); quantum Capon at ¯κ = 119 , 37 , and 8 along the azimuth line of Fig. 8 ( N = 11 ). The ¯κ = 8 panel uses a color scale shifted up by 5 dB. White dots mark the LiDAR DTM and DTM + CHM. validated it on ESA AfriSAR P-band data over the Mondah forest, against the classical Capon and Fourier baselines with LVIS LiDAR as ground truth. The covariance matrix is block encoded, its inverse is implemented through QSVT, and the beamformer power is read out directly from the resulting quantum circuit by a Hadamard test. The full pipeline, from covariance to Capon spectrum, runs as a single quantum circuit. Across the sweeps in track count N and condition number bound ¯κ, the quantum inversion reproduces the classical Capon tomogram for ¯κ ≥ 148 , with aggregate peak-height RMSE within 0.02 m of classical Capon and mean SSIM above 0.99 
+
+at every track count. Our QSVT formulation showed an additional regularization mechanism in addition to diagonal loading. The condition number bound of the phase polynomial acts as a spectrally selective regularizer, where eigenvalues above 1/¯κ are inverted accurately while smaller ones are suppressed, in contrast to the uniform shift of diagonal loading. Lowering ¯κ moves the reconstruction continuously away from the adaptive Capon response. Since ¯κ also fixes the interval [1 /¯κ, 1] on which the inverse is approximated, it controls the circuit depth and the spectral regularization simultaneously. Increasing ¯κ widens this interval and sharpens the reconstruction, at the cost of a longer phase sequence and a deeper circuit. At N = 11 
+
+the CoG reaches the non-adaptive Fourier value at ¯κ ≈ 15 
+
+and passes it at ¯κ = 8, while the aggregate peak-height RMSE changes by less than 0.4 m. This “knob” therefore 11 
+
+reshapes the profile tails and sidelobe structure without relo-cating the dominant peak. Peak based canopy height retrieval is therefore robust to aggressive, low-¯κ truncation, where applications requiring faithful vertical structure require larger 
+
+¯κ and hence deeper circuits. To our knowledge, this is the first demonstration that the condition number bound of the QSVT phase polynomial can be used as a user-tunable regularization parameter in a real-world signal-processing pipeline. The quantum Capon requires O(log N ) qubits, which is an exponentially smaller working requirements in comparison to the O(N 2) of the classical storage for the covariance matrix and its inverse. This property makes the quantum Capon approach attractive in principle for the potentially larger covariance matrix dimensions required in related adaptive filtering and super-resolution problems. There are some potential future directions that could follow from this work. To begin with, one could employ the asymptot-ically optimal phase construction [40] used here to pair it with block encodings tailored for specific hardware [29], [30] that exploit the Toeplitz-like structure of multi-baseline covariance matrices, thus reducing the block-encoding cost. Additionally, if the acquisition geometry is chosen such that N = 2 n and the wavenumbers satisfy Eq. (13), the steering-state preparation can be reduced to a constant depth. This suggests that baseline design, although it is currently driven by classical factors, such as ambiguity suppression and coverage, would acquire an additional criterion when the quantum beamformer is employed. ACKNOWLEDGMENT 
+
+We would like to thank Sylvia Liberata Ullo and Francesco Mauro from University of Sannio for their assistance with accessing the ESA datasets and classical TomoSAR code and literature necessary for the study. The TomoSAR data preparation and processing pipeline is adapted from the prac-tical materials of M. Pardini and L. Ferro-Famil, ESA’s 7th Advanced Training Course on Radar Polarimetry, 2023. This activity is part of the “SpinQC4EO” project with number 4000149905/25/I-DT-bgh. REFERENCES [1] A. Reigber and A. Moreira, “First demonstration of airborne SAR tomography using multibaseline L-band data,” IEEE Trans. Geosci. Remote Sens. , vol. 38, no. 5, pp. 2142–2152, 2000. [2] S. Tebaldini and F. Rocca, “Multibaseline polarimetric SAR tomography of a boreal forest at P- and L-bands,” IEEE Transactions on Geoscience and Remote Sensing , vol. 50, no. 1, pp. 232–246, 2012. [3] G. Fornaro, F. Serafino, and F. Soldovieri, “Three-dimensional focusing with multipass SAR data,” IEEE Transactions on Geoscience and Remote Sensing , vol. 41, no. 3, pp. 507–17, 2003. [4] T. Le Toan, S. Quegan, M. W. J. Davidson, H. Balzter, P. Paillou, K. Papathanassiou, S. Plummer, F. Rocca, S. Saatchi, H. Shugart, and L. Ulander, “The BIOMASS mission: Mapping global forest biomass to better understand the terrestrial carbon cycle,” Remote Sensing of Environment , vol. 115, no. 11, pp. 2850–2860, Nov. 2011. [Online]. Available: http://dx.doi.org/10.1016/j.rse.2011.03.020 [5] S. Quegan, T. Le Toan, J. Chave, J. Dall, J.-F. Exbrayat, D. H. T. Minh, M. Lomas, M. M. D’Alessandro, P. Paillou, K. Papathanassiou, F. Rocca, S. Saatchi, K. Scipal, H. Shugart, T. L. Smallman, M. J. Soja, S. Tebaldini, L. Ulander, L. Villard, and M. Williams, “The European Space Agency BIOMASS mission: Measuring forest above-ground biomass from space,” Remote Sens. Environ. , vol. 227, pp. 44–60, Jun. 2019. [6] J. Capon, “High-resolution frequency-wavenumber spectrum analysis,” 
+
+Proc. IEEE , vol. 57, no. 8, pp. 1408–1418, 1969. [7] F. Lombardini and A. Reigber, “Adaptive spectral estimation for multi-baseline SAR tomography with airborne L-band data,” in EEE Inter-national Geoscience and Remote Sensing Symposium (IGARSS) , vol. 3, 2003, pp. 2014–2016. [8] B. D. Carlson, “Covariance matrix estimation errors and diagonal loading in adaptive arrays,” IEEE Trans. Aerosp. Electron. Syst. , vol. 24, no. 4, pp. 397–401, 1988. [9] A. Giovagnoli, S. Huber, G. Krieger, A. Giovagnoli, S. Huber, and G. Krieger, “A quantum Range-Doppler Algorithm for Synthetic Aperture Radar image formation,” arXiv , no. arXiv:2504.20811v3, 2025. [Online]. Available: https://arxiv.org/abs/2504.20811 [10] K. A. Salahat, M. E. Moussawi, and A. J. Ghandour, “Quantum meets SAR: a novel Range-Doppler Agorithm for next-gen Earth observation,” arXiv [quant-ph] , no. arXiv:2504.01832, 2025. [Online]. Available: https://arxiv.org/abs/2504.01832 [11] E. H. Waller, A. Keil, and F. Friederich, “Quantum range-migration-algorithm for synthetic aperture radar applications,” Scientific Reports ,vol. 13, no. 1, Jul. 2023. [12] S. Huber, K. Glatting, G. Krieger, and A. Moreira, “Quantum annealing for SAR system design and processing,” in EUSAR 2022; 14th European Conference on Synthetic Aperture Radar , 2022, pp. 1–6. [13] A. Gily´ en, Y. Su, G. H. Low, and N. Wiebe, “Quantum singular value transformation and beyond: exponential improvements for quantum matrix arithmetics,” in Proceedings of the 51st Annual ACM SIGACT Symposium on Theory of Computing , ser. STOC 2019. New York, NY, USA: Association for Computing Machinery, 2019, pp. 193–204. [Online]. Available: https://doi.org/10.1145/3313276.3316366 [14] J. M. Martyn, Z. M. Rossi, A. K. Tan, and I. L. Chuang, “Grand unification of quantum algorithms,” PRX Quantum , vol. 2, no. 4, p. 040203, 2021. [15] A. G. Fowler, M. Mariantoni, J. M. Martinis, and A. N. Cleland, “Surface codes: Towards practical large-scale quantum computation,” 
+
+Phys. Rev. A, vol. 86, p. 032324, Sep 2012. [Online]. Available: https://link.aps.org/doi/10.1103/PhysRevA.86.032324 [16] S. Bravyi, A. W. Cross, J. M. Gambetta, D. Maslov, P. Rall, and T. J. Yoder, “High-threshold and low-overhead fault-tolerant quantum memory,” Nature , vol. 627, no. 8005, pp. 778–782, 2024. [Online]. Available: https://doi.org/10.1038/s41586-024-07107-7 [17] D. Camps and R. V. Beeumen, “FABLE: Fast Approximate Quantum Circuits for Block-Encodings,” in 2022 IEEE International Conference on Quantum Computing and Engineering (QCE) , Sep. 2022, pp. 104–113. [Online]. Available: http://arxiv.org/abs/2205.00081 [18] A. M. Childs and N. Wiebe, “Hamiltonian simulation using linear combinations of unitary operations,” Quantum Info. Comput. , vol. 12, no. 11–12, pp. 901–924, Nov. 2012. [19] J. B. Blair, D. L. Rabine, and M. A. Hofton, “The Laser Vegetation Imaging Sensor: a medium-altitude, digitisation-only, airborne laser altimeter for mapping vegetation and topography,” ISPRS Journal of Photogrammetry and Remote Sensing , vol. 54, no. 2-3, pp. 115–22, Jul. 1999. [Online]. Available: http://dx.doi.org/10.1016/S0924-2716(99) 00002-7 [20] M. A. Nielsen and I. L. Chuang, Quantum computation and quantum information . Cambridge Univ. Press, 2010. [21] P. C. Hansen, “The truncated SVD as a method for regularization,” 
+
+BIT Numerical Mathematics , vol. 27, no. 4, pp. 534–553, Dec. 1987. [Online]. Available: http://dx.doi.org/10.1007/BF01937276 [22] G. Franceschetti and R. Lanari, Synthetic Aperture Radar Processing .CRC Press, 2018. [Online]. Available: http://dx.doi.org/10.1201/ 9780203737484 [23] P. Kuklinski and B. Rempfer, “S-FABLE and LS-FABLE: Fast approximate block-encoding algorithms for unstructured sparse matrices,” arXiv , no. arXiv:2401.04234, 2024. [Online]. Available: https://arxiv.org/abs/2401.04234 [24] C. Yang, Z. Li, H. Yao, Z. Fan, G. Zhang, and J. Liu, “Dictionary-based block encoding of sparse matrices with low subnormalization and circuit depth,” Quantum , vol. 9, p. 1805, Jul. 2025. [Online]. Available: http://dx.doi.org/10.22331/q-2025-07-22-1805 [25] R. Babbush, C. Gidney, D. W. Berry, N. Wiebe, J. McClean, A. Paler, A. Fowler, and H. Neven, “Encoding electronic spectra in quantum circuits with linear T complexity,” Phys. Rev. X,vol. 8, no. 4, p. 041015, Oct. 2018. [Online]. Available: https: //link.aps.org/doi/10.1103/PhysRevX.8.041015 [26] I. Kerenidis and A. Prakash, “Quantum recommendation systems,” in 
+
+8th Innovations in Theoretical Computer Science Conference (ITCS 2017) , vol. 67. Leibniz International Proceedings in Informatics 12 
+
+(LIPIcs), 2017, pp. 49:1–49:21. [Online]. Available: https://drops. dagstuhl.de/entities/document/10.4230/LIPIcs.ITCS.2017.49 [27] S. Chakraborty, A. Gily´ en, and S. Jeffery, “The power of block-encoded matrix powers: improved regression techniques via faster Hamiltonian simulation,” in In Proceedings of the 46th International Colloquium on Automata, Languages, and Programming (ICALP) ,vol. 132. Schloss Dagstuhl – Leibniz-Zentrum f¨ ur Informatik, 2019, pp. 33:1–33:14. [Online]. Available: https://drops.dagstuhl.de/entities/ document/10.4230/LIPIcs.ICALP.2019.33 [28] B. D. Clader, A. M. Dalzell, N. Stamatopoulos, G. Salton, M. Berta, and W. J. Zeng, “Quantum resources required to block-encode a matrix of classical data,” IEEE Transactions on Quantum Engineering , vol. 3, pp. 1–23, 2022. [29] D. Camps, L. Lin, R. Van Beeumen, and C. Yang, “Explicit quantum circuits for block encodings of certain sparse matrices,” SIAM Journal on Matrix Analysis and Applications , vol. 45, no. 1, pp. 801–827, Mar. 2024. [Online]. Available: http://dx.doi.org/10.1137/22M1484298 [30] C. S¨ underhauf, E. Campbell, and J. Camps, “Block-encoding structured matrices for data input in quantum computing,” Quantum , vol. 8, p. 1226, Jan. 2024. [Online]. Available: http://dx.doi.org/10.22331/ q-2024-01-11-1226 [31] Q. T. Nguyen, B. T. Kiani, and S. Lloyd, “Block-encoding dense and full-rank kernels using hierarchical matrices: applications in quantum numerical linear algebra,” Quantum , vol. 6, p. 876, Dec. 2022. [Online]. Available: http://dx.doi.org/10.22331/q-2022-12-13-876 [32] G. Brassard, P. Høyer, M. Mosca, and A. Tapp, “Quantum amplitude amplification and estimation,” in Quantum Computation and Information , ser. Contemporary Mathematics, S. J. Lomonaco and H. E. Brandt, Eds. American Mathematical Society, 2000, vol. 305, pp. 53–74. [Online]. Available: http://dx.doi.org/10.1090/conm/305/05215 [33] D. Volya and P. Mishra, “State preparation on quantum computers via quantum steering,” IEEE Transactions on Quantum Engineering , vol. 5, pp. 1–14, 2024. [34] X.-M. Zhang, T. Li, and X. Yuan, “Quantum state preparation with optimal circuit depth: implementations and applications,” Phys. Rev. Lett. , vol. 129, no. 23, p. 230504, 2022. [Online]. Available: https://link.aps.org/doi/10.1103/PhysRevLett.129.230504 [35] X. Sun, G. Tian, S. Yang, P. Yuan, and S. Zhang, “Asymptotically optimal circuit depth for quantum state preparation and general unitary synthesis,” IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems , vol. 42, pp. 3301–3314, 2023. [36] G. H. Low and I. L. Chuang, “Hamiltonian simulation by qubitization,” 
+
+Quantum , vol. 3, p. 163, 2019. [37] Y. Dong, X. Meng, K. B. Whaley, and L. Lin, “Efficient phase-factor evaluation in quantum signal processing,” Phys. Rev. A, vol. 103, no. 4, p. 042419, Apr. 2021. [Online]. Available: https://link.aps.org/doi/10.1103/PhysRevA.103.042419 [38] M. Pardini, M. Tello, V. Cazcarra-Bes, K. P. Papathanassiou, and I. Hajnsek, “L- and P-band 3-D SAR reflectivity profiles versus lidar waveforms: the AfriSAR case,” IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing , vol. 11, no. 10, pp. 3386–401, 2018. [39] Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, “Image quality assessment: from error visibility to structural similarity,” IEEE Transactions on Image Processing , vol. 13, no. 4, pp. 600–12, 2004. [40] L. Lin and Y. Tong, “Optimal polynomial based quantum eigenstate filtering with application to solving quantum linear systems,” 
+
+Quantum , vol. 4, p. 361, Nov. 2020. [Online]. Available: http: //dx.doi.org/10.22331/q-2020-11-11-361

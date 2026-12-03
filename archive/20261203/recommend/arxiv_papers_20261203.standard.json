@@ -1,0 +1,142 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-12-03T20:21:51.118187+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 2,
+    "deep_cap": 7,
+    "deep_selected": 2,
+    "quick_candidates": 1,
+    "quick_skim_target": 12,
+    "quick_selected": 1
+  },
+  "deep_dive": [
+    {
+      "id": "2611.41812v1",
+      "source": "arxiv",
+      "title": "Product Formulas for Hamiltonian Simulation: A Survey of Optimization Techniques",
+      "abstract": "Product formula methods for Hamiltonian simulation, or Trotterization, have long become a standard approximation approach in quantum computing. Based on the fundamental Lie-Trotter-Suzuki formulas, Trotterization remains an active area of quantum algorithm research, even in the presence of highly competitive alternatives, such as the quantum singular value transformation, qubitization, and truncated Taylor series based methods. Trotterization often depends on the structure of the Hamiltonian operator, and rigorous worst-case error bounds can be overly pessimistic. However, with relatively well understood algebraic properties and minimal ancilla qubit overheads, product formulas are widely used in Hamiltonian algorithm design and research targeting near term quantum architectures. The goal of this paper is to survey a variety of distinct Trotterization methods in the context of the implementation optimality. We begin this paper with a historical note, followed by a brief summary of the most significant Trotter error analysis results, including commutator-based error bounds, lower bounds, as well as the error bounds in application specific instances. We next survey various methods for analyzing both application-specific and numerical, application agnostic Trotterization methods, including term ordering, randomized and partially randomized formulas, multi-product formulas, adaptive Trotterization, and methods that exploit multiple energy scales.",
+      "authors": [
+        "Anna Matsekh",
+        "John Golden",
+        "Reuben Tate",
+        "Stephan Eidenbenz"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "math.NA"
+      ],
+      "published": "2026-11-30T18:25:53+00:00",
+      "link": "https://arxiv.org/pdf/2611.41812v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "survey of Trotter product formulas for Hamiltonian simulation with error bounds",
+      "llm_evidence_cn": "哈密顿量模拟的乘积公式综述与误差界",
+      "llm_evidence": "哈密顿量模拟的乘积公式综述与误差界",
+      "canonical_evidence": "哈密顿量模拟的乘积公式综述与误差界",
+      "llm_tldr_en": "Surveys optimization techniques for product-formula (Trotterization) Hamiltonian simulation, comparing them with QSVT and qubitization and discussing error bounds, ancilla overhead, and structured-Hamiltonian design.",
+      "llm_tldr_cn": "该综述针对乘积公式（Trotter化）哈密顿量模拟这一标准方法展开，梳理其基于李-特罗特-铃木公式的各类优化技术。文章比较了乘积公式与量子奇异值变换、量子比特化及截断泰勒级数等替代方案，并讨论了误差界、辅助量子比特开销与依赖哈密顿量结构的优化策略。作者指出最坏情形误差界往往过于悲观，但乘积公式代数性质清晰、开销低，仍是量子算法设计的重要工具。该综述为哈密顿量模拟的资源与复杂度分析提供了系统参考。",
+      "llm_tldr": "该综述针对乘积公式（Trotter化）哈密顿量模拟这一标准方法展开，梳理其基于李-特罗特-铃木公式的各类优化技术。文章比较了乘积公式与量子奇异值变换、量子比特化及截断泰勒级数等替代方案，并讨论了误差界、辅助量子比特开销与依赖哈密顿量结构的优化策略。作者指出最坏情形误差界往往过于悲观，但乘积公式代数性质清晰、开销低，仍是量子算法设计的重要工具。该综述为哈密顿量模拟的资源与复杂度分析提供了系统参考。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "efficient Hamiltonian simulation algorithms with rigorous gate and query complexity guarantees",
+      "matched_requirement_id": "req-12",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "id": "2612.00625v1",
+      "source": "arxiv",
+      "title": "Quantum Block Encodings of Spectral Tau Discretizations for Partial Differential Equations",
+      "abstract": "We present explicit quantum block encodings of spectral tau discretizations for boundary value problems in arbitrary dimensions, for use in quantum linear system algorithms. The construction is based on the tau method in Jacobi coefficient space, which leads to banded matrices with one additional row per boundary condition. This structure allows the differential operator and the boundary conditions to be encoded by separate circuits. The encodings handle variable coefficients and general boundary conditions, including nonlocal ones. Boundary conditions can be replaced without changing the circuit for the operator. The gate count per call grows linearly with the number of coefficients per dimension, and nearly linearly with the dimension for the Laplacian. Numerical experiments in one to three dimensions show spectral convergence and confirm that the circuits reproduce the tau matrices to rounding error. The encodings offer the potential for spectrally accurate quantum solvers for boundary value problems with general boundary conditions.",
+      "authors": [
+        "Xinyu Liu",
+        "Kaifeng Bu",
+        "Xiangxiong Zhang"
+      ],
+      "primary_category": "math.NA",
+      "categories": [
+        "math.NA"
+      ],
+      "published": "2026-12-01T00:36:48+00:00",
+      "link": "https://arxiv.org/pdf/2612.00625v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 8.0,
+      "llm_evidence_en": "explicit quantum block encodings of spectral tau discretizations for PDEs",
+      "llm_evidence_cn": "偏微分方程谱Tau离散化的显式量子块编码",
+      "llm_evidence": "偏微分方程谱Tau离散化的显式量子块编码",
+      "canonical_evidence": "偏微分方程谱Tau离散化的显式量子块编码",
+      "llm_tldr_en": "Explicit quantum block encodings of spectral tau discretizations for boundary value problems in arbitrary dimensions, with separate circuits for operator and boundary conditions and linear gate scaling.",
+      "llm_tldr_cn": "量子线性系统算法求解偏微分方程需要高效的矩阵块编码。本文基于Jacobi系数空间的tau方法，构造任意维边值问题的显式量子块编码，得到每条边界条件附加一行的带状矩阵，使微分算子与边界条件可由独立电路编码。该编码支持变系数与非局部边界条件，边界条件可替换而不改算子电路，每次调用的门数随每维系数数线性增长，为偏微分方程的量子求解提供可扩展构造。",
+      "llm_tldr": "量子线性系统算法求解偏微分方程需要高效的矩阵块编码。本文基于Jacobi系数空间的tau方法，构造任意维边值问题的显式量子块编码，得到每条边界条件附加一行的带状矩阵，使微分算子与边界条件可由独立电路编码。该编码支持变系数与非局部边界条件，边界条件可替换而不改算子电路，每次调用的门数随每维系数数线性增长，为偏微分方程的量子求解提供可扩展构造。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "block encoding techniques for accessing matrices in quantum algorithms",
+      "matched_requirement_id": "req-13",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "quick_skim": [
+    {
+      "id": "2611.35299v1",
+      "source": "arxiv",
+      "title": "A Quantum Capon Beamformer for TomoSAR: Super-Resolution Retrieval of Forest Vertical Structure via Quantum Singular Value Transformation",
+      "abstract": "Synthetic aperture radar tomography (TomoSAR) reconstructs the vertical distribution of backscattered power within each resolution cell, enabling the separation of ground and canopy returns that is central to forest height and biomass retrieval. The Capon, or minimum-variance distortionless-response, beamformer achieves the elevation super-resolution at the cost of inverting a sample covariance matrix at every pixel. We recast this approach as a complete quantum algorithm, the \\emph{quantum Capon beamformer}: the covariance matrix is block encoded, its inverse is realized through a Quantum Singular Value Transformation (QSVT) algorithm, and the Capon power is read out directly from the resulting circuit by a Hadamard test, so that the full pipeline from covariance to power spectrum executes as a single quantum circuit per pixel and height. Validated on ESA AfriSAR P-band data over the Mondah forest against classical Capon and Fourier baselines with airborne LVIS LiDAR as ground truth, the presented algorithm reproduces the classical Capon tomogram with a difference below $0.02$~m between the aggregate peak-height RMSE values against LiDAR and above $0.99$ in structural similarity across the operationally relevant range. We further identify the QSVT condition number bound as a spectrally selective regularizer parameter. By tuning it, we trace a continuous family of reconstructions between the adaptive Capon and non-adaptive Fourier responses, acting on the spectrum selectively rather than solely through uniform shift of diagonal loading. With a logarithmic qubit footprint this method becomes relevant for larger covariance dimensions of related adaptive-filtering and super-resolution problems.",
+      "authors": [
+        "Nikolaos Petropoulos",
+        "Andrii Semenov",
+        "Niall Murphy",
+        "Artur Miroszewski",
+        "Gabriele Meoni",
+        "Elena Blokhina"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "cs.ET",
+        "eess.IV",
+        "eess.SP",
+        "physics.geo-ph"
+      ],
+      "published": "2026-11-25T23:04:22+00:00",
+      "link": "https://arxiv.org/pdf/2611.35299v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "block encoding plus QSVT for matrix inversion",
+      "llm_evidence_cn": "块编码与量子奇异值变换实现矩阵求逆",
+      "llm_evidence": "块编码与量子奇异值变换实现矩阵求逆",
+      "canonical_evidence": "块编码与量子奇异值变换实现矩阵求逆",
+      "llm_tldr_en": "A complete quantum algorithm for TomoSAR Capon beamforming that block-encodes the covariance matrix and realizes its inverse via quantum singular value transformation.",
+      "llm_tldr_cn": "TomoSAR中Capon波束形成需逐像素求逆样本协方差矩阵，经典计算代价高。作者将其重铸为完整量子算法：对协方差矩阵进行块编码，利用量子奇异值变换实现矩阵求逆，并直接从量子态读出Capon功率。该工作展示了块编码加QSVT在真实遥感反演任务中的端到端实现，为矩阵函数类量子算法提供了应用范例。",
+      "llm_tldr": "TomoSAR中Capon波束形成需逐像素求逆样本协方差矩阵，经典计算代价高。作者将其重铸为完整量子算法：对协方差矩阵进行块编码，利用量子奇异值变换实现矩阵求逆，并直接从量子态读出Capon功率。该工作展示了块编码加QSVT在真实遥感反演任务中的端到端实现，为矩阵函数类量子算法提供了应用范例。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "quantum singular value transformation for matrix functions and polynomial approximation",
+      "matched_requirement_id": "req-14",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}

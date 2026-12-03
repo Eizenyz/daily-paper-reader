@@ -1,0 +1,641 @@
+Title: Product Formulas for Hamiltonian Simulation: A Survey of Optimization Techniques
+
+URL Source: https://arxiv.org/pdf/2611.41812v1
+
+Published Time: Tue, 01 Dec 2026 07:09:53 GMT
+
+Number of Pages: 11
+
+Markdown Content:
+# Product Formulas for Hamiltonian Simulation: A Survey of Optimization Techniques 
+
+Anna Matsekh, John Golden, Reuben Tate, Stephan Eidenbenz 
+
+Los Alamos National Laboratory 
+
+Email: {matsekh, golden, rtate, eidenben}@lanl.gov 
+
+Abstract —Product formula methods for Hamiltonian sim-ulation, or Trotterization, have long become a standard approximation approach in quantum computing. Based on the fundamental Lie-Trotter-Suzuki formulas, Trotterization remains an active area of quantum algorithm research, even in the presence of highly competitive alternatives, such as the quantum singular value transformation, qubitization, and truncated Taylor series based methods. Trotterization often depends on the structure of the Hamiltonian operator, and rigorous worst-case error bounds can be overly pessimistic. However, with relatively well understood algebraic properties and minimal ancilla qubit overheads, product formulas are widely used in Hamiltonian algorithm design and research targeting near term quantum architectures. The goal of this paper is to survey a variety of distinct Trotterization methods in the context of the implementation optimality. We begin this paper with a historical note, followed by a brief summary of the most significant Trotter error analysis results, including commutator-based error bounds, lower bounds, as well as the error bounds in application specific instances. We next survey various methods for analyzing both application-specific and numerical, application agnostic Trotterization methods, including term ordering, randomized and partially randomized formulas, multi-product formulas, adaptive Trotterization, and methods that exploit multiple energy scales. 
+
+Index Terms —Product formula, Trotterization, Hamilto-nian simulation 
+
+I. I NTRODUCTION 
+
+Product formula methods, or Trotterization, use numer-ical approximations to solve a hard to compute problem, that involves an exponential operator, as an easier to compute, rapidly convergent, product of exponential terms. The original Lie-Trotter product formula is defined for two arbitrary bounded non-commuting operators A and B, and a parameter x as follows [13] 
+
+ex(A+B) = exA exB + O(x2), (1) or, equivalently, as 
+
+exA exB = ex(A+B)+ O(x2). (2) The Lie-Trotter formula (1) is the first order accurate in x, and forms a basis of numerous rapidly conver-gent higher order modern product formulas, often used in computational physics, chemistry, engineering, and, most recently, in quantum computing. Product formulas are based on the fundamental 1888 results of Lie [18], Trotter’s 1958-1959 research [35], [36], and the works of Suzuki [13], [29], [30], [32], spanning decades between the 1970-s and the 2000-s. Trotterization has become a standard numerical technique in quantum computing used to implement unitary time evolution 
+
+U (τ ) = e−iHτ (3) under a Hamiltonian operator H. Trotterization is a natural approximation approach for many physical systems, such as the Hubbard and Ising models, which are represented as sums over many local interactions [22] 
+
+H =
+
+> L
+
+X
+
+> k=1
+
+Hk. (4) Many significant contributors to the modern Trotteriza-tion theory have been made by Suzuki [13], [29], [30], [32]. Suzuki’s first order accurate Generalized Trotter formula [29] 
+
+S1(τ ) = 
+
+> L
+
+Y
+
+> k=1
+
+e−iH k τ = e−iH Lτ · · · e−iH 2τ e−iH 1τ (5) is defined for an arbitrary number of bounded operators 
+
+Hk. Suzuki derived the Generalized Trotter formula (5) by proposing a rapidly convergent approximation of the exponential function, that he extended to define an approx-imation of the exponential operator (5). Represented by a 
+
+2n × 2n Hermitian matrix in Hilbert space, a Hamiltonian operator acts on n qubits on a quantum devise, and while the unitary evolution operator U (τ ) is generally difficult to compute, each term e−iH k τ acts on a much smaller subsystem, and can be implemented as a quantum circuit [22]. The theory of operator splitting and the use of fractional steps is deeply rooted in the approximation methods of computational physics. Indeed, Wei, Guenter, and Spi-teri [38], [27], note that in the computational physics community the Lie-Trotter formula is also known as Go-dunov’s splitting (the first order), based on S.K. Godunov’s 1958-1959 difference scheme for the solution of the equa-tions of hydrodynamics [8]. The second order accurate Strang product formula is based on the 1968 work of arXiv:2611.41812v1 [quant-ph] 30 Nov 2026 Strang [28], who proposed the second order operator splitting 
+
+S2(τ ) = 
+
+> m
+
+Y
+
+> j=1
+
+e−iH j τ / 21Y
+
+> j=m
+
+e−iH j τ / 2. (6) Wei, Guenter, and Spiteri [38], [27], also note that Strang formula is often referred to as the second or-der accurate Strang–Marchuk splitting method. In turn, Strang–Marchuk formula is sometimes called Yanenko-Marchuk method of fractional steps, referring to the 1960s and 1970s works of N.N. Yanenko and G.I. Marchuk on a splitting method for integral operators arising in computa-tional physics [39], [40]. Furthermore, in a 1966 paper on the methods of splitting (fractional steps), Yanenko and Marchuk [39], [41] note that it was the 1955 work of Peaceman and Rachford [25] on the Alternating-Direction Implicit Method that first used fractional steps and non-homogeneous approximations, paving the road for many important discoveries in modern approximation theory. The error of the 2p-th order Trotter-Suzuki approxima-tion scales as O(τ 2p+1 /r 2p), where r is the number of Trotter steps. While increasing the number of Trotter time steps improves algebraic accuracy of the approximation, it leads to increased quantum circuit complexity. As a consequence, the goal of attaining an optimal balance be-tween the Trotterization error and optimal quantum circuit design has motivated a vast body of modern Trotterization research, focused on optimizing product formulas for application specific scenarios, striving to design optimal analytical representations, and numerical approximation schemes. Active Trotterization research is focused on such problems as application of higher order product formulas with further improved algebraic accuracy with trade-offs in the increased sampling and hardware dependent errors. Research is being conducted to identify applications where lower order approximations might be sufficient to achieve desired accuracy. Various novel numerical schemes are being developed, such as the randomized, partially ran-domized, adaptive, and multi-product formulas. The rest of the paper surveys these Trotterization al-gorithms and techniques, beginning with the section on error-bound analysis of the higher-order product formulas and lower error bounds, graph-based analysis of the com-mutator structure, analysis of application-specific quantum localization and error suppression techniques, as well as the error analysis in low-energy subspace simulations. The third section examines general numerical optimization techniques: graph-based term ordering, randomized and partially randomized formulas, adaptive Trotterization and multi-product formulas, as well as the state-of-the-art product formulas for Hamiltonians with multiple energy scales. II. T ROTTER ERROR ANALYSIS 
+
+A. Higher-Order Product Formulas 
+
+Relying on the general theory of fractal path integrals, Suzuki [31] introduced the following recursive definition of higher order product formulas, aiming to improve accuracy of the numerical approximation accordingly. Suzuki’s [31] first- and second- order symmetrized product formulas have the following form: 
+
+S(x) = 
+
+> q
+
+Y
+
+> k=1
+
+e x  
+
+> 2Ak
+
+exA q+1 
+
+> 1
+
+Y
+
+> k=q
+
+e x  
+
+> 2Ak
+
+(7) and, in general, 
+
+S2m(x) = S2m−1(x) = = ( S2m−3(pmx)) 2 S2m−3((1 − 4pm)x)
+
+× (S2m−3(pmx)) 2,
+
+(8) where parameter pm is the real solution of the equation 
+
+4p2m−1 
+
+> m
+
++ (1 − 4pm)2m−1 = 0 , (9) or, pm = (4 − 4 1(2 m−1) )−1.Higher order product formulas improve numerical ap-proximation error on near term quantum systems at the expense of producing complex quantum circuits that suffer from increased statistical sampling errors and hardware error accumulation. The problem of finding an opti-mal balance between the approximation accuracy and hardware error accumulation motivates the vast body of moderm Trotterization algorithm reseacrh. For instance, Ostmeyer [23] provides a comprehensive analysis of recent optimized decomposition schemes both with real and com-plex coefficients, suggesting theoretically efficient unitary and non-unitary fourth-order decompositions, with compu-tational schemes up to the eighth order, demonstrating that for many applications carefully chosen coefficients can reduce gate counts by two-to-five fold factors, compared to naive computational schemes. 
+
+B. Commutator Structure 
+
+The non-commutativity of Hamiltonian terms is the primary error source in product formulas. Using Baker-Campbell-Hausdorff (BCH) formula 
+
+eA eB = eA+B+ 12 [A,B ]+ 112 [A, [A,B ]] − 112 [B, [A,B ]]+ ··· (10) Trotter error can be systematically expressed in terms of nested commutators [12]. Childs et al. [5] have developed a comprehensive theory of Trotter error based on truncating Baker-Campbell-Hausdorff expansion, exploiting commu-tativity of operator summands and deriving tighter error bounds for real and imaginary time evolution for general, non-local, Hamiltonian systems. Childs et al. [5] were able to reproduce known tight bounds for the first and the second order product formulas, and to demonstrate that developed analysis can accurately characterize Trotter error in terms of asymptotic scaling and a constant prefac-tor. Childs et al. represent Trotter error in terms of nested commutators of the operator summands. Specifically, they provide upper bounds on the additive and multiplicative errors of the pth-order product formulas as follows: 
+
+Theorem II.1 (Trotter error with commutator scaling) . Let 
+
+H = PΓ 
+
+> γ=1
+
+Hγ be an operator consisting of Γ summands and t ≥ 0. Let S(t) = QΥ
+
+> υ=1
+
+QΓ 
+
+> γ=1
+
+et a (υ,γ )Hπυ (γ) be a 
+
+pth-order product formula. Define 
+
+eαcomm =
+
+> Γ
+
+X
+
+> γ1,γ 2,...,γ p+1 =1
+
+[Hγp+1 , · · · [Hγ2 , H γ1 ]] .
+
+Then, additive Trotter error and multiplicative Trotter error, defined respectively by S(t) = etH + A(t) and 
+
+S(t) = etH (I + M(t)) , can be asymptotically bounded as 
+
+∥A (t)∥, ∥M (t)∥ = O
+
+eαcomm tp+1 e 4tΥ PΓ  
+
+> γ=1 ∥Hγ∥
+
+
+
+.
+
+(11) 
+
+Furthermore, if the Hγ are anti-Hermitian, corresponding to physical Hamiltonians, 
+
+∥A (t)∥, ∥M (t)∥ = O eαcomm tp+1  . (12) 
+
+Corollary II.1 (Trotter number with commutator scal-ing) . Let H = PΓ 
+
+> γ=1
+
+Hγ be an operator consisting of 
+
+Γ summands with Hγ anti-Hermitian and t ≥ 0. Let 
+
+S(t) = QΥ
+
+> υ=1
+
+QΓ 
+
+> γ=1
+
+et a (υ,γ )Hπυ (γ) be a pth-order product formula. Define 
+
+eαcomm =
+
+> Γ
+
+X
+
+> γ1,γ 2,...,γ p+1 =1
+
+[Hγp+1 , · · · [Hγ2 , H γ1 ]] .
+
+Then, ∥S r (t/r ) − etH ∥ = O(ε), provided that 
+
+r = O eα1/p  
+
+> comm
+
+t1+1 /p 
+
+ε1/p 
+
+!
+
+. (13) 
+
+C. Lower Bounds on Trotter Error 
+
+Despite the tighter error bounds of Childs et al. [5], upper error bounds often continue to overestimate actual simulation errors in many practical instances, e.g. [44]. Hahn et al. [11] provide explicit lower bounds on the Trot-ter error with the goal of finding optimistic error bounds that would help to minimize quantum algorithm resource requirements. One of the two main results presented by Hahn et al. [11] considers two normalized eigenstates φ
+
+and ψ of the Hamiltonian A+B, i.e., (A+B)φ = hφ and 
+
+(A+B)ψ = κψ , with h̸ = κ, and spectral gap λ ≡ | h−κ|.Hahn et al. [11] show that for all t ≥ 0, state-dependent Trotter error ξn(t; φ) can be bounded from below by 
+
+ξn(t; φ) ≥ max {0, sup 
+
+> ψ
+
+αn(t; φ, ψ )}, (14) where 
+
+αn(t; φ, ψ ) = sin λt 
+
+2
+
+tn |⟨ ψ|A|φ⟩| − t2
+
+4n2 min 
+
+n
+
+inf  
+
+> g∈R
+
+∥(A − g)2φ∥,
+
+inf  
+
+> g∈R
+
+∥(A − g)φ∥ ∥ (A − g)ψ∥
+
+o
+
+− t3
+
+24 n2 ∥[A, [A, B ]] ∥op 
+
+− t3
+
+12 n2 ∥[B, [B, A ]] ∥op .
+
+For fixed t > 0, this bound and the corresponding upper bound [11] imply ξn(t; φ) = Θ(1 /n ) as n → ∞,provided that there exists an eigenstate ψ with h̸ = κ and 
+
+| sin( λt/ 2) | |⟨ ψ|A|φ⟩| > 0. When this coefficient vanishes, faster convergence is possible. Further, Hahn et al. [11] show that under the same assumptions as in the state-dependent case, the norm Trotter error bn(t) defined as the following operator norm 
+
+bn(t) ≡ sup 
+
+> ∥ψ∥=1
+
+∥(( e−i tn Ae−i tn B))n − e−it (A+B)) ψ∥ (15) for the Hamiltonian A + B can be bounded from below by 
+
+bn(t) ≥ max {0, sup 
+
+> φ,ψ
+
+αn(t; φ, ψ ), β n(t)}, (16) where the supremum is taken over all pairs of normalized eigenstates φ, ψ of A + B and 
+
+βn(t) = max 
+
+(
+
+t2
+
+2n
+
+
+
+1 − t
+
+2n ∥A∥op 
+
+
+
+Z1(t),t2
+
+2n
+
+
+
+Z1(t) − t
+
+2n ∥A∥op Z2(t)
+
+ )
+
+− t3
+
+24 n2 ∥[A, [A, B ]] ∥op − t3
+
+12 n2 ∥[B, [B, A ]] ∥op ,
+
+(17) for all 0 ≤ t ≤ 2n/ ∥A∥op , with Z1(t) and Z2(t) given in Eqs. (9) and (10) in [11] . For fixed t > 0 with Z1(t) > 0,this bound and the upper bound (4) in [11] imply bn(t) = Θ(1 /n ) as n → ∞ .
+
+D. Quantum Localization and Error Suppression 
+
+In search of tighter Trotter error bounds in specific instances, Heyl et al. [14] demonstrate that Trotter error, when measured on local observables, is much smaller than what the worst-case bounds on the global wavefunction predict, and that this robustness is tied to a localization phenomenon in the eigenvector basis of the associated Floquet Hamiltonian operator. Specifically, consider aHamiltonian H decomposed into M implementable terms 
+
+H = PMl=1 Hl, and the Trotterized evolution operator after 
+
+n repetitions of period t/n :
+
+U (n)(t) = 
+
+h
+
+U1
+
+ tn
+
+
+
+U2
+
+ tn
+
+
+
+· · · UM
+
+ tn
+
+i n
+
+. (18) For bounded Hermitian terms Hl, the discrepancy between the exact evolution U (t) = e−itH and U (n)(t) satisfies the operator-norm bound [5] 
+
+∥U (t) − U (n)(t)∥op ≤ t2
+
+2n
+
+> M
+
+X
+
+> l>m =1
+
+∥[Hl, H m]∥op . (19) This bound grows quadratically with total time t and, for the Ising chain considered below with fixed couplings, at most linearly with system size N . The authors recast the Trotterized dynamics as a periodically driven Floquet sys-tem with period τ = t/n , defining the Floquet Hamiltonian 
+
+HF as follows: 
+
+e−iH Fτ = U1(τ )U2(τ ) · · · UM (τ ). (20) For small τ , Magnus expansion gives 
+
+HF = H + i τ
+
+2
+
+X
+
+> l>m
+
+[Hl, H m] + O(τ 2). (21) The authors [14] illustrate their discussion using the quan-tum Ising chain 
+
+H = HZ + HX ,HZ = J 
+
+> N−1
+
+X
+
+> l=1
+
+Szl Szl+1 + h
+
+> N
+
+X
+
+> l=1
+
+Szl ,HX = g
+
+> N
+
+X
+
+> l=1
+
+Sxl .
+
+(22) as their benchmark problem, with h/J = g/J = 1 and the two-gate Trotter sequence 
+
+U (1) = U1U2, U 1 = e−iτ H Z , U 2 = e−iτ H X . (23) Next, the authors [14] consider inverse participation ratio (IPR) of the initial state in the Floquet eigenvector basis 
+
+{| ϕv ⟩} :
+
+IPR = X
+
+> v
+
+p2 
+
+> v
+
+, p v = |⟨ ϕv |ψ0⟩| 2, (24) with the initial state |ψ0⟩, and out-of-time-ordered corre-lator (OOC), quantifying scrambling: 
+
+F(t) = ⟨V †(t)W †V (t)W ⟩,V = W = N −1 X
+
+> l
+
+Szl . (25) Heyl et al. [14] note that a sharp threshold in Trotter step size τ separates the localized regime with small 
+
+τ and controllable error, from the many-body quantum chaotic regime with large τ where IPR and F approach their fully delocalized values. In the finite systems and localized regimes studied, the authors find local-observable errors that remain controlled at long times and show no notable system-size dependence. They caution that eventual heating may require the step size to decrease with simulation time in the thermodynamic limit. Because local-observable errors in this regime remain controlled even for comparatively large Trotter steps, fewer gates are needed to reach the target simulation time, reducing exposure to extrinsic hardware errors in near-term digital quantum simulators. 
+
+E. Low-Energy Subspace Simulations 
+
+Similar to the Heyl et al. [14] study, focused on finding tighter Trotter error bounds in a specific computational regime, ¸ Sahino˘ glu and Somma [44] have analyzed Trotter errors when approximating evolution of spin systems with the initial state supported on the low energy subspace of the underlying Hamiltonian, demonstrating that in this instance Trotterization error depends on the effective low-energy norm of the Hamiltonian. The study is motivated by the fact that known numerical error bounds for prod-uct formulas depend on the norm of the Hamiltonian terms, and can be large even when the system stays in the low-energy states. Sahino˘ glu and Somma [44] derive Trotter error bounds that depend on the ‘effective low-energy norm’ of the Hamiltonian, with tighter complexity estimates for long evolution times and high precision in the low energy subspace. Specifically, they consider the following pth-order product formula defined for the Hamiltonian H = P 
+
+> l
+
+Hl as 
+
+Wp(s) = e−is q Hlq · · · e−is 2Hl2 e−is 1Hl1 (26) and known general-case error bound 
+
+∥U (s) − Wp(s)∥ = O(( h|s|)p+1 ), (27) where h = max l ∥Hl∥. Let ∆ be the energy associated with the initial state |ψ⟩, such that Π≤∆|ψ⟩ = |ψ⟩, where 
+
+Π≤∆ is a projector onto the subspace spanned by eigen-states of H of energies (eigenvalues) of at most Λ ≤ 0,and Hl ≥ 0. ¸ Sahino˘ glu and Somma [44] formulate their main result as follows: 
+
+∥(U (s) − Wp(s))Π ≤∆∥ = O((∆ ′s)p+1 ), (28) where effective norm is 
+
+∆′ = ∆ + β1J log( β2/(J|s|)) + β3J2N |s|, (29) with J being interaction strength, N system size, and positive constants βi. This leads to the Trotter number 
+
+r′ = O (|t|(∆ + J)) 1+ 1
+
+> p
+
+ε 1
+
+> p
+
++ (|t|J√N )1+ 12p+1 
+
+ε 12p+1 
+
+!
+
+. (30) The authors compare this result against the best known general-case complexity estimate 
+
+O(τ 1+1 /p N 1/p /ε 1/p ), (31) where τ = |t|J. For p = 1 , at fixed ∆, J, t, ε in the constant-locality, constant-degree setting of Ref. [44], this gives an improvement of order N 1/3 in the Trotter-number bound. Motivated by an observation that for higher order prod-uct formulas Trotter error reduction is not evident when the initial state is restricted to a low-energy subspace, Mizuta and Kuwahara [20] provide further Trotter error analysis, focusing on higher order Trotterised Hamiltonian simulations. Specifically, they consider a k-local Hamilto-nian H, characterized by maximal energy scale per site, or ‘extensiveness’ g, defined as 
+
+X
+
+> X⊂Λ; X∋i
+
+∥hx∥ ≤ g, ∀i ∈ Λ. (32) The Hamiltonian is composed of positive-semidefinite terms, with the initial state |ψ⟩ closed in the low-energy subspace, s.t. Π≤∆|ψ⟩ = |ψ⟩, where Π≤∆ is a projector, and the p-th order Trotter error is bounded by 
+
+εp, ∆(t) ≡ ∥ (e−iHt − Tp(t))Π ≤∆∥ ∈ 
+
+(O (gt )p∆′t + ϵ, Γ ∈ O (1) 
+
+O {gt log( N/ϵ )}p∆′t + ϵ, otherwise, (33) with ∆′ = ∆+ O(g log( N/ϵ )) . This is linear in the initial-state energy ∆ and logarithmic in the system size N ,improving exponentially in N on previous bounds. The corresponding Trotter number needed to simulate time t
+
+with the error ε is 
+
+r ∈
+
+
+
+O gt 
+
+ ∆t + gt log( N/ε )
+
+ε
+
+1/p !
+
+, Γ ∈ O (1) 
+
+O gt log( N/ϵ )
+
+ ∆t + gt log( N/ε )
+
+ε
+
+1/p !
+
+,
+
+otherwise, (34) compared to r ∈ O (gt (N gt/ε )1/p ) for an arbitrary initial state. Next, the authors show that the error bound and the Trotter number are optimal in ∆, as setting ∆ = N g 
+
+recovers known optimal scaling for an arbitrary initial state. For Γ = O(1) , where Γ is the number of groups of mutually commuting local terms, the authors conclude that Trotterization is substantially more efficient for low-energy initial states across the entire regime ∆ ∈ o(N g ).They note that ∆ is defined relative to the shifted, positive-semidefinite terms hX → hX + ∥hX ∥ rather than the ground-state energy, and suggest extensions to qDRIFT, multi-product formulas, and time-dependent Trotterization as future research directions. III. O PTIMIZATION TECHNIQUES 
+
+A. Term Ordering and Compilation 
+
+Motivated by the fact that Trotter error of a Hamiltonian evolution operator depends on the order in which its individual unitary terms are applied, Tranter et al. [34] have investigated different Trotter term ordering strategies. They note that only non-commuting Hamiltonian evolution terms need to be Trotterized, while the terms that com-mute with all the terms in a Hamiltonian form a totally commuting set, and can be combined and simulated as an independent operator. They demonstrate this fact using an incompatibility graph coloring of a qubit Hamiltonian for a hydrogen molecule in the STO-3G basis. Further, the authors conduct a comprehensive empirical study of different term ordering strategies for more general Hamil-tonians used in realistic simulations of systems involving large numbers of spin-orbitals. In more recent work, Tate et al. [33] ran a comparative study of various Trotterization ordering strategies on 1D and 2D Heisenberg-style Hamiltonians. They introduced a new method, group-evolve , where they (exactly) evolve entire color groups at a time within Trotterization. In terms of coloring the compatibility graph, they consider a variety of methods: a greedy approach, an exact approach using Gurobi (an integer programming solver), a “localized" approach that groups Pauli terms that act on the same set of qubits, and lastly, a 3-color approach that groups Pauli strings by their Pauli type ( X, Y , or Z); the last two coloring approaches require that the Hamiltonian satisfy certain properties. The empirical results by Tate et. al [33] suggest that the best ordering strategy is highly dependent on the Trotter parameters and the Hamiltonian structure, but their group-evolve method did consistently well overall. Moreover, nearly all of the ordering strategies considered consistently outperformed what could typically be achieved by choosing a random ordering. 
+
+B. Randomized Product Formulas 
+
+Childs et al. [4] showed that simply permuting the summands of a product formula in random order yields provably stronger worst-case error bounds than the con-ventional deterministic-order analysis, at no additional gate cost. The qDRIFT approach of Campbell [2] abandons a fixed term ordering entirely and instead samples the terms at random. For a Hamiltonian 
+
+H =
+
+> L
+
+X
+
+> ℓ=1
+
+hℓHℓ
+
+with ∥Hℓ∥ = 1 and hℓ > 0, define λ = P 
+
+> ℓ
+
+hℓ.The qDRIFT algorithm performs N random steps, each sampling index ℓ with probability 
+
+pℓ = hℓ/λ 
+
+and applying e−iλtH ℓ/N . The rotation angle λt/N is the same for every sampled term; the weight hℓ enters only through the sampling probability, and the sampled circuits stochastically drift towards the target evolution. Averaged over the samples, the random circuit defines a quantum channel whose diamond-norm distance from the ideal evolution satisfies ϵ ≲ 2λ2t2/N , independent of L [2], although L-dependence can remain hidden in λ ≤ ΛL,Algorithm 1 qDRIFT Randomized Evolution                             
+
+> 1: Input: H=PLℓ=1 hℓHℓ, time t, precision ϵ
+> 2: λ←PLℓ=1 hℓ
+> 3: N← ⌈ 2λ2t2/ϵ ⌉
+> 4: for n= 1 to Ndo
+> 5: Sample ℓwith probability pℓ=hℓ/λ
+> 6: Apply e−iλtH ℓ/N
+> 7: end for
+
+where Λ = max ℓ hℓ. For molecular Hamiltonians, which naturally satisfy λ ≪ ΛL and where ungrouped Pauli decomposition yields L ∼ N 4 with N orbitals, qDRIFT is therefore far cheaper than deterministic methods, whose costs scale polynomially with L. Campbell reports gate-count reductions between 306 × and 1591 × for small molecules at precision 10 −3 [2]. However, since the qDRIFT gate count grows as (λt )2/ϵ , higher-order deter-ministic formulas, whose costs approach linear scaling in 
+
+t, eventually overtake qDRIFT for sufficiently long simu-lation times or sufficiently small approximation errors. The qDRIFT guarantee applies to the sample-averaged channel. Provided that a fresh random circuit is generated for each repetition of the experiment (repeated runs are needed anyway to estimate observables), realizing the averaged channel adds no sampling overhead beyond the usual shot-noise scaling [2]. An individual fixed realization of the random circuit, in contrast, typically deviates from the ideal unitary by an amount closer to √ϵ; rigorous concentration bounds for single realizations, including the additional system-size factors that arise for worst-case guarantees, are given by Chen et al. [3]. qSWIFT extends randomization of the qDRIFT scheme to an arbitrary order [21]. The K-th order qSWIFT channel augments the qDRIFT channel with correction terms that cancel the low-order errors, which reduces the systematic error to 
+
+ϵ ∈ O
+
+ (λt )2/N K 
+
+.
+
+The gate count is still independent of L, and precision 
+
+ϵ now requires only N ∈ O(( λt )2/ϵ 1/K ) gates. Since the correction terms do not constitute a physical (com-pletely positive, trace-preserving) channel, they cannot be sampled directly. Instead, qSWIFT estimates expectation values of observables with swift circuits , which interleave the sampled rotations with controlled-Hℓ operations on a single ancilla qubit, and combines the measurement out-comes in classical post-processing. The improved scaling thus comes at the price of an ancilla qubit, controlled operations, and extra circuit repetitions to estimate the correction terms, so qSWIFT pays off mainly when high precision is required. To reach a systematic propagation error of 10 −6, third-order qSWIFT needs roughly a thou-sand times fewer gates than qDRIFT [21]. 
+
+C. Partially Randomized Product Formulas 
+
+Deterministic product formulas converge rapidly with the step size but their cost grows with the number of terms L; qDRIFT-type methods are insensitive to L but converge only at first order in 1/N . Partially randomized, or composite , schemes combine the two by splitting the Hamiltonian 
+
+H = Hdet + Hrand , (35) where Hdet collects a small number Ldet of large-weight terms that are simulated with a deterministic product for-mula, while Hrand collects the remaining long tail of small-weight terms, which is simulated by random sampling. Various realizations of this idea have been proposed [15]– [17], [24], [26]; Hagan and Wiebe [10] developed a gen-eral framework for such composite channels; they prove diamond-norm error bounds and characterize the partitions for which the composite gate cost falls below that of either constituent method. Partial randomization is most effective when 
+
+λrand = X
+
+> j∈rand
+
+|hj | ≪ λ and Ldet ≪ L, (36) that is, when a few strong terms carry most of the Hamiltonian weight, as is typical for electronic structure Hamiltonians in quantum chemistry. Günther et al. [9] recently refined the composite ap-proach for ground-state energy estimation. In their scheme, a deterministic product formula of order p is applied to the decomposition of H into the individual terms of 
+
+Hdet and the single term Hrand ; each factor e−iδH rand is then implemented with a randomized, unbiased linear-combination-of-unitaries expansion [37] built from sam-pled Pauli rotations and Pauli operators, where the rotation angle depends on the sampled Taylor order. In single-ancilla quantum phase estimation, the deterministic part biases the estimated energy and the randomized part damps the amplitude of the measured signal; the step size and the number of random rotations control both effects. Günther et al. [9] show that estimating the ground-state energy to precision ϵ requires 
+
+O
+
+
+
+Ldet C1/p ϵ−1−1/p 
+
+(37) exponentials of the deterministic terms, together with 
+
+O  λ2 
+
+> rand
+
+ϵ−2 (38) randomly sampled Pauli rotations, where C is the Trotter constant governing the ground-state-energy bias of the deterministic formula for the chosen partition. Only the residual weight λrand , not the full weight λ, enters the randomized cost, so partial randomization improves on fully randomized phase estimation, though in practice by modest constant factors. Together with an error analysis that targets the energy bias rather than the full evolution error, this brings the resource estimates for quantum chem-istry benchmarks down by orders of magnitude relative to earlier product-formula-based estimates; for hydrogen chains, the numerics suggest system-size scaling compet-itive with qubitization [9]. A practical subtlety is that the Trotter constant C itself depends on the partition, so that the optimal assignment of terms to Hdet and Hrand becomes a nontrivial optimization problem. 
+
+D. Multi-Product Formulas 
+
+Multi-product formulas (MPF) approximate Hamilto-nian evolution as linear combinations of Trotter–Suzuki, often higher order, product formulas 
+
+˜U (t) = 
+
+> M
+
+X
+
+> j=1
+
+cj Sp(t/r j )rj . (39) The coefficients {cj } are chosen to minimize the approx-imation error [7]. MPF implementation for Hamiltonian simulation was introduced by Childs and Wiebe in [6] and is based on the Linear Combination of Unitaries (LCU) combined with the amplitude amplification. This original implementation uses fixed predetermined coefficients, and exhibits improved Trotter error compared the non-MPF algorithms. Motivated by the need to reduce circuit depth in the MPF algorithms, Faehrmann et al. [7] have recently introduced a randomized sampling framework for imple-menting multi-product formulas together with two new families of multi-product formulas, achieving a notably improved scaling. Zhuk, Robertson, and Bravyi [43] have made further contributions towards designing practical multi-product formulas for the near-term quantum architectures. Their first contribution extends the theory of Trotter error with commutator scaling, due to Childs et al. [6], from or-dinary product formulas to MPFs. Their main result is the proof that MPFs achieve a nearly quadratic reduction in Trotter error compared to the base product formula without increasing circuit depth or qubit connectivity, and with only a constant-factor increase in the number of circuit repetitions. In order to prove this result they use a new integral representation of MPFs based on the Euler– Maclaurin summation formula, which allows to express MPF error via nested commutators. Additionally, Zhuk, Robertson, and Bravyi [43] have introduced dynamic multi-product formulas, where the coefficients are time-dependent and chosen to minimize Frobenius-norm of the approximation of the time-evolved state projection error. Numerical experiments with the Heisenberg spin-chain benchmark with the second- and fourth-order base product formulas show that MPFs substantially reduce Trotter-step requirements for a fixed error tolerance, and that the proposed minimax MPF outperforms both the best single Trotter formula and well-conditioned static MPF, once realistic shot noise is included, keeping the condition number low. 
+
+E. Adaptive Trotterization 
+
+Adaptive Trotterization [42] is another novel approach to finding an optimal balance between keeping Trotter error small, while optimizing the circuit depth. The authors had previously developed an adaptive step-size algorithm (ADA-Trotter) for time-independent Hamiltonians, which uses energy conservation as a diagnostic for time step 
+
+δt . Extending this approach to explicitly time-dependent Hamiltonians H(t) is nontrivial, since energy is no longer conserved and there is no fixed reference state against which to benchmark simulation accuracy. The authors ad-dress this problem defining a piecewise conserved effective Hamiltonian, such that over a short time interval exact evolution is equivalent to that generated by a single, locally static Hamiltonian H[∞]. The expectation and the higher moments of the Hamiltonian must match at the start and at the end of the interval if the step is simulated exactly. This effective Hamiltonian is approximated by a truncated series expansion, giving a computable quantity H[k] which expectation value and variance can be measured before and after each Trotter step. Tested on a driven nonintegrable Ising spin chain, this globally constrained adaptive method suppresses late-time drift seen under the purely local constraint, keeps simulated magnetization accurate over much longer times, and outperforms a conventional fixed-step Trotter scheme at equal circuit depth, automatically reducing step size during strong driving and increasing it when driving is weak. The scheme reduces to the authors’ earlier time-independent algorithm once the Hamiltonian becomes static. 
+
+F. Product Formulas with Multiple Energy Scales 
+
+Following research of Low and Wiebe [19], who have introduced an efficient algorithm for time independent Hamiltonian simulation consisting of the time independent and time dependent Hamiltonian terms, Bosse et al. [1] recently introduced a family of quantum algorithms -Trotter Heuristic Resource Improved Formulas for Time-dynamics (THRIFT) - for simulating time evolution of a quantum system with a Hamiltonian H that naturally exhibits multiple energy scales across its two additive terms - an exactly implementable term H0 and a small perturbative term αH 1:
+
+H = H0 + αH 1, α ≪ 1, (40) where H0 and H1 have comparable norms, and e−itH 0 can be implemented exactly as a sequence of quantum gates for any t with low resource requirements. The basic THRIFT formula splits the perturbation into pieces and combines each piece with H0. For example, if 
+
+H1 = A + B, one THRIFT step approximates e−itH by 
+
+UTHRIFT (t) = e−it (H0+αA ) e+itH 0 e−it (H0+αB ).
+
+Each combined evolution therefore involves H0 and only one piece of the perturbation, which can be simpler to implement than evolution under the full Hamiltonian. Re-alizing a resource advantage with basic THRIFT depends on implementing these combined evolutions inexpensively and with errors small enough to preserve the improved error scaling. For time-dependent Hamiltonians, the corre-sponding time-ordered evolutions are needed. Under these implementation assumptions, Bosse et al. [1] show that THRIFT can improve the gate-complexity and circuit-depth scaling over a naive Trotter implementation. By ap-plying Trotterization to the perturbation in the interaction picture, the basic formula achieves leading-order simula-tion error O(α2t2) for sufficiently small t, an improvement by a factor of α over the standard first-order Trotter error of O(αt 2). This approach results in an explicit product-formula based circuit built with no ancilla qubits. Bosse et al. [1] present the following versions of the THRIFT algorithm. The first, ‘THRIFT of order k’ ver-sion, requires standard techniques for building higher-order product formulas from the first-order seed with error O(α2tk+1 ), versus O(αt k+1 ) for ordinary kth-order Trotter formulas. In contrast, ‘Magnus-THRIFT’ and ‘Fer-THRIFT’ variants are based on the Magnus and the Fer expansions of the time-ordered interaction-picture operators respectively. These THRIFT versions achieve improved, O(αk+1 tk+1 ) scaling, though at a higher per-step implementation cost. The authors note that no product formula built purely from time-ordered evolutions under the Hamiltonian summands can beat the α2 scaling of the basic THRIFT. While asymptotic scaling of the al-gorithms in the THRIFT family is worse than that of such optimal methods as the Quantum Signal Processing, THRIFT implementations do not require either ancilla qubits or block encoding, and can be practical on near-term hardware when their constituent operations can be im-plemented efficiently. Additionally, THRIFT empirically outperforms standard product formulas in several models with separated energy scales, but this is not universal: implementation overhead can favor an optimized standard product formula, as in the Fermi–Hubbard benchmark. IV. S UMMARY 
+
+Modern product formula research is focused on design-ing algorithms with improved approximation accuracy that retain minimal ancilla overheads and optimal quantum circuit configurations, suitable for the near term gate-based hardware. Trotter error analysis across many distinct studies consistently indicates that rigorous worst-case error bounds are often pessimistic. The choice of a specific product formula approach often depends on the choice of Trotterization parameters, while in the application specific instances it often depends on the structure of the Hamilto-nian and on the choice of the initial state. Trotter error can be minimized through the analysis of nested commutators of the Hamiltonian terms. Structure- and state-specific results provide further algorithmic improvements. In the localized regimes studied, errors on local observables can remain small for comparatively large steps, while low-energy subspace bounds can improve on worst-case estimates when their assumptions hold. At the same time, several complementary numerical optimization strategies further improve product formula performance. The order in which unitary terms are applied affects Trotter error, and structured orderings, including exact evolution of the entire color groups of commuting terms may outperform random orderings. In the randomized methods, such as the qDRIFT, and its higher-order extension, qSWIFT, gate counts are independent of the number of the Trotter terms. qSWIFT’s higher-order accuracy costs an ancilla qubit, controlled operations and extra circuit repetitions. Partially randomized schemes treat the dominant terms determin-istically and sample the long tail of small terms. Multi-product formulas implemented through classical combi-nations of observable estimates can reduce Trotter error nearly quadratically without increasing circuit depth, at the expense of a constant-factor increase in circuit repetitions. Adaptive step-size selection tunes the Trotter step for time-dependent Hamiltonians, and the THRIFT family exploits well-separated energy scales to improve on the standard first-order error without ancilla qubits, subject to its implementation requirements. Fig. 1 is an attempt to summarize our study as a flow chart with suggestions for selecting the most appropriate Trotterization scheme for a given quantum simulation problem. We first look at the application specific scenarios. Specifically, we check if a Hamiltonian exhibits multiple energy scales with a perturbative structure and efficiently implementable combined evolutions of sufficient accu-racy to consider THRIFT [1], for either static or time-dependent Hamiltonians. Alternatively, we check if the Hamiltonian is time-dependent, in which case adaptive Trotterization [42] is suggested. Since energy is no longer conserved in the time-dependent instance, adaptive Trotter computes piecewise-conserved effective Hamiltonian to set the step size [42]. Next, we check whether applicable results for local observables or a low-energy subspace permit improved error estimates, and use those estimates to choose the Trotter order and step size [14], [20], [44]. If the application specific information about the Hamiltonian is not available, we move on to the numerical optimization strategies, suggesting to first factor out and evolve any exactly implementable fully commuting terms 
+
+Hp. The terms that commute with all other terms form a totally commuting set that can be combined and simulated as an independent operator, so only the non-commuting remainder Hq needs to be Trotterized. Next, in the more general Hamiltonian instances, randomized [2], [21] and partially randomized [9], [10] product formulas, classical formulas [23], [31], formulas with term reordering [33], and the multi-product formulas should be considered [7], [43]. V. A CKNOWLEDGMENTS 
+
+This work had been supported by the New Mexico Consortium Quantum Frontier Project, and it had been assigned Los Alamos National Laboratory unrestricted release number LA-UR-26-24076. Claude Sonnet 4.6 and Sonnet 5 Medium had been used during the preparation of the paper to help us summarize various cited results, to typeset the formulas, and to help us design and plot the flow chart. We would like to thank Yigit Subasi and Brendan Krueger for their valuable suggestions and feedback throughout the preparation of the manuscript. REFERENCES [1] Jan Lukas Bosse, Andrew M. Childs, Charles Derby, Filippo Maria Gambetta, Ashley Montanaro, and Raul A. Santos. Efficient and practical hamiltonian simulation from time-dependent product formulas. Nature Communications , 16(1):2673, 2025. [2] Earl Campbell. Random compiler for fast Hamiltonian simulation. 
+
+Physical Review Letters , 123(7):070503, Aug 2019. [3] Chi-Fang Chen, Hsin-Yuan Huang, Richard Kueng, and Joel A. Tropp. Concentration for random product formulas. PRX Quantum ,2(4):040305, 2021. [4] Andrew M. Childs, Aaron Ostrander, and Yuan Su. Faster quantum simulation by randomization. Quantum , 3:182, 2019. [5] Andrew M. Childs, Yuan Su, Minh C. Tran, Nathan Wiebe, and Shuchen Zhu. Theory of Trotter error with commutator scaling. 
+
+Physical Review X , 11(1):011020, 2021. [6] Andrew M. Childs and Nathan Wiebe. Hamiltonian simulation us-ing linear combinations of unitary operations. Quantum Information and Computation , 12, November 2012. [7] Paul K. Faehrmann, Mark Steudtner, Richard Kueng, Maria Kiefer-ova, and Jens Eisert. Randomizing multi-product formulas for Hamiltonian simulation. Quantum , 6:806, 2022. [8] S. K. Godunov. A difference method for numerical calculation of discontinuous solutions of the equations of hydrodynamics. 
+
+Matematicheskii Sbornik , 47(89):271–306, 1959. In Russian. [9] Jakob Günther, Freek Witteveen, Alexander Schmidhuber, Marek Miller, Matthias Christandl, and Aram Harrow. Phase estimation with partially randomized time evolution. PRX Quantum , 7:020332, 2026. [10] Matthew Hagan and Nathan Wiebe. Composite quantum simula-tions. Quantum , 7:1181, 2023. [11] Alexander Hahn, Paul Hartung, Daniel Burgarth, Paolo Facchi, and Kazuya Yuasa. Lower bounds for the Trotter error. Physical Review A, 111(2):022417, 2025. [12] Brian C. Hall. Lie Groups, Lie Algebras, and Representations: An Elementary Introduction . Springer, 2015. [13] Naomichi Hatano and Masuo Suzuki. Finding Exponential Product Formulas of Higher Orders , pages 37–68. Springer Berlin Heidel-berg, Berlin, Heidelberg, 2005. [14] Markus Heyl, Philipp Hauke, and Peter Zoller. Quantum localiza-tion bounds Trotter errors in digital quantum simulation. Science Advances , 5(4), 2019. [15] Shi Jin and Xiantao Li. A partially random Trotter algorithm for quantum Hamiltonian simulations, 2021. arXiv:2109.07987. [16] Oriel Kiss, Michele Grossi, and Alessandro Roggero. Importance sampling for stochastic quantum simulations. Quantum , 7:977, 2023. [17] Ian D. Kivlichan, Christopher E. Granade, and Nathan Wiebe. Phase estimation with randomized Hamiltonians, 2019. arXiv:1907.10070. [18] S. Lie. Theorie der Transformationsgruppen. 1888-1893. Contrib-utor: University of California Libraries. [19] Guang Hao Low and Nathan Wiebe. Hamiltonian simulation in the interaction picture, 2019. [20] Kaoru Mizuta and Tomotaka Kuwahara. Trotterization is substan-tially efficient for low-energy states. Phys. Rev. Lett. , 135:130602, Sep 2025. [21] Kouhei Nakaji, Mohsen Bagherimehrab, and Alán Aspuru-Guzik. qSWIFT: High-order randomized compiler for Hamiltonian simu-lation. PRX Quantum , 5(2):020330, 2024. [22] Michael A. Nielsen and Isaac L. Chuang. Quantum Computation and Quantum Information . Cambridge University Press, 2010. [23] Johann Ostmeyer. Optimised Trotter decompositions for classical and quantum computing. Journal of Physics A: Mathematical and Theoretical , 56(28):285303, Jun 2023. [24] Yingkai Ouyang, David R. White, and Earl T. Campbell. Compi-lation by stochastic Hamiltonian sparsification. Quantum , 4:235, 2020. [25] D. W. Peaceman and H. H. Rachford, Jr. The numerical solution of parabolic and elliptic differential equations. Journal of the Society for Industrial and Applied Mathematics , 3(1):28–41, 1955. [26] Abhishek Rajput, Alessandro Roggero, and Nathan Wiebe. Hy-bridized methods for quantum simulation in the interaction picture. 
+
+Quantum , 6:780, 2022. [27] Raymond J. Spiteri and Siqi Wei. Fractional-step Runge–Kutta methods: representation and linear stability analysis. Journal of Computational Physics , 476:111900, 2023. [28] Gilbert Strang. On the construction and comparison of difference schemes. SIAM Journal on Numerical Analysis , (5):506–517, 1968. [29] Masuo Suzuki. Generalized Trotter’s formula and systematic approximants of exponential operators and inner derivations with applications to many-body problems. Communications in Mathe-matical Physics , 51(2):183–190, 1976. [30] Masuo Suzuki. Decomposition Formulas of Exponential Operators and Lie Exponentials with Some Applications to Quantum Me-chanics and Statistical Physics. Journal of Mathematical Physics ,26(4):601–612, 04 1985. [31] Masuo Suzuki. General theory of fractal path integrals with applications to many-body theories and statistical physics. Journal of Mathematical Physics , 32(2):400–407, 1991. [32] Masuo Suzuki. General theory of higher-order decomposition of exponential operators and symplectic integrators. Physics Letters A, 165(5):387–395, 1992. [33] Reuben Tate, Shamminuj Aktar, and Stephan Eidenbenz. An analy-sis of commutation-based Trotter ordering strategies on Heisenberg-style Hamiltonians, 2026. [34] Andrew Tranter, Peter J. Love, Florian Mintert, Nathan Wiebe, and Peter V. Coveney. Ordering of Trotterization: Impact on errors in quantum simulation of electronic structure. Entropy , 21(12):1218, 2019. [35] H. F. Trotter. On the Product of Semi-Groups of Operators. 
+
+Proceedings of the American Mathematical Society , 10:545–551, 1959. [36] H.F. Trotter. Approximation of Semi-Groups of Operators. Pacific Journal of Mathematics , (8):887–919, 1958. [37] Kianna Wan, Mario Berta, and Earl T. Campbell. Randomized quantum algorithm for statistical phase estimation. Physical Review Letters , 129(3):030503, 2022. [38] Siqi Wei, Victoria Guenter, and Spiteri Raymond J. Improving the stability and efficiency of operator-splitting methods. SIAM Journal on Scientific Computing , 47(3):A1888–A1906, 2025. [39] N.N Yanenko. Selected Works . Nauka, 1991. In Russian. [40] N.N. Yanenko. The Method of Fractional Steps . Springer Berlin, Heidelberg, 2012. Copyright Information: Springer-Verlag, Berlin Heidelberg 1971. [41] N.N. Yanenko and G.I. Marchuk. Application of the method of splitting (fractional steps) to the solution of problems of mathe-matical physics. Certain Questions of Computational and Applied Mathematics , pages 5–22, 1966. In Russian. [42] Hongzheng Zhao, Marin Bukov, Markus Heyl, and Roderich Moessner. Adaptive trotterization for time-dependent Hamiltonian quantum dynamics using piecewise conservation laws. Physical Review Letters , 133(1):010603, 2024. [43] Sergiy Zhuk, Niall F. Robertson, and Sergey Bravyi. Trotter error bounds and dynamic multi-product formulas for Hamiltonian simulation. PHYSICAL REVIEW RESEARCH , 6, 2024. [44] Burak ¸ Sahino˘ glu and Rolando D. Somma. Hamiltonian simulation in the low-energy subspace. npj Quantum Information , 7(1), July 2021. Multiple energy scales with         
+
+> H=H0+αH 1,
+> H0exact, α≪1,
+> ∥H0∥ ∼ ∥ H1∥?
+
+Consider THRIFT [1]    
+
+> H1is static or time-dependent; no ancilla; leading error O(α2t2).Check cost and accuracy of combined evolutions (time-ordered when needed). Time-dependent H?
+
+Adaptive Trotterization [42] 
+
+> step size is determined via a piecewise-conserved effective Hamiltonian. Local observables or low-energy subspace?
+
+Use applicable error estimates to choose order and step size [14], [20], [44]. 
+
+> yes no yes no yes
+
+Fully commuting terms Hp,
+
+H = Hp + Hq ? Factor out and evolve Hp.A few terms with most weight? Partially randomized [9], [10]. Many terms with low total weight? qDRIFT / qSWIFT [2], [21]. Deterministic Suzuki formulas [23], [31]. Order terms, evolve color groups [33]. Alternatively, consider multi-product formulas [7], [43].  
+
+> yes no Hq
+> yes yes no no no
+
+Fig. 1. This flow chart offers a possible product formula selection strategy based on the methods surveyed in the paper.
