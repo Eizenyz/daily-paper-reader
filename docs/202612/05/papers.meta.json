@@ -1,0 +1,24 @@
+{
+  "label": "2026-12-05",
+  "date": "2026-12-05",
+  "generated_at": "2026-12-05T02:04:37",
+  "count": 1,
+  "papers": [
+    {
+      "paper_id": "202612/05/2612.00840v1-toward-practical-quantum-interior-point-methods-numerical-techniques-and-applications-to-metabolic-networks",
+      "section": "quick",
+      "title_en": "Toward Practical Quantum Interior Point Methods: Numerical Techniques and Applications to Metabolic Networks",
+      "authors": "Pouya Sampourmahani, Ashish Joshi, Adrian Harkness, Mohammadhossein Mohammadisiahroudi, Takahiko Koyama, Tamás Terlaky",
+      "date": "2026-12-01",
+      "pdf": "https://arxiv.org/pdf/2612.00840v1",
+      "score": "6.0",
+      "evidence": "以量子线性系统算法为子程序的数值增强量子内点法",
+      "tldr": "量子内点法每次迭代都需解线性系统，而QLSA的电路深度与资源开销在现实问题上显著增长，成为近期量子设备应用的瓶颈。该工作面向代谢网络等生物系统中的界约束线性优化，提出结合预条件与迭代精化的数值增强型QIPM，以降低对量子线性求解器的要求。作者在GPU模拟器上评估基于HHL和量子奇异值变换的两种实现，考察其实际可行性。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "Quantum computing has the potential to speed up optimization methods. Quantum computers can be used to solve a linear system of equations via Quantum Linear System Algorithms (QLSAs). QLSAs can be used as a subroutine for algorithms such as interior point methods that require solving a linear system of equations at each iteration. However, practical implementations of QLSAs and quantum interior point methods (QIPMs) remain challenging, as circuit depth and resource requirements can grow substantially for realistic problem instances, posing particular difficulties for near-term quantum devices. In this work, we address these challenges by developing a numerically enhanced QIPM implementation that combines a practical problem formulation with numerical techniques, including preconditioning and iterative refinement, to reduce the burden on the quantum linear system solver. We present this framework for bound-constrained linear optimization problems, which arise in various applications, including biological systems. We then evaluate implementations based on the Harrow-Hassidim-Lloyd and quantum singular value transformation solvers on a GPU-based simulator.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "errors": []
+}

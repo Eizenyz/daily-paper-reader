@@ -1,0 +1,1869 @@
+Toward Practical Quantum Interior Point Methods:
+Numerical Techniques and Applications to Metabolic
+Networks
+Pouya Sampourmahani∗1, Ashish Joshi2,3, Adrian Harkness1, Mohammadhossein
+Mohammadisiahroudi4,5, Takahiko Koyama2,3, and Tamás Terlaky1
+1Industrial and Systems Engineering, Lehigh University, Bethlehem, PA, USA
+2Human Biology-Microbiome-Quantum Research Center (WPI-Bio2Q), Keio University, Tokyo, Japan
+3Sustainable Quantum Artificial Intelligence Center (KSQAIC), Keio University, Tokyo, Japan
+4Mathematics and Statistics, University of Maryland, Baltimore County, Baltimore, MD, USA
+5Quantum Science Institute, University of Maryland, Baltimore County, Baltimore, MD, USA
+December 2, 2026
+Abstract
+Quantum computing has the potential to speed up optimization methods. Quantum computers
+can be used to solve a linear system of equations via Quantum Linear System Algorithms (QLSAs).
+QLSAs can be used as a subroutine for algorithms such as interior point methods that require
+solving a linear system of equations at each iteration. However, practical implementations of
+QLSAs and quantum interior point methods (QIPMs) remain challenging, as circuit depth and
+resource requirements can grow substantially for realistic problem instances, posing particular
+difficulties for near-term quantum devices. In this work, we address these challenges by developing
+a numerically enhanced QIPM implementation that combines a practical problem formulation
+with numerical techniques, including preconditioning and iterative refinement, to reduce the
+burden on the quantum linear system solver. We present this framework for bound-constrained
+linear optimization problems, which arise in various applications, including biological systems.
+We then evaluate implementations based on the Harrow-Hassidim-Lloyd and quantum singular
+value transformation solvers on a GPU-based simulator.
+Keywords: quantum interior point methods, linear optimization, biological systems
+1
+Introduction
+Constraint-based mathematical modeling provides a systematic framework for studying the behavior
+of metabolic networks from their underlying biochemical structure. These networks describe how
+a cell converts nutrients into energy, cellular building blocks and by-products, together with the
+metabolites these reactions consume and produce, and are important in understanding [21]. Among
+the available approaches, flux balance analysis (FBA) has become one of the most widely used
+∗Corresponding author: pos220@lehigh.edu
+1
+arXiv:2612.00840v1  [math.OC]  1 Dec 2026
+
+
+methods for predicting steady-state metabolic flux distributions. FBA represents the metabolic
+network through a stoichiometric matrix and determines a feasible flux distribution by imposing
+mass-balance constraints together with lower and upper bounds on individual reaction rates. A
+biologically meaningful linear objective, such as biomass production or production of a target
+metabolite, is then optimized over the resulting feasible region [18].
+The mathematical simplicity of FBA is one of its principal advantages. A conventional FBA
+model can be formulated as a linear optimization problem and can therefore be solved efficiently
+using optimization software. Nevertheless, metabolic analysis frequently requires considerably more
+than the solution of a single optimization problem. Reaction knockouts, environmental perturbations,
+parameter studies, dynamic FBA, and analyses of large or interacting metabolic networks can
+involve the repeated solution of related optimization problems [12]. Furthermore, the models of
+human metabolism and its gut microbiome now couple tens of thousands of reactions across many
+organisms [7, 11, 22]. These settings have motivated continued interest in computational approaches
+that can complement established classical methods and potentially provide alternative tools for
+large-scale metabolic analysis.
+Quantum computing has recently emerged as one such direction. Quantum algorithms offer
+computational primitives whose complexity can depend favorably on problem dimension under suit-
+able structural, conditioning, and data-access assumptions. Of particular relevance to optimization
+are quantum linear system algorithms (QLSAs), which provide a mechanism for approximately
+preparing quantum states proportional to the solutions of structured linear systems. Since the
+solution of linear systems constitutes a major computational component of many interior point
+methods (IPMs), QLSAs provide a natural starting point for the development of quantum interior
+point methods (QIPMs).
+Application of quantum interior point methods in the context of metabolic network analysis
+has been done recently by Joshi and Koyama [8]. Their work develops a quantum algorithm for
+solving FBA problems by combining an interior point framework with a quantum linear system
+procedure based on quantum singular value transformation (QSVT). A central issue identified in
+their study is the numerical conditioning of the linear systems generated by the optimization method.
+Their approach employs nullspace projection, which restricts the search to flux distributions that
+automatically satisfy mass balance, and adaptive regularization to improve the suitability of these
+systems for quantum solution. The resulting framework demonstrates how quantum linear-algebra
+techniques can be incorporated into the computational pipeline of metabolic network optimization.
+The present work builds on this direction and considers the structure of the FBA optimization
+problem from the perspective of a QIPM for bound-constrained linear optimization problems.
+Reaction fluxes naturally possess both lower and upper limits. These bounds represent biological
+information such as reaction reversibility, nutrient uptake limits, secretion capacities, or experi-
+mentally imposed restrictions. Consequently, we express the FBA problem in minimization form
+as
+min
+x∈Rn
+cT x,
+s.t.
+Ax = b,
+l ≤x ≤u,
+(1)
+where A ∈Rm×n is the stoichiometric matrix, x ∈Rn is the vector of reaction fluxes, c ∈Rn
+defines the objective in minimization form, and l, u ∈Rn specify the lower and upper flux bounds.
+2
+
+
+For a biological objective that maximizes cT
+biox, we set c = −cbio; minimizing cT x then preserves
+the maximizing flux distributions, with the reported biological objective equal to −cT x. For the
+conventional steady-state FBA formulation, the right-hand side is typically b = 0.
+Rather than reformulating (1) into a standard-form significantly larger linear program, we
+preserve its bounded structure and develop a primal-dual QIPM directly for problems with two-
+sided variable bounds. This formulation allows the biological flux constraints to remain explicit
+throughout the optimization procedure and provides a Newton system adapted to the bounded
+problem structure. The resulting system is then solved using a QLSA within the QIPM framework.
+An important consideration in this setting is that the effectiveness of a QLSA depends not only
+on the dimension of the linear system but also strongly on its numerical properties. In particular,
+the condition number can substantially influence the resources required by the QLSA, as its cost
+grows at least linearly with the condition number [3]. Moreover, the linear systems generated by
+an IPM evolve from iteration to iteration and may become increasingly difficult to solve as the
+algorithm approaches an optimal solution. For this reason, preconditioning constitutes an important
+component of the proposed methodology.
+In this work, we combine the bounded QIPM formulation with a basis-preconditioning strategy
+designed for the linear systems generated during the interior point iterations. The preconditioner
+is based on a maximum-volume basis selection procedure and is applied to the system that is
+ultimately passed to the quantum linear solver. This allows the conditioning of the relevant Newton
+systems to be addressed dynamically during the optimization procedure rather than solely through
+preprocessing of the original stoichiometric matrix.
+The main contributions of this work can be summarized as follows:
+1. We formulate the FBA problem within a primal-dual bounded QIPM that handles lower and
+upper reaction-flux bounds directly.
+2. We incorporate the maximum volume basis-preconditioning strategy to improve the numerical
+conditioning of the systems encountered by the quantum linear solver, and iterative refinement
+to mitigate the dependence on the precision of the solution.
+3. We evaluate the resulting framework on metabolic network optimization problems and investi-
+gate both optimization convergence and the conditioning behavior of the associated linear
+systems.
+4. We evaluate the performance of two well-known QLSAs: Harrow-Hassidim-Lloyd (HHL) and
+QSVT algorithms.
+The purpose of this work is not to claim an immediate computational advantage over established
+classical FBA solvers. Rather, we study the algorithmic and numerical requirements for integrating
+a bounded metabolic optimization model with quantum linear system algorithms. In particular,
+the proposed framework provides a setting in which the effects of problem structure, interior point
+convergence, linear system conditioning, and quantum solution accuracy can be investigated jointly.
+It should be highlighted that our quantum IPM scheme is similar to the quantized version of the
+basis-preconditioned IPM of Schork and Gondzio [20].
+The remainder of the paper is organized as follows. Section 2 introduces the metabolic optimiza-
+tion model and the quantum-computing background. Section 3 derives bounded normal equations
+system (B-NES) and bounded modified normal equations system (B-MNES,) develops the maximum
+3
+
+
+volume preconditioner, and establishes the direction-recovery and inexactness relations. Section 4
+establishes neighborhood preservation and states the assumptions underlying the iteration and
+solver complexity bounds. Section 5 presents the HHL and QSVT constructions used to solve the
+reduced systems. Section 6 discusses iterative refinement and its relation to the accuracy required
+by the bounded QIPM. Numerical results are organized in Section 7, followed by the discussion and
+conclusions in Sections 8 and 9.
+2
+Preliminaries
+This section introduces the basic notation and background required for the development of the
+bound-constrained QIPM. We first summarize the FBA formulation used throughout the paper
+and then briefly review quantum linear system algorithms and their role within QIPMs. The
+detailed primal-dual derivation, Newton equations, and preconditioning procedure are deferred to
+the subsequent sections.
+2.1
+Flux Balance Analysis
+Consider a metabolic network containing m metabolites and n biochemical reactions. The network
+is represented by the stoichiometric matrix
+A ∈Rm×n,
+whose entry Aij represents the stoichiometric coefficient of metabolite i in reaction j. Negative
+coefficients correspond to consumption of a metabolite, whereas positive coefficients correspond to
+its production.
+Let
+x ∈Rn
+denote the vector of reaction fluxes.
+Under the quasi-steady-state assumption used in FBA,
+intracellular metabolites transients are fast compared with cell growth and do not accumulate over
+the time scale represented by the model [18, 24]. The corresponding mass-balance constraints are
+written as
+Ax = b.
+In conventional steady-state FBA, b = 0. We retain the more general notation b throughout the
+optimization development.
+The stoichiometric constraints alone generally admit many feasible flux distributions. In the
+minimization convention used here, FBA therefore minimizes a prescribed linear objective,
+cT x,
+where c ∈Rn represents the objective coefficients in minimization form. For example, maximizing
+the flux through a biomass pseudo-reaction is represented by assigning −1 to its coefficient in c and
+zero to the other coefficients [18].
+Each reaction flux is additionally restricted by lower and upper bounds,
+li ≤xi ≤ui,
+i = 1, . . . , n.
+4
+
+
+These bounds can represent reaction reversibility, substrate availability, uptake or secretion limits,
+and other physiological or experimentally imposed restrictions.
+The FBA problem considered in this work is therefore the bounded linear optimization problem,
+min
+x
+cT x,
+s.t.
+Ax = b,
+l ≤x ≤u.
+(2)
+Reversible reactions take negative lower bounds while irreversible reactions are bounded by lj = 0.
+Reactions without a known capacity are conventionally given large bounds, such as ±1000, instead
+of infinite bounds.
+The formulation (2) is particularly suitable for the development considered here because the
+two-sided bounds are intrinsic to the metabolic model. Rather than introducing additional variables
+to convert these constraints into a generic standard form, the bound-constrained QIPM developed
+in Section 3 operates directly on this representation.
+We assume that redundant equality constraints have been removed when necessary and
+rank(A) = m ≤n.
+This assumption is standard in the subsequent linear-algebra development and can be enforced by
+preprocessing the equality-constraint system. Additional assumptions required for the interior point
+method are stated where they are used.
+2.2
+Quantum linear system Algorithms
+Quantum linear system algorithms (QLSAs) provide a fundamental computational primitive for
+many quantum optimization algorithms. Consider a linear system,
+Mz = σ,
+where M ∈CN×N is a nonsingular matrix. Throughout the paper, M, z, and σ are reserved
+for a linear system coefficient matrix, solution vector, and right-hand side, respectively; they are
+distinct from the FBA quantities A, x, and b. Subscripts and hats distinguish specific systems and
+transformations of these data. Rather than explicitly returning every component of the classical
+solution z, a QLSA aims to prepare a quantum state proportional to the solution,
+|z⟩∝M−1 |σ⟩.
+The HHL algorithm introduced by Harrow, Hassidim, and Lloyd [6] provided an early demon-
+stration that quantum algorithms can exhibit a favorable dependence on the dimension of certain
+structured linear systems. Subsequent developments have substantially improved the dependence
+on accuracy and generalized the underlying techniques, including approaches based on linear
+combinations of unitaries and quantum singular value transformation [2, 4].
+The potential efficiency of a QLSA depends on several properties of the linear system and its
+representation. These include matrix sparsity or the availability of an efficient matrix block-encoding,
+the preparation of the right-hand-side state, the desired accuracy, and the condition number of the
+coefficient matrix. For a nonsingular matrix M, the spectral condition number is
+κ(M) = ∥M∥2∥M−1∥2.
+5
+
+
+Large condition numbers generally make quantum linear system solution more demanding. This
+issue is particularly relevant for interior point methods because their linear systems change during
+the optimization process and may become increasingly ill-conditioned near an optimal solution.
+Consequently, controlling the conditioning of the linear systems presented to the QLSA is an
+important consideration in the design of a practical QIPM.
+A further distinction from conventional classical linear system solution is that a QLSA produces
+a quantum state rather than a complete classical solution vector. If the subsequent algorithm
+requires all entries of the solution, additional measurements or reconstruction procedures are needed.
+Therefore, complexity estimates for QLSA-based optimization methods must distinguish the cost of
+preparing the solution state from the cost of extracting the classical information required by the
+IPM.
+2.3
+Quantum Interior Point Methods
+Interior point methods solve constrained optimization problems through a sequence of iterates that
+approach an optimal solution while remaining in the interior of the feasible region or an appropriate
+neighborhood of the central path. At each iteration, a Newton-type system is solved to determine a
+search direction. For large optimization problems, this linear-algebra step frequently constitutes the
+dominant computational component of the method.
+Quantum interior point methods seek to accelerate or otherwise modify this step by replacing
+a classical linear system solver with a QLSA. Early work demonstrated this idea for linear and
+semidefinite optimization [9], and subsequent research has investigated issues including inexact
+quantum solutions, alternative Newton formulations, iterative refinement, and preconditioning [13–
+15, 25].
+At a high level, the QIPM considered in this work follows a hybrid classical–quantum structure.
+The interior point method maintains the optimization iterates, evaluates feasibility and optimality
+measures, and determines the progression toward the solution. The computationally intensive linear
+system associated with the Newton direction is instead supplied to a quantum linear system solver.
+The resulting solution information is then used to construct the search direction and update the
+optimization variables.
+The accuracy required from the quantum linear system solve is coupled to the convergence
+requirements of the interior point method. An approximate solution may be sufficient, provided that
+the resulting direction satisfies appropriate inexactness conditions. At the same time, the numerical
+conditioning of the Newton system directly influences the difficulty of the quantum solve. These
+considerations motivate the use of a Newton formulation and preconditioning strategy specifically
+designed with the QLSA in mind.
+For the FBA problem (2), the presence of explicit lower and upper flux bounds leads naturally
+to a bounded primal-dual formulation. The next section develops this formulation in detail, derives
+the corresponding Newton equations, and identifies the reduced linear system used by the quantum
+solver. The subsequent preconditioning development then addresses the conditioning of that system
+during the interior point iterations.
+6
+
+
+3
+Interior Point Method for Bound-constrained Linear Optimiza-
+tion Problems
+3.1
+Derivation of Bounded Normal Equations System
+Recall the bounded linear optimization problem
+min
+x∈Rn
+cT x
+s.t.
+Ax = b,
+l ≤x ≤u,
+(3)
+where A ∈Rm×n, b ∈Rm, c, l, u ∈Rn, and l < u component-wise. We assume throughout this
+section that A has full row rank and that the iterates remain strictly feasible with respect to the
+bound constraints. The lower and upper bound slacks are denoted by
+xl := x −l > 0,
+xu := u −x > 0.
+The corresponding dual variables associated with the lower and upper bounds are denoted by sl > 0
+and su > 0, respectively. For the minimization convention in (3), the Lagrangian is
+L(x, y, sl, su) = cT x + yT (b −Ax) + sT
+l (l −x) + sT
+u (x −u).
+Thus the dual problem is
+max
+y,sl,su
+bT y + lT sl −uT su,
+s.t.
+AT y + sl −su = c,
+sl, su ≥0,
+where y ∈Rm is unrestricted. Together with l ≤x ≤u and sl, su ≥0, the primal–dual optimality
+equations are
+Ax = b,
+(4)
+AT y + sl −su = c,
+(5)
+Xlsl = 0,
+(6)
+Xusu = 0,
+(7)
+where
+Xl := diag(xl),
+Xu := diag(xu).
+An interior point method replaces the complementarity equations with perturbed equations
+Xlsl = τl,
+Xusu = τu,
+(8)
+where τl, τu > 0 are centering and correction vectors. In the simplest short-step or long-step setting,
+one may take τl = τu = β1µ1, with 0 < β1 < 1 and
+µ = xT
+l sl + xT
+u su
+2n
+.
+7
+
+
+At a strictly interior iterate (x, y, sl, su), define the residuals
+rp := b −Ax,
+rd := c −AT y −sl + su,
+rl := τl −Xlsl,
+ru := τu −Xusu.
+The Newton direction (∆x, ∆y, ∆sl, ∆su) is obtained by linearizing (4)–(8). Since xl = x −l and
+xu = u −x, the corresponding slack variations are
+∆xl = ∆x,
+∆xu = −∆x.
+Therefore, the Newton equations are
+A∆x = rp,
+(9)
+AT ∆y + ∆sl −∆su = rd,
+(10)
+Sl∆x + Xl∆sl = rl,
+(11)
+−Su∆x + Xu∆su = ru,
+(12)
+where
+Sl := diag(sl),
+Su := diag(su).
+The system (9)–(12) has dimension m + 3n. Directly solving this system is undesirable when n is
+large, and it is particularly unsuitable for a quantum linear system solver because the quantum
+state dimension would scale with the number of primal variables. The goal is therefore to eliminate
+the bound-dual directions ∆sl and ∆su, and obtain a reduced system in the equality-dual direction
+∆y ∈Rm.
+From (11) and (12), we obtain
+∆sl = X−1
+l
+rl −X−1
+l
+Sl∆x,
+(13)
+∆su = X−1
+u ru + X−1
+u Su∆x.
+(14)
+Substituting (13)–(14) into (10) gives
+
+X−1
+l
+Sl + X−1
+u Su
+
+∆x −AT ∆y = −rd + X−1
+l
+rl −X−1
+u ru.
+(15)
+Define
+Θ := X−1
+l
+Sl + X−1
+u Su,
+D2 := Θ−1,
+D := Θ−1/2,
+and
+g := −rd + X−1
+l
+rl −X−1
+u ru.
+Since xl, xu, sl, su are strictly positive, Θ is positive diagonal and hence nonsingular. Equation (15)
+yields
+∆x = D2(g + AT ∆y).
+(16)
+8
+
+
+Substitution into the primal Newton equation (9) gives
+AD2(g + AT ∆y) = rp.
+Equivalently,
+
+AD2AT 
+∆y = rp −AD2g.
+(17)
+Equation (17) is the bounded normal equations system (B-NES). Its basis-transformed form,
+derived below, is the bounded modified normal equations system (B-MNES). To distinguish the
+unpreconditioned normal-equations data from the generic system data, let
+MNES := AD2AT ,
+σNES := rp −AD2g.
+Then the reduced Newton system is simply
+MNES ∆y = σNES.
+(18)
+It is easy to verify that matrix MNES is symmetric positive definite, making it a Hermitian matrix.
+Further, the dimension of (18) is m, the number of equality constraints. This reduction is essential in
+the present quantum setting because the quantum linear system solver acts on the normal-equations
+space rather than on the full primal–dual Newton system.
+The diagonal entries of D2 are given explicitly by
+d2
+j =
+ 
+sl,j
+xj −lj
++
+su,j
+uj −xj
+!−1
+=
+(xj −lj)(uj −xj)
+sl,j(uj −xj) + su,j(xj −lj).
+This expression shows that the bounded normal-equations scaling depends simultaneously on the
+distance of xj from both bounds and on the two associated bound-dual variables. Consequently, the
+conditioning of MNES is governed by the weighted equality matrix AD, not merely by the original
+equality matrix A.
+3.2
+Maximum Volume Preconditioning and the Bounded MNES
+Even if the equality matrix is preprocessed so that its rows are well-conditioned, the matrix
+MNES = AD2AT may still be ill-conditioned because the diagonal matrix D2 changes at every
+interior point iteration. In particular,
+MNES = (AD)(AD)T ,
+so the conditioning of the NES depends on the scaled column geometry of AD. This motivates a
+basis preconditioner constructed from a maximum-volume basis of the scaled matrix.
+Let B ⊂{1, . . . , n} be a basis index set with |B| = m. We write
+A ˆB := A[:,B],
+D ˆB := diag(dj : j ∈B).
+The scaled basis matrix is
+C := A ˆBD ˆB.
+9
+
+
+A maximum volume (MaxVol) basis [20] aims to choose B such that the absolute determinant of C
+is large among candidate bases. Equivalently, when nonbasis columns are expressed in scaled basis
+coordinates, the entries of the resulting tableau should be controlled. The relevant tableau is
+T = D−1
+ˆB A−1
+ˆB AD.
+(19)
+If an entry of T has large magnitude, exchanging the corresponding basis column with the associated
+nonbasis column can increase the scaled basis volume. The number of accepted exchanges is reported
+in the implementation as the number of MaxVol pivots. These pivots are basis exchanges for the
+preconditioner; they are not simplex pivots and do not correspond to interior point iterations.
+Given the selected basis, define the left preconditioning factor
+P := D−1
+ˆB A−1
+ˆB .
+The bounded MNES is obtained by applying the MaxVol-based symmetric congruence to the NES
+matrix:
+c
+M = PMNESP T = D−1
+ˆB A−1
+ˆB
+
+AD2AT 
+A−T
+ˆB D−1
+ˆB .
+The right-hand side is transformed consistently as
+bσ = PσNES = D−1
+ˆB A−1
+ˆB (rp −AD2g).
+The system supplied to the quantum linear system solver is therefore
+c
+Mz = bσ.
+(20)
+The matrix c
+M is symmetric positive definite whenever MNES is symmetric positive definite and P is
+nonsingular. Hence the congruence preserves definiteness while changing the spectrum seen by the
+quantum solver. The resulting reduced system can be treated by HHL or QSVT. Section 5 develops
+both approaches, including a QSVT construction that uses a rectangular factor of c
+M.
+3.3
+Recovery of the Primal–Dual Newton Direction
+For an exact solution of (20), the vector z is an auxiliary variable associated with the preconditioned
+system. Since
+c
+M = PMNESP T ,
+bσ = PσNES,
+the original equality-dual Newton direction is recovered by
+∆y = P T z = A−T
+ˆB D−1
+ˆB z.
+(21)
+After ∆y is obtained, the primal direction is recovered from the eliminated relation (16):
+∆x = D2(g + AT ∆y).
+(22)
+The lower- and upper-bound dual directions are then obtained by back-substitution:
+∆sl = X−1
+l
+rl −X−1
+l
+Sl∆x,
+(23)
+∆su = X−1
+u ru + X−1
+u Su∆x.
+(24)
+Equations (21)–(24) recover the exact Newton direction when the MaxVol-preconditioned reduced
+system is solved exactly. For an inexact solve, the following correction preserves both feasibility
+Newton equations and confines the linear-solve residual to complementarity.
+10
+
+
+3.4
+Inexact Newton Directions with Complementarity Residuals
+An inexact solution of the bounded MNES generally induces a residual in the primal Newton
+equation. A correction supported on the basis indices eliminates this residual while preserving
+the dual Newton equation. The resulting inexactness is confined to the lower- and upper-bound
+complementarity equations.
+Throughout this subsection, the iteration index is suppressed. Let (x, y, sl, su) be a strictly
+interior iterate, let B define a nonsingular basis matrix A ˆB, and let εlin > 0 denote the prescribed
+tolerance for the preconditioned linear system residual. The matrices D, P, and c
+M, and the vectors
+g and bσ, are defined as above.
+Procedure 1 (Inexact bounded MNES direction). The direction (∆x, ∆y, ∆sl, ∆su) is constructed
+as follows.
+Step 1. Compute an approximate solution z of the bounded MNES satisfying
+c
+Mz = bσ + br,
+∥br∥2 ≤εlin.
+Step 2. Recover the equality-dual direction
+∆y = P T z = A−T
+ˆB D−1
+ˆB z.
+Step 3. Construct the basis-supported correction h ∈Rn by
+hB = D ˆBbr,
+hj = 0
+(j /∈B).
+(25)
+Step 4. Form the uncorrected primal direction
+∆x(0) = D2(g + AT ∆y)
+and compute the bound-dual directions
+∆sl = X−1
+l
+rl −X−1
+l
+Sl∆x(0),
+(26)
+∆su = X−1
+u ru + X−1
+u Su∆x(0).
+(27)
+Step 5. Define the corrected primal direction by
+∆x = ∆x(0) −h,
+(28)
+retaining the directions ∆y, ∆sl, and ∆su obtained in Steps 2 and 4.
+Proposition 3.1 (Residual transfer). In exact arithmetic, the direction generated by Procedure 1
+satisfies
+A∆x = rp,
+(29)
+AT ∆y + ∆sl −∆su = rd,
+(30)
+Sl∆x + Xl∆sl = rl −Slh,
+(31)
+−Su∆x + Xu∆su = ru + Suh.
+(32)
+11
+
+
+Consequently, the inexact bounded MNES solution introduces no residual in either feasibility Newton
+equation. Its contribution to the complementarity equations is
+ρc :=
+ 
+−Slh
+Suh
+!
+.
+(33)
+Proof. The identities c
+M = PMNESP T , bσ = PσNES, and ∆y = P T z imply
+MNES∆y −σNES = P −1br = A ˆBD ˆBbr = Ah.
+Since σNES = rp −AD2g, the uncorrected primal direction satisfies
+A∆x(0) = AD2g + MNES∆y = rp + Ah.
+Equation (28) therefore yields A∆x = rp.
+For the dual equation, ΘD2 = I and the definition of g give
+AT ∆y + ∆sl −∆su = AT ∆y + X−1
+l
+rl −X−1
+u ru −Θ∆x(0)
+= X−1
+l
+rl −X−1
+u ru −g
+= rd.
+The primal correction leaves this identity unchanged. Finally, substitution of (26)–(28) into the
+complementarity blocks yields
+Sl∆x + Xl∆sl = Sl(∆x(0) −h) + rl −Sl∆x(0) = rl −Slh,
+−Su∆x + Xu∆su = −Su(∆x(0) −h) + ru + Su∆x(0) = ru + Suh.
+The proof is complete.
+For a common step length α, Proposition 3.1 implies
+r+
+p = (1 −α)rp,
+r+
+d = (1 −α)rd.
+(34)
+Thus, primal and dual equality feasibility are preserved whenever the current iterate is feasible. At
+an infeasible iterate, both residuals satisfy the same contraction identities as for an exact Newton
+direction. The tolerance εlin is selected in accordance with the IPM’s required bound on ρc and its
+central-path neighborhood conditions. From (25) and (33),
+∥ρc∥2 ≤Λc∥br∥2,
+Λc := max
+i∈B di
+q
+s2
+l,i + s2
+u,i.
+Thus, if the IPM requires ∥ρc∥2 ≤ηµ for a prescribed 0 < η < 1, a sufficient absolute solve tolerance
+is
+εlin ≤ηµ
+Λc
+.
+(35)
+This bound links the linear solve to the prescribed complementarity budget; it does not by itself
+establish convergence of the QIPM.
+Algorithm 1 combines the construction of the bounded MNES with Procedure 1 at a single
+interior point iteration. Step-length selection, neighborhood control, and the barrier update are
+performed classically through IPM.
+12
+
+
+3.5
+Conditioning Considerations
+The equality matrix can be row-scaled or row-whitened before the interior point method is applied
+to help mitigate the condition number of the systems we solve. For example, replacing
+Ax = b
+by
+(RA)x = Rb
+with R = (AAT )−1/2 yields a matrix RA with orthonormal rows when A has full row rank. This
+preprocessing can remove ill-conditioning caused by the equality constraints themselves. However,
+it does not generally control the condition number of the NES, since
+MNES = AD2AT
+depends on the IPM diagonal D2. Even if AAT = I, the matrix AD2AT can be ill-conditioned when
+the entries of D2 vary significantly. This behavior is expected for bounded problems, especially when
+some variables approach their lower or upper bounds or when artificial large bounds are introduced
+to replace originally infinite bounds.
+Consequently, the role of MaxVol preconditioning is complementary to any preprocessing
+of A. Row preprocessing improves the geometry of the equality constraints, whereas MaxVol
+preconditioning acts on the weighted matrix AD that appears in the Newton system. The condition
+number of the reduced system is
+κ( c
+M) = κ
+
+D−1
+ˆB A−1
+ˆB AD2AT A−T
+ˆB D−1
+ˆB
+
+.
+This quantity affects the difficulty of the B-MNES.
+4
+Neighborhood Preservation and Complexity
+We relate the bounded direction recovery to the inexact-infeasible analysis of Mohammadisiahroudi
+et al. [13]. Assume that A has full row rank, a strictly feasible primal–dual point exists, and classical
+recovery is performed in exact arithmetic. The IPM iteration uses τl = τu = β1µ1 and enforces (35),
+so that ∥ρc∥∞≤ηµ. Define the neighborhood
+N∞(γnb, γf) =
+(x, y, sl, su) : xl, xu, sl, su > 0,
+ 
+Xlsl
+Xusu
+!
+≥γnbµ1,
+∥(rp, rd)∥2 ≤γfµ
+	,
+where 0 < γnb < 1 and γf ≥1 are fixed. The initial point is chosen in this neighborhood. Choose
+fixed 0 < η < β1 < β2 < 1 such that
+δnb := min{β1 −η, β2 −β1 −η, (1 −γnb)β1 −(1 + γnb)η} > 0.
+(36)
+This condition allows either sign in each component of the complementarity error.
+13
+
+
+Algorithm 1 Bounded MNES direction with MaxVol preconditioning
+Require: A, b, c, l, u, current iterate (x, y, sl, su), perturbation vectors τl, τu, basis index set B,
+tolerance εlin > 0
+Ensure: Inexact Newton direction (∆x, ∆y, ∆sl, ∆su) satisfying (29)–(32)
+1: xl ←x −l,
+xu ←u −x
+2: Xl ←diag(xl),
+Xu ←diag(xu)
+3: Sl ←diag(sl),
+Su ←diag(su)
+4: rp ←b −Ax
+5: rd ←c −AT y −sl + su
+6: rl ←τl −Xlsl
+7: ru ←τu −Xusu
+8: Θ ←X−1
+l
+Sl + X−1
+u Su
+9: D2 ←Θ−1,
+D ←(D2)1/2
+10: g ←−rd + X−1
+l
+rl −X−1
+u ru
+11: MNES ←AD2AT ,
+σNES ←rp −AD2g
+12: Select or update a MaxVol basis B of AD using (19)
+13: A ˆB ←A[:,B],
+D ˆB ←diag(dj : j ∈B)
+14: P ←D−1
+ˆB A−1
+ˆB
+15: c
+M ←PMNESP T ,
+bσ ←PσNES
+16: Compute z by a QLSA with ∥c
+Mz −bσ∥2 ≤εlin
+17: br ←c
+Mz −bσ
+18: ∆y ←P T z
+19: h ←0,
+hB ←D ˆBbr
+20: ∆x(0) ←D2(g + AT ∆y)
+21: ∆sl ←X−1
+l
+rl −X−1
+l
+Sl∆x(0)
+22: ∆su ←X−1
+u ru + X−1
+u Su∆x(0)
+23: ∆x ←∆x(0) −h
+24: return (∆x, ∆y, ∆sl, ∆su)
+Lemma 1 (Preservation of the bounded neighborhood). At an iterate in N∞, apply Procedure 1
+with the preceding centering and error budget εlin. Let qc = (∆x◦∆sl, −∆x◦∆su)T , ¯qc = 1T qc/(2n),
+and
+φk = max
+|¯qc|, ∥qc −γnb¯qc1∥∞
+	,
+¯αk = min
+1
+2, δnbµ
+2φk
+
+.
+The quotient is interpreted as +∞when φk = 0. Every common step 0 < α ≤¯αk keeps the iterate
+in N∞and satisfies
+(1 −α)µ ≤µ(α) ≤[1 −α(1 −β2)]µ.
+(37)
+Consequently, an IPM iteration taking such steps preserves the neighborhood by induction.
+Proof. This is the two-bound counterpart of Mohammadisiahroudi et al. [13, Lemmas 4.4–4.5
+14
+
+
+and 4.7], using Proposition 3.1. With ¯ρc = 1T ρc/(2n), direct expansion gives
+ 
+Xl(α)sl(α)
+Xu(α)su(α)
+!
+= (1 −α)
+ 
+Xlsl
+Xusu
+!
++ αβ1µ1 + αρc + α2qc,
+µ(α) = (1 −α)µ + αβ1µ + α¯ρc + α2¯qc.
+Since |¯ρc| ≤ηµ, each component of
+  Xl(α)sl(α)
+Xu(α)su(α)
+ −γnbµ(α)1, and both margins in (37), is bounded
+below by αδnbµ−α2φk ≥αδnbµ/2. These inequalities hold along the entire segment. Thus µ(α) > 0,
+and no initially positive slack or multiplier can cross zero because its product remains positive.
+Finally, (34) and the lower bound on µ(α) preserve ∥(rp, rd)∥2/µ ≤γf.
+Lemma 2 (Iteration complexity, based on Theorem 4.1 in [13]). Let ϵIPM > 0. Start the bounded
+QIPM from an iterate in N∞(γnb, γf). Suppose that the method uses Procedure 1, the error budget
+(35), and fixed parameters satisfying (36). Assume that
+φk ≤Cdir(2n)2µ(k)
+at every iteration,
+(38)
+and that the line search preserves N∞and (37), with αk ≥cstep¯αk. Here Cdir > 0 and cstep ∈(0, 1]
+are independent of dimension and target accuracy. Then the method attains µ(k) ≤ϵIPM and
+∥(r(k)
+p , r(k)
+d )∥2 ≤ϵIPM within
+Nit = O(n2Lout),
+Lout = log
+ 
+2 + γfµ(0)
+ϵIPM
+!
+iterations.
+Proof. Apply the contraction argument in the proof of Mohammadisiahroudi et al. [13, Theorem 4.1],
+using Lemma 1 and (38) for the 2n bound-complementarity pairs.
+For the solver bound, let E ∈Rm×n be the scaled tableau in (19), with the basis columns ordered
+first. Then c
+M = EET ; its rectangular encoding is developed in Section 5.2.2.
+Lemma 3 (Per-iteration complexity, based on Theorem 3.3 in [16]). At iteration k, let E(k) ∈Rm×n
+have rank m and c
+M(k) = E(k)(E(k))T . Assume that, for the current basis, the factor and right-
+hand side can be formed in O(mn) classical operations. Assume quantum random-access memory
+(QRAM) access supporting efficient row-state and row-norm-state preparation for E(k), the required
+right-hand-side state preparation, and controlled calls to these input oracles and their inverses. For
+any prescribed tolerance
+0 < ε(k)
+lin ≤ηµ(k)
+Λ(k)
+c
+,
+a block-encoding-based quantum linear solver with certified tomography and iterative refinement can
+compute a classical vector z(k) satisfying
+∥c
+M(k)z(k) −bσ(k)∥2 ≤ε(k)
+lin
+15
+
+
+with quantum query and classical arithmetic costs
+Qk = eO
+
+mκ(E(k))2∥E(k)∥F
+
+,
+Ck = eO(mn),
+respectively. Here κ(E(k)) is the ratio of its largest and smallest nonzero singular values. The
+suppressed factors are polylogarithmic in the dimensions, condition number, and 2 + ∥bσ(k)∥2/ε(k)
+lin .
+These costs include refinement and classical readout, but exclude one-time preprocessing and basis
+changes.
+Proof. Use the refined linear-solver complexity bound in Mohammadisiahroudi et al. [16, Theo-
+rem 3.3], with ε(k)
+lin as the absolute residual tolerance. Equation (35) supplies the required bound on
+the transferred complementarity error.
+Power-of-two padding has size NE < 2n for m ≤n and preserves the nonzero singular values.
+Fixed-basis canonicalization costs O(m2n) once; per-iteration classical work includes forming and
+loading the factor and right-hand side, factor-based residual evaluation, and direction recovery.
+MaxVol updates and basis reconstruction are counted separately.
+Corollary 1 (Conditional total complexity). Under the assumptions of Lemmas 2 and 3, set
+KE = maxk<Nit κ(E(k)) and ΦE = maxk<Nit ∥E(k)∥F . Multiplying the bounds in Lemmas 2 and 3
+gives
+Qtotal = eO
+
+mn2K2
+EΦELout
+
+,
+Ctotal = Cpre + eO
+
+mn3Lout
+
++
+X
+k<Nit
+ CMV,k + Csearch,k
+,
+where Cpre denotes one-time preprocessing, and the last two terms account for basis maintenance
+and the line search. Quantum costs count oracle queries; classical costs count arithmetic operations.
+These bounds condition on successful certified solves; KE and ΦE may depend on accuracy. Gate,
+polynomial-degree, and shot costs for the HHL, dense, Pauli, and rectangular-QSVT realizations, as
+well as offline simulation and validation, require separate accounting. Success-based readout must
+meet the certified solver assumptions; exact simulator amplitudes do not establish them. Omitting
+refinement retains the conclusions only if the same residual budget is met.
+5
+Quantum Linear System Solvers for the Bounded MNES
+The B-MNES derived in Section 3 provides a common linear-algebra problem for the quantum
+part of the method. In a fixed interior point iteration, the solution required satisfies c
+Mz = bσ up
+to a certain error. We consider two approaches: the Harrow-Hassidim-Lloyd (HHL) algorithm
+and Quantum Singular Value Transformation (QSVT). The former implements inversion through
+eigenvalue estimation and controlled rotations, whereas the latter uses a polynomial transformation of
+a block-encoded matrix. Their application to the B-MNES therefore requires different constructions,
+even though both ultimately provide information about the same solution vector z.
+Throughout this section, Mz = σ denotes a generic real symmetric positive-definite system, with
+M = c
+M and σ = bσ in the bounded formulation presented in Section 3. We introduce the basics of
+the HHL and QSVT algorithms in Sections 5.1 and 5.2, respectively, and present the modifications
+16
+
+
+we applied to these algorithms. The output of each QLSA upon computational-basis measurements
+reveals only squared magnitudes and does not represent the sign and norm scaling of the classical
+solution. Quantum tomography is the standard procedure for restoring the norm and sign of the
+classical solution. We present our tomography procedure in Section 5.3.
+5.1
+The HHL Algorithm
+The HHL algorithm prepares a state proportional to M−1σ by applying an approximate reciprocal
+to the eigenvalues of M [6]. Let Mej = λjej and write the normalized right-hand-side state as
+|σ⟩= P
+j βj |ej⟩. Quantum phase estimation applied to eiMtevol associates an eigenvalue estimate
+with each component:
+|σ⟩|0⟩7−→
+X
+j
+βj |ej⟩|eλj⟩.
+A controlled rotation then assigns success-ancilla amplitude CM/eλj, where CM keeps the rotation
+amplitudes within the unit interval. After reversing phase estimation and conditioning on success,
+the ideal output is
+|z⟩=
+P
+j βjλ−1
+j
+|ej⟩
+P
+j βjλ−1
+j ej
+
+2
+=
+M−1σ
+∥M−1σ∥2
+.
+Finite phase resolution, approximate Hamiltonian evolution, and readout introduce distinct errors.
+The positive definiteness of the B-MNES permits this construction directly, without a Hermitian
+embedding of a non-Hermitian system. Its use within our QIPM required a realizable Hamiltonian
+simulation, a reciprocal rotation, and a signed classical direction. We develop these components
+below.
+5.1.1
+Hamiltonian Simulation by Pauli Decomposition and Trotterization
+Phase estimation requires controlled applications of eiMtevol at several evolution times. We express
+the padded real symmetric matrix in a Pauli basis,
+M =
+LM
+X
+j=1
+ωjPj,
+ωj ∈R,
+(39)
+where LM is the number of Pauli terms in the Pauli decomposition of M and each Pj is a tensor
+product of Pauli operators. This representation reduces Hamiltonian simulation to exponentials
+of individual Pauli strings. The HHL decomposition retains the identity contribution and every
+nonzero coefficient.
+The Pauli terms generally do not commute. We therefore approximate the evolution by a
+symmetric second-order product formula, a technique known as Trotter-Suzuki decomposition. With
+K trotter steps and ∆t = tevol/K, the approximation is
+eiMtevol ≈
+
+
+
+
+LM
+Y
+j=1
+eiωjPj∆t/2
+
+
+
+
+1
+Y
+j=LM
+eiωjPj∆t/2
+
+
+
+
+K
+.
+17
+
+
+The reverse ordering makes the composition symmetric. For fixed M and tevol, increasing K reduces
+the product-formula error; the associated constants depend on commutators of the Pauli terms.
+If the terms commute, their product is exact. This construction avoids treating a dense matrix
+exponential as an elementary quantum operation, while making the dependence on the number of
+retained terms explicit.
+The evolution time also determines the spectral interval represented by phase estimation. It must
+distinguish the relevant eigenvalues without phase ambiguity. In our construction, the spectral scale
+is obtained classically, and the same Trotter step count is used for the different controlled evolution
+times. Consequently, accuracy at the longest evolution time must be considered separately from
+the number of phase-estimation qubits. A larger phase register alone cannot remove Hamiltonian-
+simulation error. Pauli-exponential calls are also not elementary-gate counts; the length of each
+string and the decomposition of its controls contribute to the circuit cost.
+5.1.2
+Reciprocal Eigenvalue Rotation using UCRY
+Once the eigenvalue information is stored in the phase register, inversion requires a rotation whose
+angle depends on that register. Let p be its width and let eλk be the eigenvalue represented by basis
+state |k⟩. We realize the reciprocal step as a uniformly controlled Ry rotation (UCRY):
+Uinv =
+2p−1
+X
+k=0
+|k⟩⟨k| ⊗Ry(θk),
+θk = 2 arcsin
+ 
+clip
+ 
+CM
+eλk
+, −1, 1
+!!
+,
+eλk̸ = 0.
+The zero-eigenvalue grid point is assigned zero rotation. Ideally, a represented eigenvalue produces
+|k⟩|0⟩7−→|k⟩
+ q
+1 −C2
+M/eλ2
+k |0⟩+ CM
+eλk
+|1⟩
+!
+,
+when clipping is inactive.
+UCRY provides a systematic realization of the angle dependence across the full phase register.
+In particular, the inversion step is determined by the estimated eigenvalue rather than by a special
+form of the input matrix. The uniformly controlled rotation is decomposed into rotations and
+CNOT gates, replacing an abstract reciprocal oracle with an explicit circuit construction. The angle
+table nevertheless contains 2p entries, so this realization does not provide a precision-independent
+arithmetic inverse. Clipping prevents invalid rotations but can distort the intended reciprocal near
+poorly resolved eigenvalues. The rotation scale, spectral representation, and Hamiltonian-simulation
+accuracy must therefore be considered together.
+5.2
+Quantum Singular Value Transformation
+QSVT applies a polynomial to the singular values of a matrix represented within a unitary operator [4].
+This representation is called a block encoding. For a square matrix M, a unitary UM with a auxiliary
+qubits is an (αM, a, ϵBE) block encoding if
+∥M −αM(⟨0a| ⊗I)UM(|0a⟩⊗I)∥2 ≤ϵBE.
+18
+
+
+Thus the selected block represents M/αM, with normalization αM and encoding error ϵBE.
+QSVT combines this encoding, its adjoint, and phase rotations to implement an admissible
+singular-value polynomial. For positive-definite M, an inverse polynomial on the normalized spectral
+interval gives
+pℓ(x) ≈spol
+x
+(x ∈[δ, 1]),
+pℓ(M/αM)σ ≈spolαMM−1σ.
+The polynomial must satisfy the parity and boundedness conditions required by QSVT. Its degree
+ℓ, the gap δ, and the cost of the encoding govern the resources needed. Here, spol > 0 is the
+scaling factor for the inverse-approximating polynomial. For the B-MNES, the main development is
+therefore the choice of the encoded matrix. We consider square encodings of c
+M and a rectangular
+encoding that uses its factor structure.
+5.2.1
+Dense and Pauli Block Encodings of the B-MNES
+A direct construction starts from the square positive-definite B-MNES. After identity padding, let
+M denote the resulting matrix and set HM = M/αM, with αM ≥∥M∥2. The dense dilation is
+UM =
+
+
+HM
+q
+I −H2
+M
+q
+I −H2
+M
+−HM
+
+.
+Since HM commutes with its matrix functions, direct multiplication gives U2
+M = I. Its leading
+block is M/αM. This construction gives a useful reference for the polynomial transformation, but
+it requires a dense spectral decomposition and matrix-square-root construction. A compact block
+representation alone does not make the associated arbitrary unitary inexpensive to implement. We
+use this dense block encoding as a base for comparison in our results, ignoring the cost of block
+encoding.
+An alternative uses a Pauli expansion M = PLQ
+j=1 ωjPj. Unlike (39), this expansion is used to
+construct a linear combination of unitaries (LCUs) rather than a Hamiltonian product formula.
+Define
+αM =
+LQ
+X
+j=1
+|ωj|,
+|χ⟩=
+LQ
+X
+j=1
+q
+|ωj|/αM |j⟩,
+SELECT =
+LQ
+X
+j=1
+|j⟩⟨j| ⊗sgn(ωj)Pj.
+Preparing |χ⟩, applying SELECT, and reversing the preparation yields a block encoding of M/αM.
+Coefficient signs are included in SELECT, while their absolute values determine the preparation
+amplitudes.
+We distinguish a full Pauli expansion from an approximation obtained by discarding coefficients
+under a global error budget. If MJ retains the terms indexed by J, orthogonality of Pauli strings
+gives the derived identity
+∥M −MJ∥2
+F = NM
+X
+j /∈J
+|ωj|2,
+19
+
+
+where NM is the padded matrix dimension. The identity term is retained. Controlling both absolute
+and relative Frobenius error bounds the operator error, but does not guarantee a substantial
+reduction in either term count or normalization. In particular, the inverse interval must account for
+the perturbation of the smallest eigenvalue. Residual refinement is performed against the original
+B-MNES, not the truncated matrix.
+Both square constructions still require formation of c
+M. The dense dilation additionally requires
+matrix functions, while the Pauli construction introduces a selector register and a term-dependent
+normalization. These considerations motivate an encoding that acts directly on a rectangular factor.
+5.2.2
+A Rectangular Factor of the B-MNES
+In this section, we present an idea that helps with the block encoding matrix M, which is directly
+inspired by the idea presented in [16]. Let N be the complement of the ordered basis B, and
+introduce canonical equality coordinates
+¯A = A−1
+ˆB A,
+¯rp = A−1
+ˆB rp.
+Then ¯A[:,B] = Im. With the columns ordered as [B, N], the scaled tableau has the factorization
+E = [Im F],
+F = D−1
+ˆB ¯A[:,N]DN ,
+c
+M = EET = Im + FF T .
+Here DN contains the non-basis diagonal entries of D. The following derivation expresses the
+B-MNES right-hand side in the same factor coordinates:
+t =
+ 
+D−1
+ˆB ¯rp −D ˆBgB
+−DN gN
+!
+,
+bσ = Et.
+(40)
+Consequently, the required reduced vector is
+z = (EET )−1Et.
+To identify the appropriate singular-value transformation, write the thin singular value decom-
+position E = UΓV T , where Γ = diag(γ1, . . . , γm) contains the positive singular values of E. This
+decomposition is used only for the derivation. Since the identity block gives E full row rank,
+(EET )−1E = UΓ−1V T = (E†)T .
+(41)
+Thus the desired map takes an n-dimensional input t to the m-dimensional reduced solution z. It is
+the transpose of the usual pseudoinverse E†, whose domain and range are reversed. An odd inverse
+singular-value transformation of E has precisely the required orientation.
+For a residual r(j) = c
+Mz(j) −bσ ∈Rm in iterative refinement, the correction right-hand side is
+−r(j). The identity block of E supplies the input
+t(j)
+r
+=
+ 
+−r(j)
+0n−m
+!
+,
+Et(j)
+r
+= −r(j),
+(E†)T t(j)
+r
+= −c
+M−1r(j).
+20
+
+
+Thus subsequent corrections use this lifted residual, whereas the original right-hand side may use t
+from (40). No classical linear system solve is required for the lift. Its input norm is ∥t(j)
+r ∥2 = ∥r(j)∥2,
+and the corresponding readout gain uses this norm.
+This factor representation has two advantages. First, it avoids forming the Gram matrix: its
+action can be evaluated as
+c
+Mv = v + F(F T v),
+using matrix-vector products. Second, the relation between the singular values of E and the
+eigenvalues of EET gives
+γmin(E) ≥1,
+κ(E) =
+q
+κ( c
+M).
+(42)
+Here
+κ(E) := ∥E∥2∥E†∥2 = γmax(E)
+γmin(E) ,
+and γmax(E) and γmin(E) denote the largest and smallest of these positive singular values, respectively.
+The inverse polynomial therefore acts on singular values before they are squared in the normal
+equations. The benefit must still be assessed together with the block-encoding normalization; (42)
+alone does not imply a corresponding reduction in total quantum cost.
+Block encoding from the rows of the factor.
+The factor can be encoded using normalized
+rows and their norms. Pad E with zeros to a square dimension NE large enough for both m and n,
+i.e.,
+NE = 2⌈log2 max(m,n)⌉,
+and define
+ϱi = ∥Ei,:∥2,
+αE = ∥E∥F =
+sX
+i
+ϱ2
+i .
+(43)
+Consider a row-norm preparation Unorm and a controlled row preparation Urow satisfying
+Unorm |0⟩|j⟩=
+X
+i
+ϱi
+αE
+|i⟩|j⟩,
+Urow |0⟩|i⟩=
+X
+j
+Eij
+ϱi
+|j⟩|i⟩,
+ϱi̸ = 0.
+Rows of zero norm can be assigned arbitrary normalized states because their row-norm amplitudes
+vanish. Applying Unorm, exchanging the registers, and applying Urow† produces
+UE = Urow† SWAP Unorm,
+(⟨0| ⊗I)UE(|0⟩⊗I) = Epad/αE.
+This equality follows by taking the overlap of a column basis state with the prepared normalized
+row. Signed real row entries are preserved by controlled rotations. No factorization of E or square
+root of EET is required.
+21
+
+
+Unlike the symmetric dense dilation, UE need not be Hermitian. The rectangular QSVT sequence
+must therefore alternate the encoding with its true adjoint. Merely changing the placement of a
+reflection is insufficient. The adjoint reverses the preparation operations and their rotation angles,
+ensuring that the sequence transforms the singular values in (41).
+The normalization in (43) is explicit and inexpensive to evaluate relative to a spectral factorization,
+but it introduces its own dimensional dependence:
+α2
+E = m + ∥F∥2
+F .
+The guaranteed normalized nonzero singular-value gap is therefore 1/αE for an exact encoding.
+For an operator perturbation of the active m × n factor bounded by ϵE < 1, its m nonzero
+singular values retain the lower bound (1 −ϵE)/αE after normalization. This bound does not cover
+perturbations that introduce additional nonzero singular values in the padded null space. Such
+a spectral adjustment is not, by itself, an end-to-end error bound for the full circuit. Moreover,
+even F = 0 gives αE = √m. The row construction consequently avoids particular dense matrix
+operations without making its normalization or input preparation independent of problem size.
+Padding depends on max(m, n), and explicit preparation still requires access to the matrix entries
+and the input vector.
+5.2.3
+Inverse-polynomial Construction and Phase Realization
+We use an odd Chebyshev approximation motivated by polynomial representations of the inverse [2].
+For a positive integer bpol, the polynomial
+qbpol(x) = 1 −(1 −x2)bpol
+x
+is defined continuously at zero, where its value is zero. Its relative inverse error satisfies the derived
+identity and bound
+|1 −xqbpol(x)| = (1 −x2)bpol ≤e−bpolδ2,
+δ ≤|x| ≤1.
+This separates approximation on the nonzero singular-value interval from behavior at zero.
+Rather than retain the full degree, we truncate its odd Chebyshev expansion and use the scale
+spol > 0:
+pℓ(x) = spol
+k−1
+X
+j=0
+ζjT2j+1(x),
+ℓ= 2k −1,
+ζj = 4(−1)j Pr[Bin(2bpol, 1/2) > bpol + j] .
+The truncation is selected from a bound on the omitted relative-inverse tail, while the scaling controls
+the polynomial on the whole interval [−1, 1]. Reducing the degree shortens the transformation,
+but scaling also changes the useful output amplitude. Polynomial accuracy and output success
+amplitude therefore have different roles.
+A classical calculation converts the polynomial coefficients into the rotation angles required by
+the quantum circuit. These angles define the quantum signal processing (QSP) sequence used in
+QSVT. The readout isolates the real inverse-polynomial component in a designated success branch,
+22
+
+
+accounting for the known phase associated with the circuit convention. Conditioned on success,
+computational-basis measurements provide estimates of the normalized component magnitudes.
+For the rectangular factor E, the polynomial transformation produces a vector approximately
+proportional to the required reduced solution:
+Upℓ(Γ/αE)V T
+t
+∥t∥2
+≈spolαE
+∥t∥2
+z.
+Thus, the transformation recovers the direction of z, while its magnitude is determined separately
+by the scalar fit described in the next section.
+Since the polynomial is odd, pℓ(0) = 0. Components of the input that are mapped to zero by
+E, including those associated with zero padding, therefore make no contribution to the solution.
+However, a large component in this nullspace increases the input norm ∥t∥2 without contributing
+to z. This reduces the useful output amplitude, even when the nonzero singular values of E are
+well-conditioned.
+5.3
+Recovery of Norm and Signs from Sampled Magnitudes
+The classical Newton step requires signed vector entries, whereas computational-basis measurements
+determine only squared magnitudes. Quantum tomography algorithms are necessary to retrieve the
+classical solution after the quantum solve. Quantum simulators allow us to retrieve the classical
+solutions directly. While we use simulators to obtain these results, we also present our heuristic
+tomography procedure, which applies to the success-based readout of both HHL and QSVT for each
+quantum solve call.
+If Nsucc successful ancilla outcomes contain ni occurrences of index i, the conditional estimate is
+ai =
+p
+ni/Nsucc. These samples do not determine the relative signs of a real solution. We address
+this ambiguity by comparing two linear systems related by a positive shift.
+For each quantum call to solve a system Mz = σ, choose ϵsh > 0 such that
+∥Mϵsh1∥≤1
+2,
+and define
+σϵ = σ + M(ϵsh1),
+M−1σϵ = z + ϵsh1.
+The shift is reduced relative to the right-hand-side scale, subject to a positive lower bound. Away
+from zero, the change from |zi| to |zi + ϵsh| provides information about the sign of zi. Each quantum
+output is divided by its own solution norm. We therefore estimate and restore these norms before
+comparing component magnitudes to infer their signs.
+Let G0, Gϵ > 0 denote the known amplitude gains of the unshifted and shifted success branches.
+Their ideal unnormalized solution components are G0z and Gϵ(z + ϵsh1), respectively, so
+p0 ≈G2
+0∥z∥2
+2,
+pϵ ≈G2
+ϵ∥z + ϵsh1∥2
+2.
+For HHL, the common scalings (M/∥σ∥2, σ/∥σ∥2) and (M/∥σϵ∥2, σϵ/∥σϵ∥2) give G0 = CM,0 and
+Gϵ = CM,ϵ, where these are the respective values of the reciprocal-rotation constant CM. For
+square QSVT encoding the unscaled matrix M, the inverse-polynomial component has gain G0 =
+spolαM/∥σ∥2; for the rectangular factor, it has gain G0 = spolαE/∥t∥2. The shifted solve uses its
+23
+
+
+own input norm and circuit scales. Any additional known amplitude scaling of the designated
+real-component success branch is included in the corresponding gain. With sampled success rates
+bp0 and bpϵ, the comparison magnitudes are
+mi =
+√bp0
+G0
+|ai|,
+mϵ,i =
+√bpϵ
+Gϵ
+|aϵ,i|.
+(44)
+The input normalization is already included in each gain; approximation and sampling errors can
+perturb these norm estimates. For a positive comparison margin δsh, the recovered signed vector is
+wi =
+
+
+
+
+
+
+
+0,
+mi < ϵsh and mϵ,i < ϵsh,
+|ai|,
+mϵ,i > mi + δsh,
+−|ai|,
+mϵ,i < mi −δsh.
+The norms in (44) serve the sign comparison; the magnitude of the final correction is obtained as
+follows.
+Once the sign is recovered, the magnitude of a nonzero reconstructed real direction is determined
+by a scalar least-squares fit to the correction right-hand side r(j):
+νj = (M ˆz(j))T r(j)
+∥M ˆz(j)∥2
+2
+,
+z(j+1) = z(j) + νjˆz(j),
+(45)
+where ˆz(j) = w(j) is the signed vector reconstructed at refinement iteration j, which need not have
+unit norm after thresholding, and r(j) is defined in (46). The actual correction is νjˆz(j). A negative
+νj can reverse a global sign, but scalar fitting does not correct arbitrary component-wise sign
+errors. The residual is then recomputed against the original system matrix. This fit recovers the
+correction scale without a classical linear system solve and cannot increase the residual norm in
+exact arithmetic. Geometric convergence nevertheless requires a uniform correction-quality bound
+such as (47); the scalar fit alone does not establish it. Finite-precision residual evaluation also limits
+the attainable accuracy.
+6
+Iterative Refinement for High-precision Quantum Linear System
+Solves
+The accuracy required by an interior point method changes as the iterates approach a solution of
+certain precision. Obtaining this accuracy in a single quantum solve can require finer phase resolution
+in HHL or a higher-degree inverse polynomial in QSVT, resulting in a very costly computation.
+Iterative refinement provides an alternative: use an approximate quantum solve to construct a
+correction, update the classical approximation, and form a new residual. The quantum subroutine
+then acts on the remaining error rather than repeatedly solving the original problem to its final
+accuracy.
+Following the framework of Harkness et al. [5, Section 4], recall the system Mz = σ. Starting
+from z(0) = 0, we compute the residual classically:
+r(j) = σ −Mz(j).
+(46)
+24
+
+
+For a nonzero residual, the quantum subroutine approximately solves the correction system with
+normalized right-hand side r(j)/∥r(j)∥2. After the sign reconstruction and scalar fit in (45), define
+δz(j) := νjˆz(j)/∥r(j)∥2. Suppose this reconstructed classical correction satisfies
+
+r(j)
+∥r(j)∥2
+−Mδz(j)
+
+2
+≤ϵq,
+0 < ϵq < 1.
+(47)
+Here ϵq bounds the residual error of the reconstructed and calibrated classical correction, including
+quantum approximation, readout, sign recovery, and scale fitting. Equivalently, ∥r(j) −νjM ˆz(j)∥2 ≤
+ϵq∥r(j)∥2, which can be verified by classical residual evaluation. The contraction below assumes this
+bound with a fixed ϵq < 1, independent of the desired final precision; quantum-state accuracy alone
+does not establish it. The correction is rescaled by the residual norm and added to the current
+approximation:
+z(j+1) = z(j) + ∥r(j)∥2δz(j).
+Substitution into the residual definition gives
+∥r(j+1)∥2 = ∥r(j)∥2
+
+r(j)
+∥r(j)∥2
+−Mδz(j)
+
+2
+≤ϵq∥r(j)∥2,
+and hence ∥r(j)∥2 ≤ϵj
+q∥σ∥2. Thus, for fixed ϵq, reducing the residual to ϵ < ∥σ∥2 requires at
+most ⌈log(∥σ∥2/ϵ)/ log(1/ϵq)⌉corrections in exact arithmetic. High final accuracy is therefore
+obtained through repeated low-precision solves. Classical residual evaluation, state preparation, and
+correction readout remain necessary at each step. Solution accuracy also depends on conditioning,
+since ∥z(j) −M−1σ∥2 ≤∥M−1∥2∥r(j)∥2.
+For M = c
+M and σ = bσ, the final refinement residual is precisely br = r(j⋆) in Procedure 1, where
+j⋆is the final refinement index. The final absolute tolerance ϵ is therefore εlin. In the implementation,
+this target is selected adaptively using the current IPM normalized complementarity gap µ. This
+permits looser solves during the early iterations and tighter solves as the complementarity measure
+decreases. For the complementarity budget in (35), an absolute stopping test uses ∥r(j)∥2 ≤εlin ≤
+ηµ/Λc. If the stopping test is relative, ∥r(j)∥2 ≤ϵIR∥bσ∥2, then, for bσ̸ = 0, the sufficient target is
+ϵIR ≤ηµ/(Λc∥bσ∥2). A baseline tolerance can tighten this target but cannot relax the prescribed
+budget. This adaptive target is distinct from the fixed inner accuracy ϵq used in the analysis above:
+ϵq controls the quality of each correction, whereas the IR target determines the final accuracy
+required from the accumulated solution at the current IPM iteration.
+7
+Results
+7.1
+Experimental setup and evaluation measures
+We compare four realizations of the bounded QIPM: HHL with sampled readout, HHL with direct-
+state extraction, dense QSVT with direct-state extraction, and rectangular-factor QSVT with
+direct-state extraction. For experiments, we solve FBA problems on three metabolic networks,
+introduced in [8]. The mapping of problems is handled simply with fbio(v) = −cT x, where fbio(v) is
+the biological objective, taken here to be biomass. Further, the coefficient matrix A in our derivation
+is equivalent to the stoichiometric matrix. The identifiers C, N, and L denote the three metabolic
+25
+
+
+networks: the carbon core, the E. coli core without currency metabolites, and the larger E. coli core,
+respectively. C is the central carbon network of [8], and L is the standard E. coli core model [17]
+taken from the BiGG database [10]. N is obtained from L by removing currency metabolites, which
+are ubiquitous cofactors such as ATP, NAD(P)H, H2O and phosphate that transport energy and
+redox equivalents between reactions. Table 1 gives the dimensions of the three metabolic-network
+instances. Suffixes 1, 2, 3, and 4 identify the four realizations in the order listed above.
+Table 1: Problem dimensions and padded quantum inputs. Square-system padding appends an
+identity block; rectangular-factor padding appends zeros.
+Instance
+Original matrix
+Reduced matrix / E
+Padded c
+M
+Padded E
+C: Carbon core
+20 × 22
+20 × 22
+32 × 32
+32 × 32
+N: E. coli-no currency
+53 × 81
+52 × 81
+64 × 64
+128 × 128
+L: E. coli core
+72 × 95
+67 × 95
+128 × 128
+128 × 128
+Before running the QIPM, for each dataset, dependent equality rows are removed by pivoted QR
+to remove rank deficiency, followed by thin-SVD row whitening and canonical-tableau construction
+in order to precondition the problem matrix. The whitening uses SVD coordinates rather than
+the symmetric inverse-square-root coordinates discussed earlier. Thus, primal flux coordinates
+are unchanged. These operations are executed only once. All runs start from the initial point
+configuration x = (l + u)/2, y = 0, sl = X−1
+l
+1, and su = X−1
+u 1, giving µ0 = 1. MaxVol uses ρ = 2,
+five slices of the tableau, a skipped-column limit of 10, at most 128 checks and a maximum of 16
+basis updates, and a pivot threshold of 10−7.
+We use an adaptive centering parameter selection, choosing from 0.9, 0.5, or 0.1, depending
+on the previous iteration’s line search (LS) progress/direction quality. Each solve is then followed
+by iterative refinement with an adaptive target precision of 0.1µ. Termination of QIPM requires
+µ < 10−4, with a limit of 100 iterations.
+The experiments use CUDA-Q 0.15.1 with NVIDIA fp64 simulation. For the QSVT circuit, we
+exploit the implementation of QSVT by CudaQ-Algorithms. The experiments ran on an NVIDIA
+RTX PRO 6000 GPU with 97,887 MiB of reported memory. The maximum time allowance was set
+to 2 hours for each run.
+We report complementarity, absolute original-problem primal feasibility, and the objective
+function value. The HiGHS optimal objective function values are 2.1516944594, 1.3159193341, and
+0.8739215070 for C, N, and L, respectively.
+7.2
+QIPM convergence and comparison of realizations
+Table 2 summarizes the twelve runs. All four methods reach the complementarity target on C in
+eight or nine iterations and on N in 31 or 32 iterations. On L, dense and factor QSVT reach it in 33
+and 35 iterations, whereas both HHL implementations fail at line search after one update because
+the step length vanished to zero. Figures 1–6 show the corresponding complementarity, absolute
+primal-residual, and objective trajectories.
+Dense QSVT has the shortest recorded successful QIPM-loop time on each instance: 3.03, 18.51,
+and 133.61 seconds of QSVT execution for C3, N3, and L3. On N, the corresponding times are
+828.38, 274.37, and 2364.70 seconds for sampled HHL, HHL state, and factor QSVT; factor QSVT
+takes 4438.76 seconds on L. These observations favor dense QSVT for the larger simulations under
+26
+
+
+Table 2: Termination and final quality of the twelve runs. “Target met” means µ < 10−4; “LS
+failure” denotes vanishing-step rejection. Wall time is the monitored total, including startup and
+unsuccessful work; it is not time to a solution for L1 and L2. fbio(x) is the obtained objective
+function value.
+Run Realization
+Outcome
+Iterations Wall time [s]
+Final µ
+Primal Feasibility Error
+fbio(v)
+C1
+HHL sampled
+Target met
+9
+45.14
+3.59×10−5
+1.78×10−14
+2.151588
+C2
+HHL state
+Target met
+8
+15.11
+6.43×10−5
+1.76×10−14
+2.151513
+C3
+Dense QSVT state
+Target met
+9
+10.10
+3.62×10−5
+1.82×10−14
+2.151587
+C4
+Factor QSVT state Target met
+9
+15.11
+3.58×10−5
+1.87×10−14
+2.151588
+N1
+HHL sampled
+Target met
+32
+829.68
+9.43×10−5
+3.22×10−7
+1.314558
+N2
+HHL state
+Target met
+31
+275.56
+7.54×10−5
+2.26×10−7
+1.314830
+N3
+Dense QSVT state
+Target met
+31
+21.36
+8.22×10−5
+4.18×10−7
+1.314733
+N4
+Factor QSVT state Target met
+31
+2367.41
+7.47×10−5
+2.55×10−7
+1.314841
+L1
+HHL sampled
+LS failure
+1
+3989.10
+9.18×10−1
+6.92×104
+463.935829
+L2
+HHL state
+LS failure
+1
+100.20
+9.12×10−1
+6.88×104
+460.121962
+L3
+Dense QSVT state
+Target met
+33
+140.23
+9.44×10−5
+6.47×10−6
+0.871295
+L4
+Factor QSVT state Target met
+35
+4444.65
+8.60×10−5
+1.12×10−5
+0.871530
+the tested settings. The E factor’s improved conditioning does not necessarily compensate here for
+its different encoding and simulation costs.
+In terms of quantum solution quality, both QSVT realizations have relative residuals below
+10−2 on all three instances. On the initial L system, refinement requires 74 corrections for sampled
+HHL, four for HHL state, and one for each QSVT realization to meet the target 0.1. QSVT
+therefore supplies more accurate initial directions in these tests; the evidence does not separate
+phase-resolution, product-formula, and readout errors into individual causes.
+27
+
+
+Figure 1: Carbon core (C1, C2, C3, C4): complementarity (top) and absolute primal residual in the
+original equality coordinates (bottom). The dashed horizontal line marks µ = 10−4. Iteration zero
+is the initial point; curves contain only recorded iterates.
+28
+
+
+Figure 2: Carbon core objective trajectories (C1, C2, C3, C4), with the HiGHS numerical optimum
+shown as a horizontal reference. The lower panel enlarges the recorded iterates with k ≥7. The
+plotted maximization objective is fbio(x) = −cT x in the manuscript convention.
+29
+
+
+Figure 3: No-currency E. coli core (N1, N2, N3, N4): complementarity (top) and absolute original-
+problem primal residual (bottom). All four runs reach µ < 10−4; their remaining equality infeasibility
+is shown on an unnormalized scale. Iteration zero is the initial point.
+30
+
+
+Figure 4: No-currency E. coli core objective trajectories (N1, N2, N3, N4). The lower panel shows
+the recorded iterates with k ≥24. The reference is the HiGHS numerical optimum for the biological
+maximization objective.
+31
+
+
+Figure 5: Larger E. coli core (L1, L2, L3, L4): complementarity (top) and absolute original-problem
+primal residual (bottom). Crosses mark the last recorded HHL iterates; both runs fail line search
+after one update. Dense and factor QSVT reach the complementarity target. Iteration zero is the
+initial point.
+32
+
+
+Figure 6: Larger E. coli core objective trajectories (L1, L2, L3, L4). HHL terminates while strongly
+infeasible; its high objective values are not improved feasible optima. The lower panel shows only
+the recorded QSVT iterates with k ≥27, together with the HiGHS numerical optimum.
+33
+
+
+8
+Discussion
+The results demonstrate how inexact quantum linear solves can be incorporated into a primal–dual
+IPM for bound-constrained linear optimization problems. This development builds on the QSVT-
+based metabolic optimization framework of Joshi and Koyama [8], which established a computational
+approach to quantum-assisted FBA using nullspace projection and adaptive regularization. Here, the
+B-MNES and MaxVol basis selection address the linear system structure within an inexact-infeasible
+method, while direction recovery controls how the quantum-solve error enters the Newton equations.
+Iterative refinement connects the accuracy of the quantum subroutine to the changing requirements
+of the IPM iteration. Together, these components extend the earlier application-oriented framework
+to a bounded optimization method with explicit residual identities and conditional convergence
+guarantees.
+The shared carbon-core instance provides a useful point of comparison. The trajectory in
+Figure 5 of Joshi and Koyama [8] spans 2,000 iterations, and their Table 1 reports a relative
+objective error of 9.7 × 10−4 for the main-text experiment. In the present study, all four carbon-core
+runs reach the complementarity target in eight or nine iterations. In particular, the dense and factor
+QSVT runs C3 and C4 terminate after nine iterations, with relative objective differences from the
+HiGHS reference of approximately 5.0 × 10−5 and 4.9 × 10−5, respectively, and absolute primal
+residuals below 2 × 10−14. These results extend the earlier proof of concept through a shorter IPM
+trajectory and a more accurate terminal solution on this instance. The comparison concerns the
+complete optimization procedures: initialization, barrier and step selection, stopping conditions,
+and simulation environments differ. It therefore does not isolate the contribution of an individual
+modification or establish a runtime speedup between the two studies.
+Allowing an equality-infeasible initial point changes the interpretation of the objective trajectories.
+An early biological objective above the HiGHS reference is associated with substantial mass-balance
+error and does not represent a better feasible solution. The objective must therefore be considered
+together with primal feasibility and complementarity. Proposition 3.1 explains how the basis
+correction prevents the reduced-solve residual from adding an error term to the primal or dual
+feasibility equations. With a common step length, the existing feasibility residuals contract according
+to (34). The recorded direction-recovery checks agree with these identities to floating-point precision,
+providing numerical support for the algebra underlying the observed feasibility reduction.
+The larger instances distinguish the tested QLSA realizations more clearly. All four methods
+reach the target on the no-currency instance, whereas only dense and factor QSVT do so on the
+largest instance. Both HHL realizations encounter a vanishing-step rejection after one update.
+Because this also occurs with direct-state extraction, sampling error alone cannot explain the
+observed failure. This failure could be attributed to our heuristic tomography procedure. The
+smaller residuals supplied by QSVT on the initial systems, together with the smaller initial refinement
+effort on the largest instance, support its use in these simulations. Dense QSVT also has the shortest
+recorded successful runtime on each instance. These observations motivate our choice of QSVT
+as problem dimension increases within this test set; they do not establish an intrinsic ordering
+of HHL and QSVT independently of phase resolution, polynomial approximation, encoding, and
+reconstruction settings.
+The rectangular-factor results illustrate why improved conditioning must be assessed alongside
+the cost of realizing the quantum solve. The identity c
+M = EET gives κ(E) =
+q
+κ( c
+M) when the
+condition number of E is defined using its nonzero singular values. Working with E therefore avoids
+34
+
+
+applying the inverse polynomial to the squared singular spectrum. Nevertheless, factor QSVT is
+slower than dense QSVT in the recorded runs. Its normalization, state preparation, padding, and
+encoding differ from those of the dense construction; for the no-currency instance, the padded factor
+has dimension 128 × 128, compared with 64 × 64 for the square system. The results thus establish
+the viability of the factor formulation while showing that its spectral benefit alone does not predict
+total simulation cost.
+Iterative refinement allows low-precision quantum solves to contribute to progressively more
+accurate Newton directions. In the experiments, the final refinement target decreases to 0.1µ, and
+every returned refined solve meets its assigned target. This idea proves crucial in avoiding targeting
+high precision by QLSAs in practice.
+The presented numerical demonstration is a simulation-based proof of concept. The QSVT
+runs use exact simulator amplitude extraction, and consequently do not measure the sampling
+and sign-recovery costs of a success-based readout. The HHL sampled runs include a different
+reconstruction burden, which must be retained when interpreting their runtimes. Each realization is
+represented by a single seeded trajectory, so the observed comparisons do not quantify run-to-run
+variability. Hardware resource assessment must additionally account for data preparation, quantum
+execution, successful readout, and repeated refinement calls, together with classical preprocessing
+and per-iteration work. The theoretical complexity statements and the measured simulator times
+address different cost models; these experiments do not establish an end-to-end quantum advantage.
+9
+Conclusion
+We have developed an inexact-infeasible QIPM for bound-constrained linear optimization. The
+bounded Newton formulation, MaxVol preconditioning, and direction-recovery procedure provide
+a common framework for HHL and QSVT solves. Retaining the bound-dual directions before
+applying the primal correction confines the linear-solve inexactness to complementarity, while
+iterative refinement adapts the final solve accuracy to the progress of the IPM. The metabolic-
+network experiments extend the QIPM-based FBA study of Joshi and Koyama [8] and demonstrate
+successful integration of these components. QSVT reaches the prescribed complementarity target
+on all three instances and is the more effective choice among the tested realizations as dimension
+increases, with dense QSVT giving the shortest recorded simulation times.
+Within metabolic network analysis, the motivating setting is the large-scale modeling of human
+metabolism, where repeated FBA solutions over many coupled organisms are required [7, 11, 22].
+Quantum linear algebra with favorable scaling could extend the size of such models that can be
+analyzed. Since the size of the network enters the register size only logarithmically, even a bacterial
+genome-scale model such as E. coli iJO1366 (1,805 metabolites × 2,583 reactions) [19] would
+require only 11–12 system qubits. Whether such models can be solved efficiently will depend on
+encoding, state-preparation and readout costs, which the present framework provides a setting to test.
+Although FBA motivates the experiments, the method is designed for general bound-constrained
+LO. The same structure arises in capacitated minimum-cost flow, transportation and distribution,
+and linear production–inventory models with finite capacities [1]. Airline crew pairing provides
+another application through the LP relaxation of its set-partitioning formulation, where pairing
+variables lie between zero and one [23]; obtaining an integer crew schedule requires an additional
+discrete optimization procedure. Many NETLIB LP1 instances also include explicit variable bounds,
+1https://www.netlib.org/lp/index.html
+35
+
+
+often together with inequality or ranged constraints that can be expressed as equalities using slack
+variables. Applying the present two-sided formulation requires eliminating fixed variables and
+treating free or one-sided variables through a justified reformulation; the entire collection does not
+satisfy the stated assumptions without preprocessing.
+These broader applications provide a natural basis for further evaluation.
+Extending the
+benchmarks beyond metabolic networks, enforcing the theoretical error budget throughout, and
+evaluating success-based QSVT reconstruction would connect the present numerical evidence
+more closely to the convergence and resource analysis. The current contribution establishes the
+bounded optimization framework and its numerical viability, while leaving hardware performance
+and large-scale computational advantage to subsequent study.
+Acknowledgments
+Human Biology-Microbiome-Quantum Research Center (Bio2Q) is supported by World Premier
+International Research Center Initiative (WPI), MEXT, Japan. This work was also supported
+by the Center of Innovation for Sustainable Quantum AI (JST Grant Number JPMJPF2221).
+Mohammadhossein Mohammadisiahroudi was also supported by the UMBC Summer Research
+Faculty Fellowship (SURFF) grant for this project. Further, numerical experiments were conducted
+using resources provided by the Pittsburgh Supercomputing Center (PSC) and the University of
+Pittsburgh’s GPU access for the Lehigh group in the scope of the Keystone AI & Quantum Factory
+Exploratory Project.
+OpenAI’s ChatGPT was used to assist with language editing and manuscript preparation, as
+well as code development and debugging. All scientific ideas, mathematical formulations, numerical
+results, and interpretations were developed or reviewed by the authors. The authors take full
+responsibility for the accuracy and integrity of the manuscript, including its scientific content,
+references, computational analyses, and final wording.
+References
+[1] Ravindra K. Ahuja, Thomas L. Magnanti, and James B. Orlin. Network Flows: Theory,
+Algorithms, and Applications. Prentice Hall, Englewood Cliffs, NJ, 1993. ISBN 9780136175490.
+[2] Andrew M. Childs, Robin Kothari, and Rolando D. Somma. Quantum algorithm for systems
+of linear equations with exponentially improved dependence on precision. SIAM Journal on
+Computing, 46(6):1920–1950, 2017. doi: 10.1137/16M1087072.
+[3] Pedro C. S. Costa, Dong An, Yuval R. Sanders, Yuan Su, Ryan Babbush, and Dominic W.
+Berry. Optimal scaling quantum linear-systems solver via discrete adiabatic theorem. PRX
+Quantum, 3(4):040303, 2022. doi: 10.1103/PRXQuantum.3.040303.
+[4] András Gilyén, Yuan Su, Guang Hao Low, and Nathan Wiebe. Quantum singular value
+transformation and beyond: Exponential improvements for quantum matrix arithmetics. In
+Proceedings of the 51st Annual ACM SIGACT Symposium on Theory of Computing, STOC
+’19, pages 193–204, New York, NY, USA, 2019. Association for Computing Machinery. doi:
+10.1145/3313276.3316366.
+36
+
+
+[5] Adrian Harkness, Mohammadhossein Mohammadisiahroudi, Brandon Augustino, Giacomo
+Nannicini, and Tamás Terlaky. An analysis of iterative refinement for quantum linear system
+solvers. arXiv preprint arXiv:2609.10250, 2026.
+[6] Aram W. Harrow, Avinatan Hassidim, and Seth Lloyd. Quantum algorithm for linear systems
+of equations. Physical Review Letters, 103(15):150502, 2009. doi: 10.1103/PhysRevLett.103.
+150502.
+[7] Almut Heinken, Johannes Hertel, Geeta Acharya, Dmitry A. Ravcheev, Malgorzata Nyga,
+Onyedika Emmanuel Okpala, Marcus Hogan, Stefanía Magnúsdóttir, Filippo Martinelli, Bram
+Nap, German Preciat, Janaka N. Edirisinghe, Christopher S. Henry, Ronan M. T. Fleming, and
+Ines Thiele. Genome-scale metabolic reconstruction of 7,302 human microorganisms for personal-
+ized medicine. Nature Biotechnology, 41(9):1320–1331, 2023. doi: 10.1038/s41587-022-01628-0.
+[8] Ashish Joshi and Takahiko Koyama. Quantum algorithm for metabolic network analysis.
+Machine Learning with Applications, 24:100913, 2026. doi: 10.1016/j.mlwa.2026.100913.
+[9] Iordanis Kerenidis and Anupam Prakash. A quantum interior point method for LPs and SDPs.
+ACM Transactions on Quantum Computing, 1(1):1–32, 2020. doi: 10.1145/3406306.
+[10] Zachary A. King, Justin Lu, Andreas Dräger, Philip Miller, Stephen Federowicz, Joshua A.
+Lerman, Ali Ebrahim, Bernhard O. Palsson, and Nathan E. Lewis. BiGG Models: A platform
+for integrating, standardizing and sharing genome-scale models. Nucleic Acids Research, 44
+(D1):D515–D522, 2016. doi: 10.1093/nar/gkv1049.
+[11] Stefanía Magnúsdóttir, Almut Heinken, Laura Kutt, Dmitry A. Ravcheev, Eugen Bauer, Alberto
+Noronha, Kacy Greenhalgh, Christian Jäger, Joanna Baginska, Paul Wilmes, Ronan M. T.
+Fleming, and Ines Thiele. Generation of genome-scale metabolic reconstructions for 773 members
+of the human gut microbiota. Nature Biotechnology, 35(1), 2017. doi: 10.1038/nbt.3703. Page
+range not verified; check via DOI.
+[12] Ramkrishna Mahadevan, Jeremy S. Edwards, and Francis J. Doyle. Dynamic flux balance
+analysis of diauxic growth in Escherichia coli. Biophysical Journal, 83(3):1331–1340, 2002. doi:
+10.1016/S0006-3495(02)73903-9.
+[13] Mohammadhossein Mohammadisiahroudi, Ramin Fakhimi, and Tamás Terlaky. Efficient use of
+quantum linear system algorithms in inexact infeasible IPMs for linear optimization. Journal of
+Optimization Theory and Applications, 202(1):146–183, 2024. doi: 10.1007/s10957-024-02452-z.
+[14] Mohammadhossein Mohammadisiahroudi, Brandon Augustino, Pouya Sampourmahani, and
+Tamás Terlaky. Quantum computing inspired iterative refinement for semidefinite optimization:
+M. mohammadisiahroudi et al. Mathematical Programming, pages 1–40, 2025.
+[15] Mohammadhossein Mohammadisiahroudi, Ramin Fakhimi, Zeguan Wu, and Tamás Terlaky. An
+inexact feasible interior point method for linear optimization with high adaptability to quantum
+computers. SIAM Journal on Optimization, 35(4):2203–2233, 2025. doi: 10.1137/23M1589414.
+[16] Mohammadhossein Mohammadisiahroudi, Zeguan Wu, Brandon Augustino, Arielle Carr, and
+Tamás Terlaky. Improvements to quantum interior point method for linear optimization. ACM
+Transactions on Quantum Computing, 6(1):1–24, 2025.
+37
+
+
+[17] Jeffrey D. Orth, Ronan M. T. Fleming, and Bernhard Ø. Palsson. Reconstruction and use of
+microbial metabolic networks: the core Escherichia coli metabolic model as an educational
+guide. EcoSal Plus, 4(1), 2010. doi: 10.1128/ecosalplus.10.2.1.
+[18] Jeffrey D. Orth, Ines Thiele, and Bernhard Ø. Palsson. What is flux balance analysis? Nature
+Biotechnology, 28(3):245–248, 2010. doi: 10.1038/nbt.1614.
+[19] Jeffrey D. Orth, Tom M. Conrad, Jessica Na, Joshua A. Lerman, Hojung Nam, Adam M. Feist,
+and Bernhard Ø. Palsson. A comprehensive genome-scale reconstruction of Escherichia coli
+metabolism—2011. Molecular Systems Biology, 7:535, 2011. doi: 10.1038/msb.2011.65.
+[20] Lukas Schork and Jacek Gondzio. Implementation of an interior point method with basis
+preconditioning. Mathematical Programming Computation, 12(4):603–635, 2020.
+[21] Ines Thiele and Bernhard Ø. Palsson. A protocol for generating a high-quality genome-scale
+metabolic reconstruction. Nature Protocols, 5(1):93–121, 2010. doi: 10.1038/nprot.2009.203.
+[22] Ines Thiele, Swagatika Sahoo, Almut Heinken, Johannes Hertel, Laurent Heirendt, Maike K.
+Aurich, and Ronan M. T. Fleming. Personalized whole-body models integrate metabolism,
+physiology, and the gut microbiome. Molecular Systems Biology, 16(5):e8982, 2020. doi:
+10.15252/msb.20198982.
+[23] Pamela H. Vance, Cynthia Barnhart, Ellis L. Johnson, and George L. Nemhauser. Airline
+crew scheduling: A new formulation and decomposition algorithm. Operations Research, 45(2):
+188–200, 1997. doi: 10.1287/opre.45.2.188.
+[24] Amit Varma and Bernhard Ø. Palsson. Metabolic flux balancing: basic concepts, scientific and
+practical use. Bio/Technology, 12:994–998, 1994. doi: 10.1038/nbt1094-994.
+[25] Zeguan Wu, Pouya Sampourmahani, Mohammadhossein Mohammadisiahroudi, and Tamás
+Terlaky. A quantum dual logarithmic barrier method for linear optimization. INFORMS
+Journal on Optimization, 8(3):185–205, 2026.
+38

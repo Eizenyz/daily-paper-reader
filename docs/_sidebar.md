@@ -1,6 +1,9 @@
 * <a class="dpr-sidebar-root-link" href="#/">首页</a>
 * <a class="dpr-sidebar-root-link dpr-sidebar-noactive-link" href="javascript:void(0)" data-dpr-hash="#/tutorial/README">使用教程</a>
 * Daily Papers
+  * 2026-12-05 <!--dpr-date:20261205-->
+    * 速读区
+      * <a class="dpr-sidebar-item-link dpr-sidebar-item-structured" href="#/202612/05/2612.00840v1-toward-practical-quantum-interior-point-methods-numerical-techniques-and-applications-to-metabolic-networks" data-sidebar-item="{&quot;title&quot;: &quot;Toward Practical Quantum Interior Point Methods: Numerical Techniques and Applications to Metabolic Networks&quot;, &quot;link&quot;: &quot;https://arxiv.org/abs/2612.00840v1-toward-practical-quantum-interior-point-methods-numerical-techniques-and-applications-to-metabolic-networks&quot;, &quot;score&quot;: &quot;6.0&quot;, &quot;tags&quot;: [{&quot;kind&quot;: &quot;query&quot;, &quot;label&quot;: &quot;quantum-algo&quot;}], &quot;evidence&quot;: &quot;以量子线性系统算法为子程序的数值增强量子内点法&quot;}">Toward Practical Quantum Interior Point Methods: Numerical Techniques and Applications to Metabolic Networks</a>
   * 2026-12-03 <!--dpr-date:20261203-->
     * 精读区
       * <a class="dpr-sidebar-item-link dpr-sidebar-item-structured" href="#/202612/03/2611.41812v1-product-formulas-for-hamiltonian-simulation-a-survey-of-optimization-techniques" data-sidebar-item="{&quot;title&quot;: &quot;Product Formulas for Hamiltonian Simulation: A Survey of Optimization Techniques&quot;, &quot;link&quot;: &quot;https://arxiv.org/abs/2611.41812v1-product-formulas-for-hamiltonian-simulation-a-survey-of-optimization-techniques&quot;, &quot;score&quot;: &quot;8.0&quot;, &quot;tags&quot;: [{&quot;kind&quot;: &quot;query&quot;, &quot;label&quot;: &quot;quantum-algo&quot;}], &quot;evidence&quot;: &quot;哈密顿量模拟的乘积公式综述与误差界&quot;}">Product Formulas for Hamiltonian Simulation: A Survey of Optimization Techniques</a>

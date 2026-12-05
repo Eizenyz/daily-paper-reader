@@ -1,0 +1,60 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-12-05T02:03:58.561948+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 0,
+    "deep_cap": 7,
+    "deep_selected": 0,
+    "quick_candidates": 1,
+    "quick_skim_target": 12,
+    "quick_selected": 1
+  },
+  "deep_dive": [],
+  "quick_skim": [
+    {
+      "id": "2612.00840v1",
+      "source": "arxiv",
+      "title": "Toward Practical Quantum Interior Point Methods: Numerical Techniques and Applications to Metabolic Networks",
+      "abstract": "Quantum computing has the potential to speed up optimization methods. Quantum computers can be used to solve a linear system of equations via Quantum Linear System Algorithms (QLSAs). QLSAs can be used as a subroutine for algorithms such as interior point methods that require solving a linear system of equations at each iteration. However, practical implementations of QLSAs and quantum interior point methods (QIPMs) remain challenging, as circuit depth and resource requirements can grow substantially for realistic problem instances, posing particular difficulties for near-term quantum devices. In this work, we address these challenges by developing a numerically enhanced QIPM implementation that combines a practical problem formulation with numerical techniques, including preconditioning and iterative refinement, to reduce the burden on the quantum linear system solver. We present this framework for bound-constrained linear optimization problems, which arise in various applications, including biological systems. We then evaluate implementations based on the Harrow-Hassidim-Lloyd and quantum singular value transformation solvers on a GPU-based simulator.",
+      "authors": [
+        "Pouya Sampourmahani",
+        "Ashish Joshi",
+        "Adrian Harkness",
+        "Mohammadhossein Mohammadisiahroudi",
+        "Takahiko Koyama",
+        "Tamás Terlaky"
+      ],
+      "primary_category": "math.OC",
+      "categories": [
+        "math.OC",
+        "quant-ph"
+      ],
+      "published": "2026-12-01T03:23:22+00:00",
+      "link": "https://arxiv.org/pdf/2612.00840v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "Numerically enhanced quantum interior point method built on quantum linear system algorithms",
+      "llm_evidence_cn": "以量子线性系统算法为子程序的数值增强量子内点法",
+      "llm_evidence": "以量子线性系统算法为子程序的数值增强量子内点法",
+      "canonical_evidence": "以量子线性系统算法为子程序的数值增强量子内点法",
+      "llm_tldr_en": "Quantum interior point methods need a QLSA solve per iteration but suffer from large circuit depth; the authors develop a numerically enhanced implementation and test it on metabolic network optimization problems.",
+      "llm_tldr_cn": "量子内点法每步迭代都需调用量子线性系统算法，但电路深度与资源需求在现实规模问题上急剧增长，难以在近期量子设备上落地。作者提出数值增强的量子内点法实现，把量子线性求解作为子程序并结合实用化数值技巧以缓解资源开销。在代谢网络优化实例上的实验表明该实现具有可行性，为量子线性系统算法的实际应用提供了具体技术路线。",
+      "llm_tldr": "量子内点法每步迭代都需调用量子线性系统算法，但电路深度与资源需求在现实规模问题上急剧增长，难以在近期量子设备上落地。作者提出数值增强的量子内点法实现，把量子线性求解作为子程序并结合实用化数值技巧以缓解资源开销。在代谢网络优化实例上的实验表明该实现具有可行性，为量子线性系统算法的实际应用提供了具体技术路线。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "quantum algorithms for solving linear systems with improved complexity and condition number dependence",
+      "matched_requirement_id": "req-11",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}
