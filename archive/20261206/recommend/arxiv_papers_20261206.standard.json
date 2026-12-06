@@ -1,0 +1,69 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-12-06T01:27:56.689379+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 0,
+    "deep_cap": 7,
+    "deep_selected": 0,
+    "quick_candidates": 1,
+    "quick_skim_target": 12,
+    "quick_selected": 1
+  },
+  "deep_dive": [],
+  "quick_skim": [
+    {
+      "id": "2611.41716v1",
+      "source": "arxiv",
+      "title": "Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application",
+      "abstract": "As error-corrected quantum computers develop beyond early demonstrations, they are expected to evolve through a series of breakthrough systems at different scales. In this paper, we study error-corrected quantum computing at the MegaQuOp scale, defined informally as the regime where a QEC code can support on the order of a million quantum operations. We develop a quantum simulation to probe magnetic excitations of strongly correlated two-dimensional materials using Trotterised dynamics, taking the transition between Lieb and kagome lattice Hubbard models as a case study, and defining an example of a useful condensed matter simulation for early error-corrected quantum computers. Considering superconducting qubits and the planar surface code, we perform resource estimation by full compilation to lattice-surgery-based computation. We study the range of applicability of the partially fault-tolerant STAR architecture, using logical state tomography with improved non-Clifford simulation techniques. We then perform end-to-end resource estimation using the quasi-probability Clifford+T methodology [arXiv:2605.31544] and magic state cultivation. It is estimated that useful magnetic spectral properties of non-trivial Hubbard models can be obtained by circuits with an expected 4.5 million quantum operations of space-time volume $d \\times d \\times d$ each, roughly corresponding to the MegaQuOp regime. For a superconducting noise model with $p=10^{-3}$, we estimate this can be achieved with $d=15$ and 77,000 physical qubits and an expected 0.55 seconds per shot, or 15.3 hours per 100,000 shots. This is reduced to $d=11$ and 43,000 physical qubits under more optimistic noise model and Trotter error assumptions. This case study defines a benchmark for assessing emerging QEC architectures in the early fault-tolerant era.",
+      "authors": [
+        "Christopher Erickson",
+        "Annie Ray",
+        "Aleksei V. Ivanov",
+        "Jonathan Kunjummen",
+        "Andreas Juul Bay-Smidt",
+        "Joonas Majaniemi",
+        "Marius Bothe",
+        "Christoph Sünderhauf",
+        "Marco Radaelli",
+        "Modesto Orozco-Ruiz",
+        "Róbert Izsák",
+        "Erik G. C. P. van Loon",
+        "Ophelia Crawford",
+        "Earl T. Campbell",
+        "Nick S. Blunt"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "physics.chem-ph"
+      ],
+      "published": "2026-11-30T17:41:38+00:00",
+      "link": "https://arxiv.org/pdf/2611.41716v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "Trotterized Hamiltonian simulation resource estimates with lattice surgery",
+      "llm_evidence_cn": "Trotter化哈密顿量模拟与格点手术资源估计",
+      "llm_evidence": "Trotter化哈密顿量模拟与格点手术资源估计",
+      "canonical_evidence": "Trotter化哈密顿量模拟与格点手术资源估计",
+      "llm_tldr_en": "Estimates resources for Trotterized quantum simulation of magnetic excitations in correlated 2D Hubbard models at the MegaQuOp scale, using lattice surgery and superconducting qubits to define an early fault-tolerant benchmark.",
+      "llm_tldr_cn": "针对早期纠错量子计算机缺乏实用基准的问题，本文以二维强关联材料的磁激发为案例，采用Trotter化动力学与格点手术进行资源估计。研究面向百万级量子操作规模，在超导量子比特架构上评估模拟Lieb与kagome晶格Hubbard模型转变所需的资源。结果表明该设定可作为早期纠错量子计算的有用凝聚态模拟基准，并为哈密顿量模拟的资源分析提供参考。",
+      "llm_tldr": "针对早期纠错量子计算机缺乏实用基准的问题，本文以二维强关联材料的磁激发为案例，采用Trotter化动力学与格点手术进行资源估计。研究面向百万级量子操作规模，在超导量子比特架构上评估模拟Lieb与kagome晶格Hubbard模型转变所需的资源。结果表明该设定可作为早期纠错量子计算的有用凝聚态模拟基准，并为哈密顿量模拟的资源分析提供参考。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "efficient implementations of Hamiltonian simulation, block encoding, quantum singular value transformation, and quantum signal processing with rigorous resource analysis",
+      "matched_requirement_id": "req-18",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}

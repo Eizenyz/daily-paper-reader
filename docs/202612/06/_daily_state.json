@@ -1,0 +1,25 @@
+{
+  "date": "20261206",
+  "date_label": "",
+  "generated_at": "2026-12-06 01:28:28 UTC",
+  "recommend_exists": true,
+  "run_count": 1,
+  "papers": [
+    {
+      "paper_id": "2611.41716v1",
+      "route": "202612/06/2611.41716v1-quantum-computing-at-the-megaquop-scale-lattice-surgery-resource-estimates-for-a-condensed-matter-application",
+      "title": "Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 6.0,
+      "evidence": "Trotter化哈密顿量模拟与格点手术资源估计",
+      "first_seen_at": "2026-12-06 01:28:28 UTC",
+      "updated_at": "2026-12-06 01:28:28 UTC"
+    }
+  ]
+}

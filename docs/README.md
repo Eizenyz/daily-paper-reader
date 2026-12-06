@@ -48,7 +48,7 @@
 <section class="dpr-home-dashboard-card dpr-home-report-card">
   <div class="dpr-home-dashboard-header">
     <div>
-      <span class="dpr-home-dashboard-kicker">2026-12-05</span>
+      <span class="dpr-home-dashboard-kicker">2026-12-06</span>
       <h3 class="dpr-home-dashboard-title">今日汇总</h3>
     </div>
     <strong class="dpr-home-dashboard-count">共 1 篇</strong>
@@ -58,7 +58,7 @@
     <div class="dpr-home-dashboard-stat"><dt>精读</dt><dd>0</dd></div>
     <div class="dpr-home-dashboard-stat"><dt>速读</dt><dd>1</dd></div>
   </dl>
-  <p class="dpr-home-dashboard-body">最近更新：2026-12-05 02:04:36 UTC<br>状态：成功</p>
+  <p class="dpr-home-dashboard-body">最近更新：2026-12-06 01:28:28 UTC<br>状态：成功</p>
 </section>
 <section class="dpr-home-dashboard-card dpr-home-brief-card">
   <div class="dpr-home-dashboard-header">
@@ -69,7 +69,7 @@
     <strong class="dpr-home-dashboard-count">AI</strong>
   </div>
   <div class="dpr-home-dashboard-body">
-<p>今天速读 1 篇论文，主题是如何让量子内点法更接近实用。最值得关注的是其中的数值技巧，以及它在代谢网络上的应用尝试，评分 6.0，属于中等偏探索性。普通读者可以把它看作方向性参考，先不必急着把它当成量子优化的成熟方案，可继续留意后续更大规模、对比更充分的验证。</p>
+<p>今日速读 1 篇，聚焦量子计算在凝聚态应用中的 MegaQuOp 规模资源估算。最值得看的是用晶格手术（lattice surgery）给出的资源估算，评分 6.0/10，适合作为了解实用量子优势门槛的参考。普通读者可先看结论与估算假设，再判断是否深入原文。</p>
   </div>
 </section>
 <section class="dpr-home-dashboard-card dpr-home-deep-card">
@@ -94,7 +94,7 @@
     <strong class="dpr-home-dashboard-count">1 篇</strong>
   </div>
   <div class="dpr-home-dashboard-body">
-<ul class="dpr-home-dashboard-paper-list"><li><span class="dpr-home-dashboard-paper-title" title="Toward Practical Quantum Interior Point Methods: Numerical Techniques and Applications to Metabolic Networks">Toward Practical Quantum Interior Point Methods: Numerical Techniques and Applications to Metabolic Networks</span></li></ul>
+<ul class="dpr-home-dashboard-paper-list"><li><span class="dpr-home-dashboard-paper-title" title="Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application">Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application</span></li></ul>
   </div>
   <div class="dpr-home-dashboard-tags"><span class="dpr-home-dashboard-tag">quantum-algo <strong>1</strong></span></div>
 </section>

@@ -1,0 +1,24 @@
+{
+  "label": "2026-12-06",
+  "date": "2026-12-06",
+  "generated_at": "2026-12-06T01:28:29",
+  "count": 1,
+  "papers": [
+    {
+      "paper_id": "202612/06/2611.41716v1-quantum-computing-at-the-megaquop-scale-lattice-surgery-resource-estimates-for-a-condensed-matter-application",
+      "section": "quick",
+      "title_en": "Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application",
+      "authors": "Christopher Erickson, Annie Ray, Aleksei V. Ivanov, Jonathan Kunjummen, Andreas Juul Bay-Smidt, Joonas Majaniemi, Marius Bothe, Christoph Sünderhauf, Marco Radaelli, Modesto Orozco-Ruiz, Róbert Izsák, Erik G. C. P. van Loon, Ophelia Crawford, Earl T. Campbell, Nick S. Blunt",
+      "date": "2026-11-30",
+      "pdf": "https://arxiv.org/pdf/2611.41716v1",
+      "score": "6.0",
+      "evidence": "Trotter化哈密顿量模拟与格点手术资源估计",
+      "tldr": "面向早期容错量子计算，论文定义并评估MegaQuOp尺度（约百万次量子操作）。以Lieb与kagome晶格Hubbard模型转变为案例，用Trotter化动力学模拟二维强关联材料磁激发，并完整编译到基于晶格手术的表面码计算。资源估计显示，在p=10^-3噪声下约需d=15、7.7万物理比特，单次0.55秒，10万次约15.3小时；乐观假设降至d=11、4.3万比特。该工作为早期容错QEC架构提供了端到端基准。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "As error-corrected quantum computers develop beyond early demonstrations, they are expected to evolve through a series of breakthrough systems at different scales. In this paper, we study error-corrected quantum computing at the MegaQuOp scale, defined informally as the regime where a QEC code can support on the order of a million quantum operations. We develop a quantum simulation to probe magnetic excitations of strongly correlated two-dimensional materials using Trotterised dynamics, taking the transition between Lieb and kagome lattice Hubbard models as a case study, and defining an example of a useful condensed matter simulation for early error-corrected quantum computers. Considering superconducting qubits and the planar surface code, we perform resource estimation by full compilation to lattice-surgery-based computation. We study the range of applicability of the partially fault-tolerant STAR architecture, using logical state tomography with improved non-Clifford simulation techniques. We then perform end-to-end resource estimation using the quasi-probability Clifford+T methodology [arXiv:2605.31544] and magic state cultivation. It is estimated that useful magnetic spectral properties of non-trivial Hubbard models can be obtained by circuits with an expected 4.5 million quantum operations of space-time volume $d \\times d \\times d$ each, roughly corresponding to the MegaQuOp regime. For a superconducting noise model with $p=10^{-3}$, we estimate this can be achieved with $d=15$ and 77,000 physical qubits and an expected 0.55 seconds per shot, or 15.3 hours per 100,000 shots. This is reduced to $d=11$ and 43,000 physical qubits under more optimistic noise model and Trotter error assumptions. This case study defines a benchmark for assessing emerging QEC architectures in the early fault-tolerant era.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "errors": []
+}
