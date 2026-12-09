@@ -1,0 +1,412 @@
+Title: Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method
+
+URL Source: https://arxiv.org/pdf/2612.05814v1
+
+Published Time: Fri, 04 Dec 2026 03:25:40 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method 
+
+Melvina Quartey, 1, 2, ∗ Oskari Kerppo, 1, † Ossi Niemim¨ aki, 1
+
+William Steadman, 1 Lucy T. Zhang, 2 and Valtteri Lahtinen 1, 3 
+
+> 1
+
+Quanscient Oy, Peltokatu 34, 33100 Tampere, Finland 
+
+> 2
+
+Rensselaer Polytechnic Institute, 110 8th Street Troy, NY 12180 
+
+> 3
+
+School of Engineering Science, Lappeenranta–Lahti University of Technology, P.O. Box 20, 53851, Lappeenranta, Finland 
+
+(Dated: August 2026) Quantum algorithms for computational fluid dynamics can encode a lattice field in a number of qubits logarithmic in the number of sites, but reading out the full field requires a number of measurements that grows exponentially with the size of the register. We avoid this bottleneck by measuring a global observable, the acoustic energy, which in the quantum one-step simplified lattice Boltzmann method (QOSSLBM) is diagonal in the computational basis and can be estimated from post-selected shots. We derive the shot-noise variance of the estimator, implement multistep evolution with dynamic circuits, and run the pipeline on noiseless simulators and on IBM Heron processor, IQM Emerald, and Quantinuum System Model H2 hardware for two-dimensional lattices of up to 64 × 64 sites. In the absence of hardware noise, the variance model predicts the spread of the estimate to 0 .3%. For a single-site initial pulse, the shot cost is independent of lattice size, while the two-qubit gate count grows only logarithmically with the number of sites. On hardware, every noisy backend underestimates the energy, in the direction of the fully depolarized state. The bias ranges from −1.4% on the smallest lattice to −33% at the larger lattices across trapped-ion and superconducting processors. Dynamic circuits advance the state, and we demonstrate this for up to three time steps, but post-selection significantly raises the shots needed for a fixed accuracy between one and three steps. 
+
+I. INTRODUCTION 
+
+Computational fluid dynamics (CFD) is a powerful tool for predicting continuum flow from the governing partial differential equations (PDEs) of fluid mechanics. Its applications range from small- to large-scale simula-tions in relevant fields such as automotive, aerospace, and climate modeling. Despite decades of progress in clas-sical algorithms and high-performance computing, many industrially relevant regimes and scales remain extremely demanding [1]. Turbulence, for example, requires resolv-ing a wide range of spatial and temporal scales, with the computational cost growing steeply with the Reynolds number [2, 3]. Quantum computing has been proposed as a longer-term route to alleviate the memory and throughput bot-tlenecks of high-fidelity CFD simulations [4, 5]. An n-qubit register can, in principle, encode an exponentially large input vector, motivating a broad family of quan-tum algorithms for PDEs and CFD. These include quan-tum linear-system approaches [6–9], variational meth-ods [10–12], quantum lattice-gas models [13, 14], and quantum formulations of the lattice Boltzmann method (QLBM) [15–17]. Among these, QLBM is appealing be-cause streaming maps naturally onto quantum walks, and the collision operator is local [16, 18, 19]. A practical obstacle for time-dependent quantum CFD is that algorithmic progress alone is not enough. Two end-to-end costs dominate near-term implementations.   
+
+> ∗quartm2@rpi.edu
+> †oskari.kerppo@quanscient.com
+
+First, advancing through many time steps without re-peatedly measuring and classically re-encoding the full field is necessary if any asymptotic advantage is to sur-vive [5, 20, 21]. Second, recovering a full macroscopic field via quantum state tomography is prohibitively ex-pensive: informationally complete tomography requires a number of measurement settings that grows exponen-tially with the number of qubits, and is already im-practical for modest registers [22–24]. Even when the simulation state can be prepared, the readout step can erase the intended benefit of a compact quantum en-coding. This observation motivates a change of objec-tive. In many engineering and physical applications, the full field is not the ultimate quantity of interest. Global or reduced observables such as energies, forces, or inte-grated coefficients often suffice [25–27]. In linear acous-tics, for example, the acoustic energy is a natural choice. It is a function of the macroscopic density and veloc-ity fluctuations and, in an amplitude-encoded QLBM state, corresponds to a diagonal observable that can be estimated from computational-basis measurements after post-selection on ancilla registers [28]. In that setting, the shot complexity is controlled by the variance of the es-timator rather than by the reconstruction of every lattice amplitude. Some recent works have focused on extract-ing the lift and drag forces [29–31], statistical properties of velocity fields [32], or limited tomography schemes of the full field solutions [33]. In this work, we build on the quantum one-step simpli-fied lattice Boltzmann method (QOSSLBM) [28] and ex-amine the feasibility of measuring two-dimensional acous-tic energy on quantum hardware. Our focus is not on developing a novel algorithm or encoding, but rather arXiv:2612.05814v1 [quant-ph] 3 Dec 2026 2on the experimental verification of the acoustic energy measurement pipeline needed to turn QOSSLBM into an end-to-end experiment. Our main contributions are: the implementation of a shot-based energy estimator on two-dimensional lattices, validated against classical and stat-evector references; a framework for multistep advance-ment with dynamic circuits; formulations for shot-noise and variance quantification; and a state-of-the-art bench-mark of the effects of device noise on the estimated en-ergy. The remainder of the paper is organized as follows. Section II reviews the QOSSLBM encoding and the rele-vant acoustics model. Section III describes the variance of the acoustic energy estimator and the dynamic-circuit time-stepping scheme. Section V presents simulator and hardware results. We conclude in Section VI.  
+
+> II. QOSSLBM AND ACOUSTIC ENERGY MEASUREMENT
+
+We briefly review the QOSSLBM introduced in [28] and define the shot-based acoustic-energy measurement that forms the core of our experiments. A detailed deriva-tion of the underlying classical one-step simplified LBM (OSSLBM) and of the quantum subroutines is given in [28]; here we retain only what is needed to interpret the circuits and measurement outcomes.  
+
+> A. From LBM to QOSSLBM
+
+The lattice Boltzmann method evolves a set of discrete-velocity distribution functions {fα} on a regular lat-tice. With the Bhatnagar–Gross–Krook (BGK) collision model, a time step consists of a local collision toward equilibrium followed by streaming along the discrete ve-locities cα [34]. Macroscopic fields such as density and momentum are recovered as moments of {fα}.The OSSLBM [35] rewrites this collide-and-stream process so that the update can be expressed directly in terms of macroscopic fields, with distribution func-tions appearing only as an intermediate construct. QOSSLBM [28] is the corresponding quantum algorithm. Relative to earlier QLBM formulations that amplitude-encode the full set of distributions [16, 36], QOSSLBM encodes the macroscopic fields in the amplitudes, applies a local collision map from fields to distributions, propa-gates those distributions, and integrates back to updated macroscopic fields. For linear physics, the collision map is a fixed matrix and admits an efficient unitary embed-ding. A single QOSSLBM time step acts on three quantum registers: 
+
+• a lattice register q of n(q) = log 2 N qubits indexing the N lattice sites; 
+
+• a superposition register s that stores the macro-scopic field (and, transiently, distribution) ampli-tudes in superposition over the lattice; 
+
+• an ancilla register a used to embed non-unitary sub-routines (collision, integration, and boundary con-dition operations). The size of the ancilla register is independent of N and is set by the circuit embedding and lattice model. Because the collision and integration maps are non-unitary in gen-eral, amplitude leaks into ancilla subspaces. Meaningful macroscopic data sit within a successful ancilla outcome, so subsequent readout is performed with post-selection on a.In this work we use the Tau1 (single time-level) spe-cialization of QOSSLBM on a D2Q9 lattice for two-dimensional linear acoustics [28]. The full two-level OSSLBM construction is not required for the measure-ment study below; when we later advance multiple steps, each step reuses the same collide–propagate–integrate block, with ancilla cleanup between steps deferred to Sec. III.  
+
+> B. Linear acoustics on the lattice
+
+Linear acoustics describes small-amplitude sound waves in a quiescent medium. Neglecting viscosity and thermal conduction at leading order, the fluctuating den-sity ρ and particle velocity u = ( u1, u 2) obey the lin-earized continuity and momentum equations, with acous-tic pressure p = c2
+
+> s
+
+ρ [37]. In this setting these fluctuations are the macroscopic fields encoded by QOSSLBM, and the equilibrium distributions are linear in ( ρ, u) [28]. The corresponding collision matrix C is therefore constant in space and time, which keeps the quantum collision block identical at every lattice site and every step. As an initial condition, we take a single-site density pulse at rest, 
+
+ρ(x, t 0) = A δ x,x0 , u(x, t 0) = 0, (1) where δx,x0 is the Kronecker delta on the lattice (1 at 
+
+x = x0 and 0 elsewhere. Here, A = 1 and x0 is the lattice origin. In lattice units this is the narrow-pulse limit of the Gaussian pulse used for statevector validation of QOSSLBM acoustics in Ref. [28], and we choose it for the simplicity of the initial state. Hardware experiments in Sec. V use a square periodic lattice, e.g., N = 4 × 4, for which n(q) = 4, while larger lattices are retained for classical and statevector reference comparisons. Lattice units are used throughout; the lattice speed of sound enters as c2 
+
+> s
+
+= 1 /3 for D2Q9. 3        
+
+> qsa
+> State Prep Collision Propagation Integration Measure FIG. 1. Schematic quantum circuit for one QOSSLBM time step and computational-basis measurement of the superposi-tion register sand ancilla register a.Lattice qubits qneed not be measured when the observable is integrated over the full domain.
+> C. The Quantum Circuit and The Acoustic Energy Observable
+
+Figure 1 sketches the circuit for a single time step fol-lowed by measurement. After state preparation of the macroscopic fields on ( q, s ), the QOSSLBM block ap-plies collision, propagation, integration, and boundary handling. The ancilla register is then measured together with the superposition register s. We do not reconstruct the full field on q: for domain-integrated observables it is sufficient to read s after post-selecting a successful ancilla outcome. Let |ψ⟩ denote the (subnormalized) state of the macro-scopic encoding after the step, restricted to the successful ancilla subspace and written in the computational basis of s. Distinct bitstrings of s label the density and velocity blocks of the encoding. We write 
+
+pρ = P (success and density block) , (2) 
+
+pu = P (success and velocity block) , (3) 
+
+ps = P (success) = pρ + pu + po, (4) where po collects any residual outcomes within the suc-cessful branch but outside the physical blocks. This should have a probability of zero in the absence of noise. Here, “success” means that all measured ancilla bits match the accepted flag value. Failed shots do not con-tribute to the energy estimate. Following Ref. [37], the acoustic energy over a subdo-main S is the quadratic function 
+
+E(S) = 12
+
+X
+
+> x∈S
+
+
+
+c2phys ρ2(x) + u21(x) + u22(x)
+
+
+
+. (5) When S is the full lattice and the fields are amplitude-encoded as in QOSSLBM, E corresponds to a diagonal operator ˆE on the s register, with eigenvalues c2phys /2 on density outcomes and 1 /2 on velocity outcomes [28]. Es-timating ⟨ ˆE⟩ therefore requires only computational-basis measurements of s, together with ancilla post-selection. In practice the prepared macroscopic state carries an overall scale factor arising from normalization of the ini-tial encoding and from amplitude diffusion into ancilla subspaces during non-unitary embeddings. Denoting this factor by s (so that physical field amplitudes are recov-ered after accounting for s2), a convenient shots-based estimator is ˆE = s2 ˆps ˆG, ˆG = 12
+
+c2phys ˆpρ + ˆ pu
+
+ˆps
+
+(ˆ ps > 0) , (6) where hats denote frequencies estimated from n shots. It is important to note that ˆE is an unbiased estimator of the ideal energy only in the absence of hardware noise, and that this noise is a separate error channel from shot noise. Section III quantifies the shot noise variance of Eq. (6) and then describes how multiple time steps are linked through dynamic circuits. Section V then bench-marks the estimator on simulators and quantum proces-sors, including error mitigation.  
+
+> III. VARIANCE AND TIMESTEPPING
+
+The estimator in Eq. (6) is evaluated from a finite num-ber of shots. This section quantifies the resulting statisti-cal uncertainty, shows how to choose the shot budget for a target accuracy, and describes how several QOSSLBM time steps are chained with dynamic circuits without classical re-encoding of the macroscopic field.  
+
+> A. Shot-noise variance of the energy estimator
+
+After one QOSSLBM step, each shot yields acomputational-basis outcome on the registers (s, a ). Only shots with a successful ancilla outcome contribute to the energy estimate. On those shots the superposition register falls into the density block, a velocity block, or a residual block. Equivalently, one may view a single shot as drawing a random contribution 
+
+Y =
+
+
+
+s2 c2phys /2 success and density ,
+
+s2/2 success and velocity ,
+
+0 otherwise ,
+
+(7) so that the energy estimator is the sample mean ˆE =
+
+N −1shots 
+
+Pni=1 Yi.Let pρ, pu, and ps be the ideal probabilities defined in Eqs. (2)–(4), and write μ = E[Y ] = ⟨ ˆE⟩ for the ideal energy. The single-shot variance is finite and can be expressed from the same probabilities; for the domain-integrated observable one finds [28] Var( Y ) = 
+
+ c2phys  
+
+> 2
+
+− μ
+
+2
+
+pρ +
+
+ 12 − μ
+
+2
+
+pu + μ2(1 − pρ − pu),
+
+(8) where the last term accounts for unsuccessful and resid-ual outcomes (which ideally contribute zero). The vari-ance of the sample mean then scales as Var( ˆE) = Var( Y )
+
+Nshots 
+
+. (9) An equivalent and convenient factorization uses ˆE =
+
+s2 ˆps ˆG from Eq. (6). In that form the uncertainty sep-arates into a survival contribution controlled by ps and a shape contribution controlled by the conditional distri-bution of density versus velocity among successful shots. 4               
+
+> qsa
+> State Prep QOSSLBM 1
+> QOSSLBM 2QOSSLBM 3
+> · · · · · · · · · Measure FIG. 2. Dynamic-circuit time stepping as implemented here. Each QOSSLBM block acts on the lattice, superposition, and ancilla registers ( q, s, a ). The full ancilla register ais measured mid-circuit; the next block is applied only if all ancilla bits equal the accepted outcome (success), after which ais reset and reused in the following step. Final measurement of sand a
+> yields the energy estimate at step T.
+
+Both routes agree for the ideal single-step state; we use them as cross-checks in the numerical experiments of Sec. V. Two practical points follow. First, because failed an-cilla outcomes enter as zeros in Eq. (7), a small success probability ps inflates Var( Y ) relative to μ2 and there-fore increases the shots needed for a fixed relative error. Second, when several time steps are chained, a shot is accepted only if the ancilla readout succeeds after ev-ery step. Each step carries a factor of subnormalization, so s increases with T , while ps falls per step. Thus, the variance formula keeps the same structure; only the prob-abilities that enter it change.  
+
+> B. Choosing the number of shots
+
+For a target relative accuracy ε we require the standard error to satisfy 
+
+σ ˆE =
+
+q
+
+Var( ˆE) ≤ ε μ. (10) Combining Eqs. (9) and (10) gives the shot budget 
+
+Nshots ≥ Var( Y )
+
+ε2μ2 . (11) As noted in Ref. [28], Var( Y ) is bounded above by a mul-tiple of μ2 in the ideal setting, which yields the simple sufficient condition Nshots ≳ ε−2. In practice we evaluate Eq. (11) from statevector (or high-shot simulator) esti-mates of ( pρ, p u, p s) for the prepared state, then validate empirically by repeating independent trials and compar-ing the observed standard error of ˆE to the prediction. Agreement between predicted and measured scatter is the operational test that the shot-noise model is under control before hardware noise is considered.  
+
+> C. Multistep evolution with dynamic circuits
+
+Advancing T > 1 time steps by measuring the full macroscopic field and classically re-encoding it after ev-ery step would destroy any prospect of end-to-end quan-tum utility. For linear QOSSLBM the preferred alterna-tive is to keep the state coherent across steps and clean the ancilla register in place. Following Ref. [28], the resid-ual amplitude after each step is concentrated behind the flag ancillas. Figure 2 demonstrates this protocol. A mid-circuit measurement of the flag ancillas, together with conditional application of the next QOSSLBM block on the accepted outcome, implements dynamic-circuit time stepping. 
+
+Algorithm 1 Shots-based acoustic-energy estimation with dynamic QOSSLBM                                        
+
+> Require: Lattice size N,number of steps T,shot count
+> Nshots , initial fields ( ρ, u)
+> 1: Prepare amplitude encoding of ( ρ, u) on registers ( q, s ); set a← | 0⟩
+> 2: for t= 1 to Tdo
+> 3: Apply one QOSSLBM step (collision, propagation, in-tegration)
+> 4: if t < T then
+> 5: Measure ancilla a; continue to step t+ 1 only on the accepted outcome
+> 6: end if
+> 7: end for
+> 8: Measure ( s, a ) for Nshots
+> 9: Estimate ˆ pρ, ˆ pu, ˆ psby post-selection on a
+> 10: Return ˆE=s2ˆpsˆGas in Eq. (6)
+> D. Experimental protocol
+
+Unless otherwise stated, the numerical and hardware experiments in Sec. V use the following baseline. Fig-ure 3 represents the general experimental case on an ar-bitrary lattice. The physics model is two-dimensional linear acoustics with the Tau1 D2Q9 QOSSLBM, lattice speed of sound c2 
+
+> s
+
+= 1 /3, and a delta, δ, initial density pulse of the form Eq. (1) with u = 0 at t0. The primary hardware benchmark is a periodic 4 ×4 lattice ( n(q) = 4) at T = 1 time step, with Nshots = 1 × 10 4 shots per cir-cuit evaluation and repeated trials to estimate empirical standard errors. Multistep tests use the same lattice with dynamic-circuit continuation. Ideal references, Eref , are obtained from statevector simulation of the same circuit; noisy behavior is assessed on classical noisy simulators and on quantum processors. Error-mitigation protocols applied to the hardware data are described together with the corresponding results in Sec. V. 5¡202                
+
+> y ¡ y0
+> (a)
+> t= 0
+> (b)
+> t= 1
+> (c)
+> t= 2
+> ¡202
+> x¡x0
+> ¡202
+> y ¡ y0
+> u= 0
+> (d)
+> ¡202
+> x¡x0
+> (e)
+> ¡202
+> x¡x0
+> (f)
+> 10 ¡3
+> 10 ¡2
+> 10 ¡1
+> 10 0
+> ½
+> 0.00 0.05 0.10
+> juj
+
+FIG. 3. Case description: Evolution of density and velocity of a 2D linear acoustics model with a delta function initial conditions. 
+
+IV. NOISE ANALYSIS 
+
+In this section we consider how the acoustic energy measurement is affected when the state is affected by de-polarizing noise. This analysis is not meant to be an exhaustive study of noise and error mitigation. Instead the goal is to estimate how this simple noise source af-fects the bias in the measurement. The depolarizing noise channel is defined as 
+
+Ep(ϱ) = (1 − p)ϱ + p1/d. (12) The acoustic energy estimator is linear in the outcome probabilities of the computational basis measurement. Thus, we have 
+
+E[ ˆEnoisy ] = (1 − p) ˆE + p ˆEunif , , (13) where ˆEunif is the expectation value of the measurement for the maximally mixed input state. This causes bias in the outcome and the direction of the bias depends on if ˆEunif is greater than ˆE. We can calculate ˆEunif as 
+
+punif s = 12na , Gunif = 12
+
+c2 + 2 2ns = c2 + 2 2ns+1 , (14) ˆEunif = s2punif s Gunif = s2 c2 
+
+> phys
+
++ 2 2ns+na+1 . (15) where na is the number of qubits in the ancilla register and ns is the size of the superposition register. Giving a detailed account on the effect of individual noise sources to the acoustic energy measurement goes beyond this work. We will use available noise mitiga-tion methods when applicable, and we note that we ex-pect the bias on real hardware to be to the direction of ˆEunif . The extent of the bias also gives you a rough es-timate on the hardware noise, as ˆEunif corresponds to the expected acoustic energy measurement on a totally depolarized state. ¡3¾ ¡2¾ ¡¾ 0 ¾ 2¾ 3¾
+
+4 6 8 10 
+
+Energy estimate ^E (£10 ¡2)
+
+0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7        
+
+> Probability density
+> Aer (noiseless) 128 £128 lattice, T= 1
+> Nshots = 1000, Ntrials = 1000
+
+Empirical 
+
+N(Eref ; ¾ 2^E)
+
+Eref 
+
+^E
+
+FIG. 4. Distribution of ˆE over 1000 independent trials of 1000 shots on the noiseless Aer simulator (128 × 128 lattice, T = 1, 
+
+δ initial density). The solid curve is the Gaussian N (Eref , σ 2ˆE )with σ ˆE = pVar( Y )/N shots ; shaded bands mark ±1, 2, 3 σ ˆE .Dashed: Eref ; dotted: sample mean. 10 2 10 3
+
+Shots per trial Nshots 
+
+0.00 0.01 0.02 0.03           
+
+> std( ^E) Aer (noiseless) 128 £128 lattice, T= 1
+> Ntrials = 1000 per point fitted exponent ¡0:507 §0:010
+> ¾^E=
+
+p Var( Y)=N shots 
+
+> Empirical std( ^E)
+
+FIG. 5. Standard deviation of ˆE versus shots per trial on the noiseless Aer simulator (128 × 128 lattice, T = 1, 1000 trials per point), compared with the prediction σ ˆE =pVar( Y )/N shots (line). The fitted exponent is −0.507 ±0.010. 
+
+V. RESULTS 
+
+We organize the results in three stages. First we val-idate the shot-noise model of Sec. III in the absence of device noise. We then benchmark the raw energy esti-mator across quantum backends. Finally we assess the performance of the algorithm on hardware with lattice size and dynamic timestepping. 6 
+
+> A. Shot-noise validation
+
+Before introducing device noise, we test whether the statistical model of Sec. III A accounts for the variance of ˆE. We run the circuit on the noiseless Aer simulator for a 128 × 128 periodic lattice (22 qubits), one time step and the δ initial density. The simulator samples the exact output distribution of the circuit, so shot noise is the only source of error. The prediction σ ˆE = pVar( Y )/N shots of Eqs. (8)–(9) therefore contains no free parameter. It is fixed by the ideal probabilities pρ = 0 .0625 and pu =0.0139 ( ps = 0 .0764, po = 0) and the scale factor s2 = 4, which give Eref = 0 .0694 and Var( Y ) = 0 .0785 per shot. Figure 4 shows the distribution of ˆE over 1000 inde-pendent trials of 1000 shots each. The sample mean, 0.0695, lies 0 .07% above Eref , so the estimator shows no detectable bias. The empirical standard deviation, 8.89 × 10 −3, agrees with the predicted σ ˆE = 8 .86 × 10 −3
+
+to 0 .3%. The shape of the distribution also matches. The fractions of trials within ±1, ±2 and ±3 σ ˆE of Eref are 70 .9%, 94 .8% and 99 .5%, comparing closely with 68-95-99 .7 rule for normal distributions. Figure 5 repeats the test at Nshots = 100, 200, 500, 1000 and 2000, with 1000 trials per point. The empirical standard deviation follows the predicted N −1/2shots law over the whole range, with a fitted exponent of −0.507 ±0.010. The largest deviation occurs at 100 shots, as expected, where the shots are fewest, and the distribution is least Gaussian. These results set the shot budget for the rest of the article. By Eq. (11) and with Var( Y )/E 2ref = 16 .3, the relative standard error is 4 .0/√Nshots . That is 12 .8% at 10 3 shots and 4 .0% at 10 4 shots, the budget of the hardware runs below. Importantly, the ideal probabilities of the δ initial density are the same at every lattice size we use: the 4 × 4 circuit gives the same pρ, pu, ps and 
+
+Eref as the 128 × 128 circuit. Var( Y ), and with it the number of shots needed for a given accuracy, therefore does not grow with the lattice, even though the number of lattice sites grows exponentially with the number of qubits. Finally, the validated σ ˆE is the yardstick for the hardware results that follow: a deviation of ˆE from Eref 
+
+well beyond 2 σ ˆE cannot be attributed to shot noise and must come from the device.  
+
+> B. Raw estimator across backends
+
+We now execute the primary benchmark circuit (4 ×
+
+4 lattice, T = 1, δ initial density, 12 qubits) on noisy backends, without error mitigation of the counts. We first characterize one device in depth, then compare five backends at a fixed budget. Figure 6 repeats the protocol of Figure 4, 1000 trials of 1000 shots, on the IBM ibm boston processor for the 4 ×4lattice. The ideal outcome probabilities of the δ initial density do not depend on the lattice size. The noiseless ¡3¾ ¡2¾ ¡¾ 0 ¾ 2¾ 3¾   
+
+> 46810
+
+Energy estimate ^E (£10 ¡2)                                     
+
+> 0.0 0.1 0.2 0.3 0.4 0.5 0.6
+> Probability density
+> IBM ibm _boston 4£4 lattice, T= 1
+> Nshots = 1000, Ntrials = 1000 bias ¡4.7% of Eref
+> Empirical Noiseless Noise model ^E
+> FIG. 6. Distribution of ˆEon the IBM ibm boston processor (4 ×4 lattice, T= 1, δinitial density, 1000 trials of 1000 shots). The dashed curve is the noiseless shot-noise prediction
+> N(Eref , σ 2ˆE); the solid curve is the shot-noise distribution of a noise model built from the gate and readout errors in the device calibration recorded at run time. Shaded bands mark
+> ±1,2,3σˆEabout Eref .The sample mean (dotted) lies 4 .7% below Eref .The sign agrees with Sec. IV: ˆEunif = 0 .0182 <Eref = 0 .0694 for this circuit.
+
+prediction (dashed) is therefore the same Gaussian that was validated in Figure 4, with σ ˆE = 8 .86 ×10 −3, and any difference between the histogram and this curve is due to the device. Device noise changes the distribution in two ways. First, it shifts it. The mean, ˆE = 0 .0662 ± 0.0003, lies 4 .7% below Eref . The sign agrees with Sec. IV: for this circuit ˆEunif = 0 .0182 < E ref = 0 .0694, so the noise pulls the estimate down. Second, it widens it. The em-pirical standard deviation, 1 .02 ×10 −2, is 15% larger than in the noiseless case. This widening does not require an additional noise process. Noise moves successful shots from density to velocity outcomes (ˆ pρ falls from 0 .0625 to 0 .0353 and ˆ pu rises from 0 .0139 to 0 .0213), and ve-locity outcomes carry three times the weight in Eq. (7). Evaluating Eq. (8) with the measured probabilities gives 
+
+σ ˆE = 9 .82 ×10 −3, within 4% (1 .7σ) of the observed width. The shot-noise model of Sec. III A therefore remains valid on hardware; only the probabilities that enter it change. This justifies the error bars of the single-run hardware results that follow, which use the same formula evalu-ated with each run’s own counts. Together, the shift and the widening lower the fraction of trials within ±1, ±2and ±3 σ ˆE of Eref from 70 .9%, 94 .8% and 99 .5% in Fig-ure 4 to 58 .7%, 90 .1% and 99 .0%. Finally, a noise model built from the gate and readout errors in the calibration recorded at run time reproduces the shift (solid curve). It predicts −5.4%, consistent with the measured −4.7% within their combined statistical uncertainty (1 .2σ). Figure 7 and Table I compare five backends with a single trial of 10 4 shots each. They are the noiseless 7¡25         
+
+> ¡20
+> ¡15
+> ¡10
+> ¡50510
+> Bias (%)
+> Aer (ideal) IBM ibm _boston 2q: 461 IQM Emerald 2q: 447 Quantinuum H2-Emulator 2q: 222 Quantinuum H2-1 2q: 222
+> 5.5 6.0 6.5 7.0 7.5
+> ^E (£10 ¡2)
+> Error bars: 95% interval ( §1:96 ¾)4£4 lattice, T= 1, ±initial density
+> Nshots = 10000 Eref
+
+FIG. 7. Unmitigated acoustic-energy estimates ˆE for the baseline circuit (4 ×4 lattice, T = 1, δ initial density, 10 4 shots per backend) on the noiseless Aer simulator, the Quantinuum H2-Emulator and three quantum processors, compared with the classical reference Eref (dashed). The right axis gives the relative bias; tick labels give the transpiled two-qubit gate count. Error bars are 95% intervals ( ±1.96 σ ˆE , shot noise from each run’s own counts). 
+
+Aer simulator; the Quantinuum H2-Emulator, which samples a noise model of the H2 trapped-ion proces-sor; and three quantum processors: the superconducting IBM ibm boston and IQM Emerald, and the trapped-ion Quantinuum System Model H2, H2-1 [38]. On ibm boston 
+
+this run uses Pauli twirling and dynamical decoupling. The noiseless simulator returns a bias of −3.1 ± 3.9%, within 0 .8σ of Eref . That illustrates the resolution of this budget: a single 10 4-shot run. All four noisy backends return energies below Eref : −9.1 ± 4.3% on ibm boston ,
+
+−8.6 ± 4.6% on IQM Emerald, −5.3 ± 4.1% on the H2-Emulator and −1.4 ± 4.2% on H2-1. The Quantin-uum circuits need about half as many two-qubit gates as the superconducting ones (222 versus 447–461), be-cause all-to-all connectivity removes the SWAP rout-ing required on the superconducting devices. They also show the smallest biases, and the H2-1 result is con-sistent with Eref . The common sign agrees with the global depolarizing picture of Sec. IV. For this circuit ˆEunif = s2(c2phys + 2) /2ns+na+1 = 0.0182 lies below 
+
+Eref = 0 .0694, so Eq. (13) predicts a downward bias on every backend, as observed. 
+
+C. Scaling with lattice size and time steps 
+
+We finally vary the two parameters that set the size of the problem: the number of lattice sites and the number of time steps. 
+
+1. Lattice size. 
+
+Figure 8 shows the relative bias for N ×N lattices from 
+
+N = 4 to N = 64 at T = 1, on the noiseless Aer simula-4 8 16 32 64 
+
+Lattice size N
+
+¡40 
+
+¡30 
+
+¡20 
+
+¡10 010     
+
+> Bias of ^E (%)
+> T= 1, ±initial density
+> Nshots = 10000 Error bars: 95% interval ( §1:96 ¾)
+> Eref
+> Aer (noiseless) Quantinuum H2-Emulator IBM ibm _boston IQM Emerald
+
+FIG. 8. Relative bias of the unmitigated estimator ˆE versus lattice size N (N × N lattice, T = 1, δ initial density, 10 4
+
+shots), on various backends. The register grows from 12 to 20 qubits ( nq = 8 + 2 log 2 N ) while Eref is the same at every 
+
+N (dashed line at zero bias). Error bars are 95% intervals (±1.96 σ ˆE ) from each run’s own counts. 1 2 3
+
+QLBM steps T
+
+0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07     
+
+> ^E
+> Error bars: 95% interval ( §1:96 ¾)4£4 lattice, ±initial density
+
+Eref 
+
+Aer (noiseless) Quantinuum H2-Emulator IBM ibm _boston 
+
+FIG. 9. Multistep dynamic-circuit runs: ˆE versus the number of QLBM steps T on the 4 × 4 lattice ( δ initial density), com-pared with the classical reference Eref (T ) (dashed, crosses). Runs use 10 4 shots at T = 1 and 2 × 10 4 shots at T = 2 , 3. Error bars are 95% intervals ( ±1.96 σ ˆE ) from each run’s own counts. 
+
+tor, the Quantinuum H2-Emulator, IBM ibm boston and IQM Emerald. Over this range, the number of lattice sites grows from 16 to 4096, while the register grows by only one qubit per doubling of N , from 12 to 20. The ideal outcome probabilities of the δ initial density are identical at every N . Eref and the shot-noise resolution, about 4% at 10 4 shots, are therefore the same for every point, and any trend with N must come from the device. The noiseless simulator stays within 1 .1σ of Eref at ev-ery lattice size. On the H2-Emulator, the bias is roughly 8                                                               
+
+> TABLE I. Raw acoustic energy measurement results summary to accompany Figure 7 (4 ×4, T= 1, δinitial density, 10 4
+> shots). Uncertainties are 1 σshot-noise standard errors from each run’s counts. DD: dynamical decoupling. Backend 2q ˆEBias (%) ˆpsNotes Exact (LBM) –Eref = 6 .9444 ×10 −2–0.0764 classical reference Aer (noiseless) –(6 .73 ±0.27) ×10 −2−3.14 ±3.94 0 .0751 – IBM ibm boston 461 (6 .31 ±0.30) ×10 −2−9.09 ±4.32 0 .0766 DD, twirling IQM Emerald 447 (6 .35 ±0.32) ×10 −2−8.61 ±4.64 0 .0878 – Quantinuum H2-Emulator (noisy emulator) 222 (6 .57 ±0.28) ×10 −2−5.34 ±4.05 0 .0853 – Quantinuum H2-1 222 (6 .85 ±0.29) ×10 −2−1.41 ±4.15 0 .0791 –
+
+constant, between −5% and −9%. For superconducting devices, the bias increases with the lattice. It goes from 
+
+−9% at N = 4 to −24% at N = 64 on ibm boston (5 .8σ), and from −9% to −33% and −26% at N = 32 and 64 on IQM Emerald. The trend, however, is not monotonic. For example, IQM shows −19% at N = 8 but −8% at 
+
+N = 16. This can be attributed to the different qubit lay-outs being selected for each run. Every noisy point lies below Eref . That agrees with Sec. IV: s2, ns and na do not depend on N , so ˆEunif = 0 .0182 lies below Eref at ev-ery lattice size. The trend follows the cost of the circuit. Since the lattice register adds only two qubits per dou-bling of both axes, the transpiled two-qubit gate count grows slowly with N : from 461 to 855 on ibm boston ,from 447 to 716 on IQM Emerald and from 222 to 318 on the H2-Emulator. That is less than a factor of two for a 256-fold increase in lattice sites. Where the gate count and the error per gate are largest, the bias grows the most. On the emulator, which needs the fewest gates, it stays flat. The shot budget for a given statistical accu-racy is thus independent of N , but the systematic error of the raw estimator grows with circuit size.  
+
+> 2. Time steps.
+
+Figure 9 shows ˆE after T = 1, 2 and 3 steps on the 4 ×4lattice, using the dynamic-circuit scheme of Sec. III C. The ancillas are measured and reset after every step, so the register stays at 12 qubits for all T , while the circuit grows linearly with T (on the H2-Emulator, 222, 484 and 746 two-qubit gates). The reference energy falls from 
+
+Eref = 0 .0694 at T = 1 to 0 .0180 and 0 .0120 at T = 2 and 3. The noiseless simulator tracks it within 0 .8σ at ev-ery step ( −3.1%, −2.2% and −2.3%), which validates the mid-circuit measurement, conditional continuation, and reset end-to-end. The circuits also execute on hardware. At T = 2, ibm boston returns ˆE = 0 .0152 ± 0.0023 and the H2-Emulator 0 .0205 ± 0.0025, against Eref = 0 .0180; at T = 3 they return 0 .0080 ±0.0033 and 0 .0133 ±0.0040, against Eref = 0 .0120 (one standard error). These corre-spond to relative deviations of −16% and +14% at T = 2 and −33% and +11% at T = 3, all within 1 .3 standard errors of Eref (T ): at this shot count the multistep hard-ware results are statistically consistent with the refer-ence. The width of these error bars is the main practical limitation of multistep estimation. A shot contributes to ˆE only if the ancilla outcome is accepted after every step, so the success probability falls from ps = 0 .076 at T = 1 to 0 .0052 and 0 .0011 at T = 2 and 3. Var( Y )/E 2ref grows accordingly, from 16 to 252 and 946. Even with 20 , 000 shots, the noiseless relative standard error rises from 4% to 11% and 22%. This is the result of the compounded effect of post-selection at each timestep: holding the 4% relative standard error takes a 10 4 shot-budget at T = 1 and about 6 ×10 5 at T = 3. The cost of post-selection, al-ready a factor 16 at one step (Sec. V A), thus compounds with every step, and it is the dominant cost of advancing the state further in time.  
+
+> VI. CONCLUSION
+
+We measured the two-dimensional acoustic energy with QOSSLBM end to end, on simulators and on quan-tum processors, by reading only the superposition and ancilla registers instead of reconstructing the full field. The runs covered lattices up to 128 × 128 on the noise-less simulator, up to 64 ×64 on hardware, and up to three time steps with dynamic circuits. The shot-noise model holds both in theory and empirically. Without device noise it predicts the spread of ˆE to 0 .3% with no free pa-rameter, and on hardware it still accounts for the spread to within 4%. For the δ initial density, the shot cost does not depend on lattice size, and the two-qubit gate count less than doubles over a 256-fold increase in lattice sites. Device noise is the limiting factor. Every noisy backend underestimated the energy, in the direction of the fully depolarized state identified in Sec. IV. The smallest bias, 
+
+−1.4 ± 4.2%, came from Quantinuum H2-1, which needs the fewest two-qubit gates. On the superconducting pro-cessors the bias is about −9% on the 4 × 4 lattice and grows to between −24% and −33% on the largest lat-tices, far beyond shot noise. Dynamic-circuit time step-ping runs on ibm boston and the H2-Emulator, but the agreement with Eref at T = 2 and 3 mainly reflects wide error bars. Post-selection compounds at every step: with the present embedding, ps falls by at least a factor of four 9per step, and the shot budget grows accordingly. Future work follows from these limits. The post-selection overhead is a property of the current circuit em-bedding. Raising the overall success probability is there-fore the main lever for longer evolutions, and ongoing work on this front is showing promise. Possible routes include unitarizing some of the step operators, oblivi-ous amplitude amplification, and encodings beyond pure amplitudes. Furthermore, the observed bias calls for er-ror mitigation, which was not applied here beyond Pauli twirling and dynamical decoupling on ibm boston . The estimator is linear in the outcome probabilities and the direction of its bias is predictable, which makes it a nat-ural candidate for most error mitigation approaches. Fi-nally, the pipeline extends directly to subdomain energies 
+
+E(S), by also measuring part of the lattice register, and to other quadratic observables of the macroscopic fields. 
+
+ACKNOWLEDGMENTS 
+
+We thank Quantinuum for access to quantum hard-ware credits through the Quantinuum Startup Partner Program. We acknowledge the use of IBM Quantum Credits via the IBM Quantum Startups Program for this work. We also thank IQM for providing credits for access to IQM processors. The views expressed are those of the authors and do not reflect the official policy or position of any of these providers. V.L. acknowledges the support for this work by the Re-search Council of Finland (Flagship of Advanced Mathe-matics for Sensing Imaging and Modelling grant 359183) 
+
+[1] J. P. Slotnick, A. Khodadoust, J. J. Alonso, D. L. Dar-mofal, W. D. Gropp, E. A. Lurie, and D. J. Mavriplis, Cfd vision 2030 study: A path to revolutionary compu-tational aerosciences (2014). [2] S. B. Pope, Turbulent Flows (Cambridge University Press, 2000). [3] P. Moin and K. Mahesh, Direct numerical simulation: A tool in turbulence research, Annual Review of Fluid Mechanics 30 , 539–578 (1998). [4] P. Givi, A. J. Daley, D. Mavriplis, and M. Malik, Quan-tum speedup for aeroscience and engineering, AIAA Journal 58 , 3715–3727 (2020). [5] S. Succi, W. Itani, K. Sreenivasan, and R. Steijl, Quan-tum computing for fluids: Where do we stand?, Euro-physics Letters 144 , 10001 (2023). [6] A. W. Harrow, A. Hassidim, and S. Lloyd, Quantum al-gorithm for linear systems of equations, Physical Review Letters 103 , 10.1103/physrevlett.103.150502 (2009). [7] D. W. Berry, High-order quantum algorithm for solving linear differential equations, Journal of Physics A: Math-ematical and Theoretical 47 , 105301 (2014). [8] A. Montanaro and S. Pallister, Quantum algorithms and the finite element method, Physical Review A 93 ,10.1103/physreva.93.032324 (2016). [9] J.-P. Liu, H. Ø. Kolden, H. K. Krovi, N. F. Loureiro, K. Trivisa, and A. M. Childs, Efficient quantum al-gorithm for dissipative nonlinear differential equations, Proceedings of the National Academy of Sciences 118 ,10.1073/pnas.2026805118 (2021). [10] M. Lubasch, J. Joo, P. Moinier, M. Kiffner, and D. Jaksch, Variational quantum algorithms for nonlin-ear problems, Physical Review A 101 , 10.1103/phys-reva.101.010301 (2020). [11] D. Jaksch, P. Givi, A. J. Daley, and T. Rung, Variational quantum algorithms for computational fluid dynamics, AIAA Journal 61 , 1885–1894 (2023). [12] C. Bravo-Prieto, R. LaRose, M. Cerezo, Y. Subasi, L. Cincio, and P. J. Coles, Variational quantum linear solver, Quantum 7, 1188 (2023). [13] D. A. Meyer, From quantum cellular automata to quan-tum lattice gases, Journal of Statistical Physics 85 ,551–574 (1996). [14] J. Yepez, Quantum lattice-gas model for computational fluid dynamics, Physical Review E 63 , 10.1103/phys-reve.63.046702 (2001). [15] A. Mezzacapo, M. Sanz, L. Lamata, I. L. Egusquiza, S. Succi, and E. Solano, Quantum simulator for trans-port phenomena in fluid flows, Scientific Reports 5,10.1038/srep13153 (2015). [16] L. Budinski, Quantum algorithm for the advec-tion–diffusion equation simulated with the lattice boltz-mann method, Quantum Information Processing 20 ,10.1007/s11128-021-02996-3 (2021). [17] C. Sanavio and S. Succi, Lattice boltzmann–carleman quantum algorithm and circuit for fluid flows at moderate reynolds number, AVS Quantum Science 6,10.1116/5.0195549 (2024). [18] S. Succi, F. Fillion-Gourdeau, and S. Palpacelli, Quan-tum lattice boltzmann is a quantum walk, EPJ Quantum Technology 2, 10.1140/epjqt/s40507-015-0025-1 (2015). [19] B. N. Todorova and R. Steijl, Quantum algorithm for the collisionless boltzmann equation, Journal of Compu-tational Physics 409 , 109347 (2020). [20] S. Aaronson, Read the fine print, Nature Physics 11 ,291–293 (2015). [21] M. A. Schalkers and M. M¨ oller, On the importance of data encoding in quantum boltzmann methods, Quan-tum Information Processing 23 , 10.1007/s11128-023-04216-6 (2024). [22] J. Haah, A. W. Harrow, Z. Ji, X. Wu, and N. Yu, Sample-optimal tomography of quantum states, IEEE Transac-tions on Information Theory , 1–1 (2017). [23] R. O’Donnell and J. Wright, Efficient quantum tomogra-phy, in Proceedings of the forty-eighth annual ACM sym-posium on Theory of Computing , STOC ’16 (ACM, 2016) p. 899–912. [24] H. H¨ affner, W. H¨ ansel, C. F. Roos, J. Benhelm, D. Chek-al kar, M. Chwalla, T. K¨ orber, U. D. Rapol, M. Riebe, P. O. Schmidt, C. Becher, O. G¨ uhne, W. D¨ ur, and R. Blatt, Scalable multiparticle entanglement of trapped ions, Nature 438 , 643–646 (2005). [25] M. B. Giles and N. A. Pierce, An introduction to the adjoint approach to design, Flow, Turbulence and Com-bustion 65 , 393–415 (2000). 10 
+
+[26] B. D. Clader, B. C. Jacobs, and C. R. Sprouse, Pre-conditioned quantum linear system algorithm, Physi-cal Review Letters 110 , 10.1103/physrevlett.110.250504 (2013). [27] H.-Y. Huang, R. Kueng, and J. Preskill, Predicting many properties of a quantum system from very few measure-ments, Nature Physics 16 , 1050–1057 (2020). [28] A. Bastida-Zamora, L. Budinski, O. Kerppo, V. Lahti-nen, O. Niemim¨ aki, W. Steadman, R. Zamora-Zamora, P. Sagaut, V. Bohun, M. Koch-Janusz, et al. , Quan-tum algorithm for the lattice boltzmann method with applications on real quantum devices, arXiv preprint arXiv:2603.02127 (2026). [29] D. Jennings, K. Korzekwa, M. Lostaglio, R. Ashworth, E. Marsili, and S. Rolston, End-to-end quantum algo-rithm for nonlinear fluid dynamics with bounded quan-tum advantage, PRX Quantum 7, 033060 (2026). [30] M. A. Schalkers and M. M¨ oller, Momentum ex-change method for quantum boltzmann methods (2025), arXiv:2404.17618 [quant-ph]. [31] B. Bakker and T. W. Watts, Quantum carleman lin-earization of the lattice boltzmann equation with bound-ary conditions (2024), arXiv:2312.04781 [quant-ph]. [32] M. Goldack, Y. Atia, O. Alberton, and K. Jansen, Com-puting statistical properties of velocity fields on current quantum hardware (2026), arXiv:2601.10166 [quant-ph]. [33] S. Ray, J. Jojo, J. Iaconis, A. Gnanasekaran, A. Ti-wari, M. Roetteler, C. Hill, and J. Pathak, Quantum lattice boltzmann solutions for transport under 3d spa-tially varying advection on trapped ion hardware (2026), arXiv:2604.28121 [quant-ph]. [34] T. Kr¨ uger, H. Kusumaatmaja, A. Kuzmin, O. Shardt, G. Silva, and E. M. Viggen, The Lattice Boltzmann Method: Principles and Practice , Graduate Texts in Physics (Springer, Cham, 2017). [35] S. Qin, L. Yang, G. Hou, Y. Gao, and W. Guo, A one-step simplified lattice boltzmann method without evolution of distribution functions, International Jour-nal for Numerical Methods in Fluids 94 , 1001 (2022), https://onlinelibrary.wiley.com/doi/pdf/10.1002/fld.5081. [36] L. Budinski, Quantum algorithm for the navier–stokes equations by using the streamfunction-vorticity formu-lation and the lattice boltzmann method, International Journal of Quantum Information 20 , 2150039 (2022), https://doi.org/10.1142/S0219749921500398. [37] S. Rienstra and A. Hirschberg, An introduction to acous-tics (Technische Universiteit Eindhoven, 2004). [38] Quantinuum H2-1, https://www.quantinuum.com/, Oc-tober 27–28, 2026.

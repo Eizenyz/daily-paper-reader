@@ -1,6 +1,9 @@
 * <a class="dpr-sidebar-root-link" href="#/">首页</a>
 * <a class="dpr-sidebar-root-link dpr-sidebar-noactive-link" href="javascript:void(0)" data-dpr-hash="#/tutorial/README">使用教程</a>
 * Daily Papers
+  * 2026-12-09 <!--dpr-date:20261209-->
+    * 速读区
+      * <a class="dpr-sidebar-item-link dpr-sidebar-item-structured" href="#/202612/09/2612.05814v1-quantum-hardware-measurement-experiments-for-the-lattice-boltzmann-method" data-sidebar-item="{&quot;title&quot;: &quot;Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method&quot;, &quot;link&quot;: &quot;https://arxiv.org/abs/2612.05814v1-quantum-hardware-measurement-experiments-for-the-lattice-boltzmann-method&quot;, &quot;score&quot;: &quot;6.0&quot;, &quot;tags&quot;: [{&quot;kind&quot;: &quot;query&quot;, &quot;label&quot;: &quot;quantum-ode&quot;}], &quot;evidence&quot;: &quot;量子格子玻尔兹曼求解流体偏微分方程，聚焦解态读出测量成本瓶颈&quot;}">Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method</a>
   * 2026-12-06 <!--dpr-date:20261206-->
     * 速读区
       * <a class="dpr-sidebar-item-link dpr-sidebar-item-structured" href="#/202612/06/2611.41716v1-quantum-computing-at-the-megaquop-scale-lattice-surgery-resource-estimates-for-a-condensed-matter-application" data-sidebar-item="{&quot;title&quot;: &quot;Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application&quot;, &quot;link&quot;: &quot;https://arxiv.org/abs/2611.41716v1-quantum-computing-at-the-megaquop-scale-lattice-surgery-resource-estimates-for-a-condensed-matter-application&quot;, &quot;score&quot;: &quot;6.0&quot;, &quot;tags&quot;: [{&quot;kind&quot;: &quot;query&quot;, &quot;label&quot;: &quot;quantum-algo&quot;}], &quot;evidence&quot;: &quot;Trotter化哈密顿量模拟与格点手术资源估计&quot;}">Quantum computing at the MegaQuOp scale: lattice surgery resource estimates for a condensed matter application</a>

@@ -1,0 +1,60 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-12-09T04:11:47.980546+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 0,
+    "deep_cap": 7,
+    "deep_selected": 0,
+    "quick_candidates": 1,
+    "quick_skim_target": 12,
+    "quick_selected": 1
+  },
+  "deep_dive": [],
+  "quick_skim": [
+    {
+      "id": "2612.05814v1",
+      "source": "arxiv",
+      "title": "Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method",
+      "abstract": "Quantum algorithms for computational fluid dynamics can encode a lattice field in a number of qubits logarithmic in the number of sites, but reading out the full field requires a number of measurements that grows exponentially with the size of the register. We avoid this bottleneck by measuring a global observable, the acoustic energy, which in the quantum one-step simplified lattice Boltzmann method (QOSSLBM) is diagonal in the computational basis and can be estimated from post-selected shots. We derive the shot-noise variance of the estimator, implement multistep evolution with dynamic circuits, and run the pipeline on noiseless simulators and on IBM Heron processor, IQM Emerald, and Quantinuum System Model H2 hardware for two-dimensional lattices of up to $64\\times64$ sites. In the absence of hardware noise, the variance model predicts the spread of the estimate to $0.3\\%$. For a single-site initial pulse, the shot cost is independent of lattice size, while the two-qubit gate count grows only logarithmically with the number of sites. On hardware, every noisy backend underestimates the energy, in the direction of the fully depolarized state. The bias ranges from $-1.4\\%$ on the smallest lattice to $-33\\%$ at the larger lattices across trapped-ion and superconducting processors. Dynamic circuits advance the state, and we demonstrate this for up to three time steps, but post-selection significantly raises the shots needed for a fixed accuracy between one and three steps.",
+      "authors": [
+        "Melvina Quartey",
+        "Oskari Kerppo",
+        "Ossi Niemimäki",
+        "William Steadman",
+        "Lucy T. Zhang",
+        "Valtteri Lahtinen"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "physics.comp-ph"
+      ],
+      "published": "2026-12-03T14:33:49+00:00",
+      "link": "https://arxiv.org/pdf/2612.05814v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "quantum lattice Boltzmann for fluid PDEs; addresses exponential measurement cost for solution readout",
+      "llm_evidence_cn": "量子格子玻尔兹曼求解流体偏微分方程，聚焦解态读出测量成本瓶颈",
+      "llm_evidence": "量子格子玻尔兹曼求解流体偏微分方程，聚焦解态读出测量成本瓶颈",
+      "canonical_evidence": "量子格子玻尔兹曼求解流体偏微分方程，聚焦解态读出测量成本瓶颈",
+      "llm_tldr_en": "Quantum CFD encodings need exponentially many measurements to read out a field; measuring a diagonal global acoustic-energy observable enables shot-efficient estimation on real hardware.",
+      "llm_tldr_cn": "量子计算流体力学虽能以对数比特编码格点场，但读取完整场需随寄存器规模指数增长的测量次数，构成实用化瓶颈。作者改为测量在计算基下对角化的全局可观测量声能，并推导估计量的散粒噪声方差。结合动态电路实现多步演化，在无噪声模拟器及IBM Heron、IQM Emerald、Quantinuum H2等硬件上完成二维格点实验。该工作为量子偏微分方程求解器的解态恢复成本问题提供了可行的测量方案。",
+      "llm_tldr": "量子计算流体力学虽能以对数比特编码格点场，但读取完整场需随寄存器规模指数增长的测量次数，构成实用化瓶颈。作者改为测量在计算基下对角化的全局可观测量声能，并推导估计量的散粒噪声方差。结合动态电路实现多步演化，在无噪声模拟器及IBM Heron、IQM Emerald、Quantinuum H2等硬件上完成二维格点实验。该工作为量子偏微分方程求解器的解态恢复成本问题提供了可行的测量方案。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "total cost of state preparation, success probability, and solution state recovery in quantum differential equation solvers",
+      "matched_requirement_id": "req-10",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}
