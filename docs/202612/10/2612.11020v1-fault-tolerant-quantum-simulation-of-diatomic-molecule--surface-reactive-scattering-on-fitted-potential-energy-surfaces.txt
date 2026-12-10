@@ -1,0 +1,1714 @@
+Title: Fault-tolerant quantum simulation of diatomic molecule–surface reactive scattering on fitted potential energy surfaces
+
+URL Source: https://arxiv.org/pdf/2612.11020v1
+
+Published Time: Tue, 08 Dec 2026 06:06:12 GMT
+
+Number of Pages: 23
+
+Markdown Content:
+# Fault-tolerant quantum simulation of diatomic molecule–surface reactive scattering on fitted potential energy surfaces 
+
+Yingjian Liu, 1, 2, ∗ C´ esar Feniou, 1, 2, 3 Emiel Koridon, 2, 4 Jordi Tura, 1, 2 and Stefano Polla 1, 2, 3, †
+
+> 1
+
+Instituut-Lorentz, Universiteit Leiden, The Netherlands. 
+
+> 2
+
+⟨aQa L⟩ Applied Quantum Algorithms, Leiden University, The Netherlands. 
+
+> 3
+
+HIMS, IvI & QuSoft, Universiteit van Amsterdam, The Netherlands 
+
+> 4
+
+Covestro Deutschland AG, Kaiser-Wilhelm-Allee 60, 51373 Leverkusen, Germany 
+
+We present an end-to-end quantum algorithm with explicit fault-tolerant resource estimates for simulating the full six-dimensional nuclear dynamics of a diatomic molecule scattering from a metal surface on a classically fitted potential energy surface. Its central component is a quantum circuit that coherently evaluates the corrugation-reducing procedure (CRP) interpolant, an established representation of molecule–surface potentials, with a Toffoli count that scales polynomially with the number of qubits per spatial dimension. The first-quantized encoding thus retains its exponential compression, with a qubit count logarithmic in the grid size. For the benchmark H 2/Cu(111) system, exact gate-level simulation shows that the compiled circuit reproduces the floating-point evaluation of the tabulated CRP surface within the 43 meV chemical-accuracy scale at all tested configurations, and the circuit requires fewer than 2,000 peak logical qubits, 1 .8 × 10 5 Toffoli gates per time step, and about 1 .1 × 10 9 Toffoli gates per propagation shot. Our work opens the possibility of simulating nuclear quantum dynamics on realistic fitted potentials in higher-dimensional regimes inaccessible to conventional wave-packet methods, extending fault-tolerant quantum simulation of chemistry beyond electronic structure. 
+
+I. INTRODUCTION 
+
+Dissociative adsorption and scattering of diatomic molecules such as H 2, N 2, and CO from transition-metal surfaces are benchmark problems in heterogeneous catal-ysis and surface reaction dynamics [1, 2]. To predict and understand this elementary step in catalysis, a hi-erarchy of computational models has been developed, combining electronic-structure calculations, fitted poten-tial energy surfaces (PES), and classical or quantum treatments of the nuclear motion [3–6], and more re-cently including electronically nonadiabatic effects [7]. A common starting point is to consider the surface atoms as fixed within the Born–Oppenheimer approximation, leaving six molecular degrees of freedom. Electronic-structure methods, typically specific-reaction-parameter density functional theory (SRP-DFT), provide interac-tion energies at selected molecular configurations. These energies are then interpolated to construct a smooth six-dimensional PES using the corrugation-reducing proce-dure (CRP) [8]. The resulting PES is used for time-dependent wave-packet (TDWP) propagation, providing an explicit quantum treatment of the nuclei, as nuclear quantum effects cannot be neglected in the reaction dy-namics of light molecules [6, 9]. On a uniform grid with 
+
+N points per coordinate, the six-dimensional wavefunc-tion requires O(N 6) amplitudes, with O(N 6 log N ) op-erations per split-operator time step. Though reduced grids in the translational and vibrational coordinates to-gether with truncated rotational bases reduce this cost   
+
+> ∗yingjian@lorentz.leidenuniv.nl
+> †s.polla@uva.nl
+
+in practice [4, 10], TDWP propagation remains the com-putational bottleneck for heavier molecules such as N 2
+
+and CO, due to denser rovibrational levels and longer interaction times [6]. Quantum computers offer a compact representation of wavefunctions and the prospect of lower computational costs for propagation. In a first-quantized encoding, the six-dimensional nuclear wavefunction is encoded with only 6 log 2 N qubits and can be evolved coherently with-out explicitly updating all N 6 amplitudes, provided that the kinetic and potential-energy evolution operators are implemented efficiently [11–14]. In this work, we intro-duce a quantum algorithm for nuclear wave-packet dy-namics under a CRP-fitted potential. We provide quan-tum circuits and end-to-end resource estimates, using H2/Cu(111) as a benchmark system. To our knowledge, we propose the first fault-tolerant circuit that evaluates a production reactive molecule–surface potential coher-ently, verified at the gate level and with a cost dominated by the CRP channels rather than by the grid. Figure 1 illustrates the complete protocol, from preparation of the incoming wave packet to real-time propagation and final measurement of the reaction outcome. Our approach differs from existing quantum algorithms in its physical model and operator implementation. We propagate a nuclear wave packet on a classically com-puted PES, rather than computing electronic forces for molecule dynamics [15], or propagating electrons and nuclei together beyond the Born–Oppenheimer ap-proximation [16]. The approach is complementary to second-quantized algorithms for electronically nonadia-batic dynamics at metallic surfaces [17], and addresses the Born–Oppenheimer regime, in which quantitative sticking probabilities are conventionally computed. At the circuit level, existing algorithms usually treat the arXiv:2612.11020v1 [quant-ph] 7 Dec 2026 2potential in one of three ways. In first-quantized sim-ulations of electrons and nuclei, the potential is a closed-form expression, such as the Coulomb interaction or an analytic pseudopotential, evaluated with reversible arith-metic [11, 18–21]. Real-space vibronic models expand the potential as a low-order polynomial in the nuclear coor-dinates and evaluate it with reversible arithmetic from a few loaded coefficients [22]. Global surfaces fitted to 
+
+ab initio data along the whole reaction path have no closed form, so the potential is tabulated and loaded from classical data [23–26]. A diatomic molecule–surface CRP potential is a structured fit built from a compact set of low-dimensional splines and analytic symmetry func-tions. Exploiting this structure, our circuit combines re-versible quantum arithmetic with relatively small lookup tables of compact coefficients, so that the potential is interpolated and evaluated on the fly, without a mem-ory cost that grows as O(N 6). The fixed-point precision of each arithmetic word can then be tuned to the re-quired chemical accuracy. For the benchmark, we check this both at the gate level, by exact simulation of the compiled circuit at sampled configurations, and on the observable, by classical wave-packet calculations of the sticking probability on the resulting fixed-point surfaces.   
+
+> II. BACKGROUND A. Molecule–surface dynamics
+
+Collisions of diatomic molecules with metal surfaces can lead to dissociative adsorption or molecular scattering. Dissociative adsorption occurs when the molecular bond breaks and the two atoms bind to the surface. Its proba-bility depends on the molecule–surface interaction, inci-dent energy, molecular internal state, and approach ge-ometry [3], providing a probe of surface reactivity [27]. Molecules that do not dissociate may instead scatter back into the gas phase. Elastic scattering preserves their in-ternal state, whereas inelastic scattering transfers energy between translation, rotation, and vibration [28, 29]. We model this process using the Born–Oppenheimer static-surface (BOSS) approximation: the surface atoms are held fixed, and the molecular nuclei evolve on the ground-state PES of the combined molecule–surface sys-tem. The remaining six degrees of freedom are the Carte-sian coordinates of its two nuclei, rA and rB . In atomic units, their motion is governed by ˆHnuc = − 12mA
+
+∇2 
+
+> rA
+
+− 12mB
+
+∇2 
+
+> rB
+
++ V (rA, rB ), (1) where mA and mB are the nuclear masses. For constructing the PES, it is convenient to use the equivalent coordinates Q = (X, Y, Z, r, θ, ϕ ) shown in Fig. 2. The center-of-mass position is 
+
+R = ( X, Y, Z ) = mArA + mB rB
+
+mA + mB
+
+, (2) while internal coordinates, i.e. the bond length and ori-entation, are defined by 
+
+rB − rA = r sin θ cos ϕ, sin θ sin ϕ, cos θ. (3) The origin is placed at a surface Cu atom, with + z nor-mal to the surface and pointing into the gas phase. The bond axis is directed from A to B, θ is its polar angle from + z, and ϕ its azimuth from + x, as illustrated in Fig. 2.  
+
+> B. CRP representation of the potential
+
+The corrugation-reducing procedure (CRP) [8] separates the PES into two atom–surface contributions and a resid-ual interaction: 
+
+V (rA, rB ) = SA(rA) + SB (rB ) + I(Q). (4) Each term Sα(rα) is an atom–surface PES, obtained from electronic-structure calculations with atom α at position rα and the other atom absent. The residual 
+
+I = V − S A − S B contains the molecular bonding and the nonadditive effects of the two atoms interacting with the surface. The atom–surface terms account for much of the rapid spatial variation of V , leaving a smoother function to interpolate [8]. The residual is sampled on two-dimensional ( r, Z ) grids at selected lateral positions and molecular orientations. The CRP interpolation combines these reference cuts into 
+
+I(Q) = 
+
+> K
+
+X
+
+> k=1
+
+Ik(r, Z ) Bk(X, Y, θ, ϕ ), (5) where K is the number of functions in the chosen lat-eral and angular interpolation basis. Each Ik is a bicubic spline, defined by 16 polynomial coefficients per spline cell, a rectangle of the coarse ( r, Z ) grid. The ana-lytic factors Bk describe the lateral and angular depen-dence while respecting surface periodicity and symme-try. This yields a compact representation with represen-tative choices of K = 16 for C4v , 18 for C6v , and 29 for 
+
+C3v [8]. These values depend on both the surface sym-metry and the reference configurations used. The atom– surface terms Sα admit analogous but lower-dimensional expansions, because no internal molecular angular coor-dinates are involved. The interpolation accuracy has been tested against DFT energies at configurations not used in its construction. Combined with SRP-DFT, it enabled chemically accu-rate predictions of reaction and scattering observables for H2/Cu(111) [2]. CRP has also been applied to CO/Ru(0001) [30], N 2/W(100) [31], and N 2/Fe(111) [32].  
+
+> C. First-quantized encoding
+
+In first quantization, quantum registers encode the po-sitions rA = ( xA, y A, z A) and rB = ( xB , y B , z B ) of the 3(𝑣, 𝑗, 𝑚) 𝑒 !" # $%&/( 𝑒 !" # $%& 𝑒 !" # $%&/( … 
+
+> ab initio interpolant
+
+Ψ'(')     
+
+> 𝑃 )*+&&,-𝑃 +.)/-0
+> adsorb scatter
+> PES
+> (a) (b) (c)
+> ×𝑁 𝑇
+
+FIG. 1. Quantum simulation of diatomic molecule–surface reactive scattering on fitted potential energy surfaces. (a) Problem setup: the nuclei of a diatomic molecule move on a PES above the surface, starting from an incoming rovibrational wave packet with quantum numbers ( v, j, m ). (b) Second-order Trotter propagation alternating between QFT-based kinetic steps and on-the-fly CRP potential oracles. (c) Final dissociation measurement. r
+
+FIG. 2. Six-dimensional parametrization of a diatomic molecule AB above a rigid Cu(111) surface. The open marker denotes the center of mass, displaced from the bond midpoint for unequal atomic masses. Atomic sizes and molecule–surface distance are schematic. 
+
+two nuclei. Each Cartesian coordinate is discretized on a uniform grid of N = 2 n points over an interval of length 
+
+L.The discretized nuclear wavefunction is represented by 
+
+|Ψ⟩ = X
+
+> rA,rB
+
+ψ(rA, rB ) |rA, rB ⟩ , X
+
+> rA,rB
+
+|ψ(rA, rB )|2 = 1 ,
+
+(6) where 
+
+|rA, rB ⟩ = |xA⟩ | yA⟩ | zA⟩ | xB ⟩ | yB ⟩ | zB ⟩ . (7) Each coordinate ket denotes an n-qubit register storing the corresponding grid index. The six registers therefore represent N 6 amplitudes using 6 n qubits. The potential operator is diagonal in the position basis, ˆV |rA, rB ⟩ = V (rA, rB ) |rA, rB ⟩ . (8) For a uniform Cartesian grid, applying a QFT [33] to each coordinate register transforms the wavefunction to the momentum basis, where ˆT = |pA|2
+
+2mA
+
++ |pB |2
+
+2mB
+
+(9) is diagonal. Kinetic and potential evolution can therefore be applied as diagonal phases in their respective bases. The second-order Suzuki–Trotter formula combines them as ˆU2(∆ t) := e−i ˆT ∆t/ 2e−i ˆV ∆te−i ˆT ∆t/ 2, (10) which approximates e−i( ˆT + ˆV )∆ t. Repeating this step 
+
+NT = t/ ∆t times approximates evolution over time t [34]. For any potential operator W , define 
+
+α2[W ] := ∥[W, [W, ˆT ]] ∥ + 12 ∥[ ˆT , [ ˆT , W ]] ∥. (11) The second-order product formula then has the operator-norm bound 
+
+ˆU2(∆ t)NT − e−i( ˆT +W )t ≤ NT ∆t3
+
+12 α2[W ]= t∆t2
+
+12 α2[W ](12) for the corresponding exact product formula [35]. For the original finite-grid Hamiltonian, W = V . The same ex-pression with W = eV is used below for the finite-precision potential implemented by the circuit. 
+
+D. Reversible computation and resource conventions 
+
+Quantum arithmetic uses binary registers to represent numbers. For example, a number 0 ≤ x < 1 is approxi-4mated by 
+
+x ≈
+
+> b
+
+X
+
+> k=1
+
+xk2−k, |x⟩ = |x1 · · · xb⟩ . (13) This fixed-point representation has resolution 2−b.Signed values and physical units are handled by speci-fying the sign convention and scale of each register. A classical function can be evaluated reversibly while pre-serving its input, ˆUf |x⟩ | 0⟩ = |x⟩ | f (x)⟩ . (14) The same circuit acts coherently on superpositions. After the result has been used, applying ˆU † 
+
+> f
+
+clears the tempo-rary registers; this is referred to as uncomputation. To implement a diagonal operator e−iτ f (ˆ x), the computed value is converted into a phase, 
+
+|x⟩ | 0⟩ 7 −→ | x⟩ | f (x)⟩7−→ e−iτ f (x) |x⟩ | f (x)⟩7−→ e−iτ f (x) |x⟩ | 0⟩ .
+
+(15) The middle step is implemented by phase kickback: adding the computed value, with the appropriate sign and scale, to a phase-gradient register applies the desired phase while leaving that register unchanged. Reversible arithmetic can also be combined with quan-tum read-only memory (QROM) [36, 37] to coherently load precomputed classical data indexed by a quantum register. Our potential oracle uses QROM to load spline coefficients before evaluating the PES. The construc-tions of phase kickback and QROM are detailed in Ap-pendix A 1. We report non-Clifford costs as Toffoli counts, in which controlled swaps and single-bit temporary logical-AND gates [38] count as one Toffoli each, while the measurement-based uncomputation of a temporary AND is Clifford. All counts quoted for the benchmark circuit are obtained from its executable implementation, which contains no other non-Clifford gates. We also report the maximum number of logical qubits required during the computation.  
+
+> III. QUANTUM ALGORITHM
+
+The protocol consists of three stages: preparation of the incoming molecular wave packet, propagation under the nuclear Hamiltonian, and measurement of the dissocia-tion observable, as illustrated in Fig. 1. Repeated runs yield an estimate of the dissociation probability. We first describe the kinetic and potential evolution circuits, with particular emphasis on the CRP potential oracle, before combining them into the full simulation protocol.  
+
+> A. Kinetic operator
+
+The kinetic evolution is diagonal in the momentum ba-sis of the six Cartesian registers. Therefore, the circuit applies a quantum Fourier transform (QFT) to each reg-ister, computes the magnitude of each signed momentum index and its square, applies the kinetic phase by phase kickback, and then reverses the arithmetic and QFTs. For equal nuclear masses and equal box lengths, as in the H2 benchmark, the kinetic energy is proportional to the sum of the six squared momentum indices, so the squares are accumulated into one register and a single phase is directly applied to their sum. For unequal masses, the squared momenta of the two nuclei are summed and phased separately. For registers with width n, the grid spacing is ∆x = L
+
+2n . (16) Let eUT (τ ) denote the implemented kinetic propagator such that 
+
+eUT (τ ) − e−i ˆT τ ≤ ϵT , (17) where the norm is the operator norm. Computing and uncomputing the squared momentum in-dices and their sum costs O(n2) Toffoli gates. The for-ward and inverse approximate QFTs cost O(n log( n/ϵ T )) Toffoli gates for target error ϵT [39]. After that, the ki-netic energy is converted into the phase e−iτ ˆT by phase kickback [40], with one controlled constant addition into the phase-gradient register per bit of the summed square. The resource estimate of the full kinetic block is given in Proposition 4, Appendix A 2.  
+
+> B. Potential operator
+
+As specified in Eqs. (4) and (5), the CRP potential is           
+
+> V(rA,rB) = SA(rA) + SB(rB) +
+> KX
+> k=1
+> Ik(r, Z )Bk(X, Y, θ, ϕ ).
+
+Each product Ik(r, Z )Bk(X, Y, θ, ϕ ) defines the k-th CRP channel. This decomposition allows the potential to be constructed on the fly from a compact set of lower-dimensional ingredients. Figure 3 shows the circuit of the potential propagator together with Algorithm 1, which lists the same operations in order. Each block of the circuit is labelled by the line of Algorithm 1 that it im-plements, and we refer to these lines as steps. The target action is 
+
+|rA, rB ⟩ | 0⟩ 7 −→ e−i∆t eV |rA, rB ⟩ | 0⟩ , (18) where eV is the finite-precision surrogate to V . We there-fore distinguish the PES representation error 
+
+δV = ∥ eV − V ∥∞ (19) 5from the circuit error in implementing e−i∆t eV . The for-mer is controlled by the coordinate, interpolation, and arithmetic precisions, while the latter comes from the finite-precision phase implementation. 
+
+a. Coordinate preparation. Step 1 in Fig. 3 imple-ments the transform VT to map the 6 Cartesian regis-ters to the coordinates required by the CRP represen-tation while preserving the Cartesian inputs. The rel-ative coordinates are integers on the same n-bit grid, the magnitudes ρ = (∆ X2 + ∆ Y 2)1/2 and r are ob-tained by integer squaring and an exact non-restoring integer square root. The direction cosines cos θ = ∆ Z/r ,sin θ = ρ/r , cos ϕ = ∆ X/ρ , and sin ϕ = ∆ Y /ρ then fol-low from four bounded non-restoring divisions. The same step maps ( X, Y ) to the two reciprocal-lattice phases (u, v ) of Eq. (C1), measured in turns, and splits r and 
+
+Z into a spline-cell address and local coordinates; the lateral and angular words form the basis-coordinate reg-ister and those of Z and r the spline-coordinate register. These registers are retained while the residual channels are evaluated and are uncomputed in step 9 before the atom–surface terms. The construction is given in Ap-pendix A 3. 
+
+b. Shared basis primitives. The symmetry-adapted ba-sis factors Bk(X, Y, θ, ϕ ) of all residual channels are fixed linear combinations of products of a small set of lateral and angular primitives. Step 2 computes these primi-tives once per potential call. The sines and cosines of 
+
+u and v are read from quarter-wave lookup tables, and the lateral Fourier modes and the angular harmonics in (cos θ, sin θ, cos ϕ, sin ϕ) are formed by truncated multi-plications, each with its own fractional width. The prim-itives are kept in a shared cache while the channels are streamed and are erased in step 8 after the last chan-nel. Appendix A 4 b gives the primitive schedule, and Appendix C lists the explicit basis functions for the C3v
+
+benchmark. 
+
+c. Channel evaluation. Within each of the D spline cells, the residual Ik(r, Z ) is a bicubic polynomial. Once 
+
+Z is fixed to the resolution of the leading bits of its lo-cal coordinate, this polynomial reduces to a cubic in the local bond-length coordinate ar , whose four coefficients, together with narrow slopes for the remaining low bits of Z, are precomputed classically. For each channel k,step 4 loads these words from a table indexed by the spline cell and the Z sub-cell. Steps 5 and 6, expanded in the lower panel of Fig. 3, then evaluate the channel and clear its workspace. Each channel is evaluated through its normalized factors ¯Ik = Ik/ζ k and ¯Bk = Bk/β k, whose classical scales ζk and βk bound them by one and are absorbed into the phase constants. The circuit evaluates their fixed-point approximations e¯Ik and e¯Bk. In step 5, the linear correction in the low bits of Z and Horner’s rule in ar give e¯Ik, and in parallel e¯Bk is assembled from the shared primitives. The rows of the fixed-point product 
+
+e¯Ik e¯Bk are then added directly into the phase-gradient reg-ister, which applies the channel phase by phase kickback. The arithmetic of e¯Ik and e¯Bk is out of place, so its inputs are carried through unchanged and the same blocks run in reverse in step 6 to clear the channel workspace. The loaded words are erased in step 7 by measurement-based uncomputation, QROM † in Fig. 3, at a small fraction of the cost of the forward lookup. In practice, lookups of consecutive channels can be merged due to the fact that all channels are addressed by the same spline cell and Z sub-cell, so that steps 4 and 7 are executed fewer than K times. Since all channel phases are diagonal in the position basis, they accumulate exactly and intro-duce no additional product-formula error. The general construction and its cost are given in Appendix A 4, and the batches used for the benchmark in Appendix A 1 g. 
+
+d. Atom–surface terms. For α ∈ { A, B }, the atom– surface potential has the modal form 
+
+Sα(Xα, Y α, Z α) = 
+
+> K′
+
+X
+
+> k′=1
+
+Iα,k ′ (Zα) BS 
+
+> k′
+
+(Xα, Y α). (20) These terms depend only on the preserved Cartesian co-ordinates of atom α. Step 11 maps its lateral position to lattice phases and caches their sines and cosines. Be-cause the atom height Zα is itself an n-bit grid register, the K′ one-dimensional splines Iα,k ′ can be tabulated at all 2 n grid heights. Step 12 therefore loads all K′ values with a single lookup from a table of 2 n rows, forms each lateral mode from the cache, and applies the K′ chan-nel phases with the same fused product–phase circuit as step 5, before erasing the loaded values by measurement. The interpolation in Zα is thus carried out classically when the table is built, so that the circuit needs no in-terpolation arithmetic for the atom–surface terms, and step 13 finally erases the cache.  
+
+> C. Full propagation and error bounds
+
+We combine the kinetic and potential propagators of Secs. III A and III B with the second-order product for-mula of Eq. (10). Let N = 2 n be the number of grid points per Cartesian coordinate, ¯K = K + 2 K′ the total number of potential channels, and l the largest fractional precision of any fixed-point word in the circuit. The fol-lowing theorem collects the three sources of error and the resulting cost. 
+
+Theorem 1 (Full propagation) . Let t = NT ∆t and ˆH =ˆT + ˆV , where ˆV is the finite-grid CRP potential of Eq. (4) .For any ϵ > 0, there is a quantum circuit that implements a unitary eU (t) with 
+
+eU (t) − e−i ˆHt ≤ t δ V + t ∆t2
+
+12 α2[ eV ] + ϵ, (21) 
+
+using 
+
+Csim = O NT
+
+"
+
+¯K
+
+
+
+n + l + log NT ¯Kϵ
+
+2
+
++ R
+
+#! 
+
+(22) 6|rA, rB ⟩|0⟩ basis coord.                           
+
+> |0⟩spline coord.
+> |0⟩cache
+> |0⟩lookup
+> |ψb⟩
+> e−i∆t˜V|rA,rB⟩|0⟩|0⟩|0⟩|0⟩|ψb⟩
+> X, Y, u, v
+> cos θ, sin θ
+> cos ϕ, sin ϕZ, r
+> VT
+> 1
+> prim.
+> 2
+> 3
+> repeat for k= 1 , . . . , K
+> QROM
+> 4
+> ˜Ik˜Bk→phase
+> 5–6
+> QROM †
+> 7
+> prim. †
+> 8
+> V†
+> T
+> 9
+> 10
+> atoms α∈ { A, B }
+> cos ,sin
+> 11
+> Sαphase
+> 12
+> cos ,sin †
+> 13
+> ar, z low
+> ek,m ,∆ek,m
+> cache
+> |0⟩|0⟩|ψb⟩|0⟩|0⟩|ψb⟩
+> ˜Ik
+> ˜Bk
+> × → phase
+> ˜B†
+> k
+> ˜I†
+> k
+
+Algorithm 1: CRP potential propagator 
+
+Input: |rA, rB ⟩, |ψb⟩, lookup tables, ∆ t
+
+Output: e−i∆t ˜V |rA, rB ⟩, work registers in |0⟩ 
+
+> 1
+
+Evaluate X, Y, u, v , cos θ, sin θ, cos ϕ, sin ϕ, and 
+
+Z, r  
+
+> 2
+
+Compute the shared basis primitives  
+
+> 3
+
+for k = 1 to K do  
+
+> 4
+
+Load the coefficient words of channel k 
+
+> 5
+
+Evaluate ˜Ik and ˜Bk, add ˜Ik ˜Bk to the phase  
+
+> 6
+
+Uncompute ˜Bk and ˜Ik 
+
+> 7
+
+Erase the loaded words by QROM † 
+
+> 8
+
+Erase the shared primitives  
+
+> 9
+
+Uncompute VT 
+
+> 10
+
+for α ∈ { A, B } do  
+
+> 11
+
+Compute the sine–cosine cache of atom α 
+
+> 12
+
+Load K′ spline values, apply K′ phases, erase  
+
+> 13
+
+Erase the cache 
+
+FIG. 3. Circuit implementing the CRP potential propagator e−i∆t eV , as described in Sec. III B. The number above each block is the line of Algorithm 1 (lower right) that it implements, and the dashed boxes are the loops of lines 3 and 10, over the K
+
+residual channels and over the two atoms, each with K′ channels. The lower panel expands one residual channel, lines 5 and 6. The top black wire is the Cartesian system register |rA, rB ⟩; the next two wires hold the basis coordinates, read by the shared primitives, and the spline coordinates Z and r, which address the channel lookup. Grey wires carry preserved inputs, and the orange wire is the phase-gradient register. Shaded blocks with daggers are uncomputations, and dots mark registers that are read but not changed. 
+
+Toffoli gates and 
+
+Qsim = O
+
+
+
+¯K
+
+
+
+n + l + log NT ¯Kϵ
+
+ 
+
+(23) 
+
+logical qubits for a fixed surface symmetry, where δV is the PES representation error of Eq. (19) and R is the number of table rows read per potential call. 
+
+The proof, given in Appendix A 5, adds the three errors by the triangle inequality and bounds the cost of each block with Propositions 4 and 5. The first term of Eq. (22) is the fixed-point arithmetic and the second the reading of the tables. The cost per step thus grows linearly with the number of channels and depends on the grid only through n = log 2 N and the number RS of rows of each atom–surface table, whereas reading V from a table over the full grid would require N 6
+
+rows per step. In Sec. III B the atom–surface splines are tabulated at all 2 n grid heights, so that RS = N , which is the cheaper choice for moderate grids. For finer grids, the atom–surface terms can instead be evaluated from a table of cubic spline coefficients addressed by the spline cell of 
+
+Zα, so that RS equals the number of spline cells and no longer depends on N . If ∆ t is chosen from the product-formula term alone, a product-formula error ϵPF requires 
+
+NT = t3/2(α2[ eV ]/12 ϵPF )1/2 steps. In practice ∆ t is set by the convergence of the dynamics, as in Sec. IV A. 
+
+D. Initial state preparation 
+
+The incoming molecular wave packet is specified in center-of-mass and internal coordinates as Ψ6D = Φ( X, Y ) G0(Z) Rν (r) YJ,m J (θ, ϕ )
+
+× ei(kX X+kY Y −kZ Z). (24) 7The six molecular degrees of freedom are therefore dis-tributed among five factors with distinct physical roles, summarized in Table I. The preparation reuses several primitives already re-quired by the potential oracle. The bond length and normalized relative coordinates (¯ x, ¯y, ¯z) = (∆ X, ∆Y, ∆Z)
+
+r (25) are obtained from the same reversible coordinate arith-metic as in Appendix A 3. The rotational factor is evaluated using the Cartesian polynomial representation of spherical harmonics [41], avoiding explicit associated Legendre and trigonometric evaluations. The magnitude of the resulting position-space wavefunc-tion is converted into amplitudes with the arithmetic-free inequality test [42], while the coordinate-dependent phase is applied separately by phase kickback. The in-equality test succeeds with small probability, we hereby use amplitude amplification [43, 44] to prepare the state with near-unit probability. This preparation is performed once per simulation shot, so its cost is negligible com-pared with the repeated potential oracle. The detailed cost and success probability are analyzed in Appendix B.  
+
+> E. Measurement protocol
+
+Classical TDWP calculations commonly obtain energy-resolved sticking probabilities from an asymptotic chan-nel analysis, projecting the propagated wave packet onto rovibrational scattering states and Fourier transform-ing the corresponding time-dependent amplitudes [2, 45]. Reproducing this analysis on a quantum computer would require coherent access to many asymptotic channel states. Instead, we implement a direct dissociation prob-ability directly from position-basis measurements. Each propagation shot returns one nuclear configuration (rA, rB ) sampled from the final probability distribution 
+
+|Ψ( rA, rB )|2. The internuclear distance 
+
+r = ∥rB − rA∥ (26) is then evaluated classically, and the dissociation proba-bility is estimated as the fraction of samples satisfying 
+
+r > r cut . (27) For a propagation time long enough for the wave packet to leave the interaction region and a cutoff beyond the bound molecular region, the fraction of shots with r > rcut estimates the dissociation probability of the prepared wave packet. This probability is the sticking probabil-ity averaged over the incidence-energy distribution of the packet, so a packet that is narrow in energy and centred at E gives an estimate of S0(E). In accordance with the conventions of classical meth-ods, a complex absorbing potential near the boundary removes outgoing amplitude before the periodicity im-posed by the Fourier transform returns it to the inter-action region [46]. Such an absorber can be realized in quantum computers with a dedicated flag qubit that is measured at each step [20]. A shot ends when the flag is raised, and it is recorded as dissociated if the amplitude was absorbed at large r and as scattered if it was ab-sorbed at large Z. The absorber therefore depends only on r and the center-of-mass height Z, which the potential oracle already computes.   
+
+> IV. RESOURCE ESTIMATE FOR H2/Cu(111)
+
+We now apply the algorithm to the H 2/Cu(111) bench-mark: we specify its parameters, fix the arithmetic pre-cision of the potential oracle, and count the gates and qubits of an executable implementation of one propaga-tion step.  
+
+> A. Benchmark and simulation parameters
+
+We consider the six-dimensional quantum dynamics of H2 scattering from Cu(111) on the CRP potential intro-duced above, with the parameters listed in Table II. The potential oracle used for the benchmark follows the CRP interpolation template with C3v symmetry. Each Carte-sian coordinate is encoded with n = 10 qubits, that is, 60 system qubits in total. The resulting product space of N 6 = 2 60 configurations is a property of the Carte-sian encoding. The lateral coordinates span [ −4, 4) ˚ Aand the surface-normal coordinates [ −1, 7) ˚ A relative to the top-layer Cu atom. The lateral box length is not an integer multiple of the period of the Cu(111) surface, so the surface potential jumps at the box edge, and the H–H distance ignores the periodicity of the box, so a molecule crossing the edge appears dissociated. Both are avoided by a box spanning an integer number of surface unit cells, with coordinate differences taken modulo the box length. The incoming packet starts at Z0 = 12 a0, about 0 .65 ˚ Abelow the upper edge of the box, so a production run would also need the absorbing boundary of Sec. III E, whose cost is not included here. The estimate therefore refers to the propagation step, and the convergence of the dynamics on this box is not assessed. The time step (0 .12 fs) is much shorter than the vi-brational period of H 2 (about 8 fs), and the total time (0 .73 ps) is long compared with the time the molecule spends in the interaction region; both choices follow stan-dard practice in time-dependent wave-packet calculations for this system [45, 47, 48].  
+
+> B. Precision requirements
+
+We treat two error sources separately: the resampling error of the encoded potential and the implementation 8                                              
+
+> TABLE I. Components of the initial six-dimensional molecular wave packet and their quantum preparation. Factor Function Physical role Quantum implementation Φ( X, Y )Constant amplitude Lateral delocalization Uniform superposition
+> G0(Z)Gaussian envelope Surface-normal localization Reversible arithmetic
+> Rν(r)Tabulated eigenfunction Vibrational state QROM and interpolation
+> YJ,m J(θ, ϕ )Cartesian polynomial Rotational state Reversible arithmetic
+> ei(kXX+kYY−kZZ)Linear phase Incident momentum Phase kickback TABLE II. Physical and numerical parameters used for the H2/Cu(111) resource estimate. Parameter Value Grid points per coordinate, N1024 Box length per coordinate, L8 ˚ A (15 .1a0)Grid spacing, ∆ x0.015 a0
+> Residual CRP channels, K29 Atom–surface channels, 2 K′20 Spline cells, D= 2 mr+mZ24+4 = 256 Trotter step, ∆ t5 a.u. Number of Trotter steps, NT6000 Total propagation time, t30 ,000 a.u.
+
+error of the propagators. The ab initio data are normally computed at specific, non-uniform configurations, whereas the circuit loads ta-bles defined on uniform grids (Sec. III B). Resampling the CRP on these grids gives the floating-point PES Vref ,and the circuit evaluates Vref in fixed-point arithmetic, which gives eV . The resampling error is much larger than the arithmetic error but reflects the available data rather than the algorithm, since the tables could in principle be fitted directly to ab initio data computed on the uniform grids. We therefore measure the arithmetic error against 
+
+Vref and test the effect of the resampling separately on the dynamics. The chemical accuracy 1 kcal/mol ≈ 43 meV is the accuracy with which computed reaction probabil-ities for this system reproduce molecular-beam experi-ments [2], and the CRP interpolation itself deviates from the ab initio data by a few tens of meV [2]. We test the fixed-point arithmetic on 500 configurations drawn at random, independently of the 14 ,231 configu-rations used to choose the bit widths, in three energy windows relative to the potential minimum: 125 within 1 eV, 125 between 1 and 10 eV, and 250 above 10 eV, far above the energy of the wave packet. Three precision profiles of the same circuit, which differ only in the num-ber of qubits of each fixed-point register, are compared: F16 uses 16 fractional bits for every multiplication of the shared basis, Optimized chooses a separate width of 8 to 16 fractional bits for each multiplication, and Radical 
+
+trims the circuit beyond the 43 meV budget in the high-energy regime. Figure 4(a) shows | eV − Vref | for the three profiles at these configurations, obtained by simulating the compiled potential propagator gate by gate with the kickmix simulator of Qualtran [49, 50]. The propagator uses only reversible classical gates, phase gates and X-basis measurements, so it maps each grid configuration to itself with a phase. Kickmix tracks this basis state and its phase, which makes an exact simulation of the full circuit of about 2 ,000 qubits possible, far beyond the reach of state-vector simulation. The largest deviation of Optimized is 23 .41 meV, and 28 .51 meV over the configu-rations used to choose its bit widths. F16 gives the same accuracy with around 10% more gates, whereas Radical saves a further 15% but exceeds 43 meV at ten configura-tions, all more than 10 eV above the potential minimum, as shown in Fig. 4(b). Figure 4(c) tests both errors on the sticking probability 
+
+S0 of H 2(v = 0 , j = 0) at normal incidence, computed with a classical six-dimensional TDWP method on five surfaces: the original CRP PES, taken as the ground truth, Vref , and the three fixed-point surfaces, which re-produce the circuit values at the grid points. The wave packet is represented in center-of-mass and internal co-ordinates, with an 18 × 32 lateral grid on two Cu(111) surface unit cells, 180 points in Z, 46 points in r and rota-tional states up to jmax = 24, and is propagated for 800 fs with ∆ t = 5 a.u. S0 is obtained from the energy-resolved reactive flux, and all five runs use the same settings, so that the convergence error of the absolute curves, about 1 percentage point, largely cancels in their differences. The difference between the curves for Vref and the original CRP gives the effect of the resampling, and that between a fixed-point surface and Vref the effect of the arithmetic. Over 0 .55 ≤ Ei ≤ 0.95 eV, the window in which the con-vergence was checked, the arithmetic changes S0 by at most 0 .27, 0 .41 and 0 .47 percentage points for F16, Op-timized and Radical, and the resampling by up to 2 .62 points. The resampling also changes the potential itself by up to 6 .2 eV at the configurations of Fig. 4(a) with 
+
+Vref ≤ 5 eV. The implementation error, bounded by ϵ in Eq. (21), comes only from the kinetic phase since the potential propagator applies the phases of eV exactly. Each phase constant is folded into the lookup data, while the ki-netic phase is rounded on a 36-qubit phase-gradient reg-ister by at most 21 π 2−36 per half step, accumulating at most 2 NT · 21 π 2−36 ≈ 1.2 × 10 −5 over the 2 NT half steps, well below the target ϵ = 10 −3. The other two terms of Eq. (21) are not small at the chosen param-eters: t δ V ≈ 31 for the sampled δV , and the operator-norm Trotter bound is dominated by large momenta that 90 5 10 20 30 40                  
+
+> Vref (eV)
+> 020 43 60 80
+> jf
+> V ¡ Vref j (meV)
+> 43 meV
+> ≤ 5 5–10 > 10 eV
+> F16 Optimized Radical
+> 020 40 60
+> S0 (%)
+> QD, 18 £32, jmax = 24
+> original CRP
+> Vref
+> F16 Optimized Radical
+> 0.5 0.7 0.9
+> Ei(eV)
+> −1 01234
+> ¢S0 (pp)
+> relative to original CRP
+> Toffoli Qmax
+> F16 199 906 ≤ 1 977 Optimized 181 678 ≤ 1 960 Radical 154 101 ≤ 1 927
+
+a cb
+
+FIG. 4. Accuracy and cost of three precision profiles of the same circuit, which differ only in the number of qubits of each fixed-point register. F16 uses 16 fractional bits for every fixed-point multiplication, while optimized and radical assign between 8 and 16 bits to each register, with the second optimizing more aggessively. (a) Deviation | eV − Vref | at the independent test configurations; the dashed line marks 43 meV, and points above it are enlarged. Up to 100 configurations are shown per shaded band of Vref (all 19 between 5 and 10 eV), including every point above 43 meV and each profile’s largest deviation. (b) Toffoli count and peak logical-qubit estimate of one second-order Trotter step, with controlled swaps and temporary logical-AND gates counted as one Toffoli each. (c) Sticking probability S0 versus incidence energy Ei on the five surfaces, with the difference ∆ S0
+
+from the original CRP in the lower panel; the band spans the reactive-flux and reflection (1 − R) estimates on the original CRP, and the grey region marks the energy window used in the text. 
+
+the wave packet does not populate. The accuracy of the benchmark therefore rests on the dynamics tests of Fig. 4(c) and on the standard choice of ∆ t for this system, rather than on these worst-case bounds. One further ef-fect is not probed by these tests. On the grid of Table II the kinetic phases ˆT ∆t reach about 370, so components of eV − Vref that vary from one grid point to the next can transfer amplitude into high-momentum states that a smooth potential leaves empty and that the coarser grids of the wave-packet calculations in Fig. 4(c) do not contain. Treating the deviation as a static random er-ror of root-mean-square size σ, a golden-rule argument bounds the leaked norm by about NT (σ∆t)2 = t σ 2∆t
+
+per shot. For the Optimized profile, σ ≈ 4.5 meV at the test configurations within 1 eV of the potential minimum, which gives about 0 .4%, and the leak decreases fourfold with each additional fractional bit and linearly with ∆ t.
+
+C. Gate and qubit resources 
+
+All gate and qubit counts come directly from an exe-cutable Qualtran 0.7.0 implementation of one complete time step, whose source code is available in Ref. [51]. One step of the Optimized precision profile costs 181 ,678 Tof-foli gates, 95% of them in the potential propagator, and uses at most 1 ,960 logical qubits, including the 60 sys-tem qubits and the 36-qubit phase-gradient register. For comparison, loading V from a table of all 2 60 grid points with 16- to 32-bit entries would cost about 10 10 Toffoli gates and 5 × 10 9 additional qubits per call even with the optimal blocked lookup [52], compared with 1 .7 × 10 5
+
+Toffoli gates for the potential propagator here. A prop-agation shot of NT = 6000 steps therefore costs at most 1.1 × 10 9 Toffoli gates, where state preparation and the terminal measurement add less than 1%, as discussed in Appendix B. Estimating S0 at one incidence energy with a statistical error of 1 percentage point requires about 2,500 shots, or about 2 .7 × 10 12 Toffoli gates. 
+
+V. CONCLUSION AND OUTLOOK 
+
+Our results show that a chemically accurate molecule– surface potential can be evaluated coherently on a quan-tum computer with a cost dominated by the CRP chan-nels rather than by the grid size. The approach divides the work cleanly: classical electronic-structure meth-10 ods compress the electronic problem into a fitted sur-face, and the quantum computer propagates the nu-clei on it. Although the H 2/Cu(111) benchmark re-mains tractable with specialized classical methods, it es-tablishes the algorithmic ingredients needed to investi-gate heavier molecules, whose shorter de Broglie wave-lengths call for much denser grids and larger rotational bases, together with longer propagation times. These de-mands quickly put classical wave-packet calculations out of reach, whereas a first-quantized encoding accommo-dates a denser grid with only a few additional qubits per coordinate. A particularly relevant extension is the inclusion of surface-atom motion in molecule–surface scattering, al-lowing energy transfer to the lattice and trapping effects at finite temperature [6, 45]. Fully dynamical surfaces are currently simulated with quasi-classical trajectories or ab initio molecular dynamics, and quantum-dynamical studies include the surface only through static or mean-field approximations [47, 53–56], because the memory cost of a fully quantum wave packet grows exponentially with the number of degrees of freedom. The first-quantized encoding needs only logarithmically many qubits, and it stays efficient when the potential or-acle keeps a polynomial gate cost. Reaching such systems requires extending the coherent potential evaluation be-yond CRP, for example to machine-learned interatomic potentials [57–60], with the same combination of struc-tured fits, reversible arithmetic, and small lookup tables, which would open a quantum route to molecular motion and reactions on fitted surfaces more broadly. In parallel, rigorous commutator-based Trotter bounds, higher-order product formulas [61], quantum amplitude estimation, and exploitation of low-rank or sparse fitted coefficients would sharpen both the coherent circuit cost and the end-to-end sampling cost. Together, these di-rections would move the present benchmark toward fully quantum gas–surface dynamics in regimes beyond classi-cal wave-packet propagation. 
+
+> ACKNOWLEDGMENTS
+
+We thank Mark Somers (Leiden Institute of Chemistry) for insightful discussions on the corrugation-reducing procedure and classical TDWP simulations, and for shar-ing the CRP data for H 2/Cu(111). This work was sup-ported by the Dutch National Growth Fund (NGF), as part of the QDNL program in the NWO-Quantum Tech-nology program (Grant No. NGF.1623.23.006). S.P. and E.K. acknowledge support from Shell Global Solutions BV. J.T. acknowledges the support received from the European Union’s Horizon Europe research and inno-vation programme through the ERC StG FINE-TEA-SQUAD (Grant No. 101040729). Parts of this work were performed using the computational resources from the Academic Leiden Interdisciplinary Cluster Environment (ALICE) provided by Leiden University. Funded by the European Union. Views and opinions expressed are how-ever those of the authors only and do not necessarily reflect those of the European Union or the European Re-search Council Executive Agency. Neither the European Union nor the granting authority can be held responsible for them. 
+
+> DATA AVAILABILITY
+
+The code and data are available in the GitHub reposi-tory [51]. 
+
+> AI STATEMENT
+
+Anthropic Claude Opus 5.5, accessed through Claude.ai and Claude Code, was used to assist with literature re-search, check aspects of the manuscript for correctness, and improve the writing. OpenAI GPT-6.0 Astra, ac-cessed through ChatGPT and Codex, was used to assist in optimizing the implementation and compilation of the quantum circuit presented in this work. All results and the final proof were independently verified by the au-thors.                                
+
+> [1] B. Hammer, M. Scheffler, K. W. Jacobsen, and J. K. Nørskov. Multidimensional potential energy surface for H2dissociation over Cu(111). Physical Review Letters ,73(10):1400–1403, 1994. doi:10.1103/PhysRevLett.73. 1400 .[2] C. D´ ıaz, E. Pijper, R. A. Olsen, H. F. Busnengo, D. J. Auerbach, and G. J. Kroes. Chemically accurate sim-ulation of a prototypical surface reaction: H2dissoci-ation on Cu(111). Science ,326(5954):832–834, 2009.
+> doi:10.1126/science.1178722 .[3] G. R. Darling and S. Holloway. The dissociation of diatomic molecules at surfaces. Reports on Progress in Physics ,58(12):1595–1672, 1995. doi:10.1088/ 0034-4885/58/12/001 .[4] J. Dai and J. C. Light. Six dimensional quantum dynam-ics study for dissociative adsorption of H 2on Cu(111) surface. The Journal of Chemical Physics , 107(5):1676– 1679, 1997. doi:10.1063/1.474520 .[5] R. A. Olsen, H. F. Busnengo, A. Salin, M. F. Somers, G. J. Kroes, and E. J. Baerends. Construct-
+
+11 
+
+ing accurate potential energy surfaces for a diatomic molecule interacting with a solid surface: H2+Pt(111) and H 2+Cu(100). The Journal of Chemical Physics ,116(9):3841–3855, 2002. doi:10.1063/1.1446852 .[6] B. Jiang and H. Guo. Dynamics in reactions on metal sur-faces: A theoretical perspective. The Journal of Chemical Physics , 150(18):180901, 2019. doi:10.1063/1.5096869 .[7] R. J. Preston, Y. Ke, S. L. Rudge, N. Hertl, R. Borrelli, R. J. Maurer, and M. Thoss. Nonadiabatic quantum dy-namics of molecules scattering from metal surfaces. Jour-nal of Chemical Theory and Computation , 21(3):1054– 1063, 2025. doi:10.1021/acs.jctc.4c01586 .[8] H. F. Busnengo, A. Salin, and W. Dong. Representation of the 6D potential energy surface for a diatomic molecule near a solid surface. The Journal of Chemical Physics ,112(17):7641–7651, 2000. doi:10.1063/1.481377 .[9] C. D´ ıaz, R. A. Olsen, D. J. Auerbach, and G. J. Kroes. Six-dimensional dynamics study of reactive and non re-active scattering of H 2 from Cu(111) using a chemi-cally accurate potential energy surface. Physical Chem-istry Chemical Physics , 12(24):6499–6519, 2010. doi: 10.1039/c001956a .[10] M. F. Somers, D. A. McCormack, G. J. Kroes, R. A. Olsen, E. J. Baerends, and R. C. Mowrey. Signatures of site-specific reaction of H 2 on Cu(100). The Journal of Chemical Physics , 117(14):6673–6687, 2002. doi:10. 1063/1.1506141 .[11] I. Kassal, S. P. Jordan, P. J. Love, M. Mohseni, and A. Aspuru-Guzik. Polynomial-time quantum algorithm for the simulation of chemical dynamics. Proceedings of the National Academy of Sciences , 105(48):18681–18686, 2008. doi:10.1073/pnas.0808245105 .[12] R. Babbush, D. W. Berry, J. R. McClean, and H. Neven. Quantum simulation of chemistry with sublinear scaling in basis size. npj Quantum Information , 5:92, 2019. doi: 10.1038/s41534-019-0199-y .[13] Y. Su, D. W. Berry, N. Wiebe, N. Rubin, and R. Bab-bush. Fault-tolerant quantum simulations of chemistry in first quantization. PRX Quantum , 2(4):040332, 2021. 
+
+doi:10.1103/PRXQuantum.2.040332 .[14] A. M. Childs, J. Leng, T. Li, J.-P. Liu, and C. Zhang. Quantum simulation of real-space dynamics. Quantum ,6:860, 2022. doi:10.22331/q-2022-11-17-860 .[15] S. Simon, R. Santagati, M. Degroote, N. Moll, M. Streif, and N. Wiebe. Improved precision scaling for simulat-ing coupled quantum-classical dynamics. PRX Quantum ,5(1):010343, 2024. doi:10.1103/PRXQuantum.5.010343 .[16] E. C. Eklund, A. Tikku, P. Sinnott, W. J. Huggins, G. H. Low, D. W. Berry, and I. Kassal. End-to-end sim-ulation of chemical dynamics on a quantum computer. 
+
+arXiv:2603.19007 , 2026. [17] R. A. Lang, P. Jain, J. M. Arrazola, and D. Motlagh. Quantum algorithm for simulating non-adiabatic dynam-ics at metallic surfaces, 2026. arXiv:2601.16264 .[18] N. C. Rubin, D. W. Berry, A. Kononov, F. D. Malone, T. Khattar, A. White, J. Lee, H. Neven, R. Babbush, and A. D. Baczewski. Quantum computation of stopping power for inertial fusion target design. Proceedings of the National Academy of Sciences , 121(23):e2317772121, 2024. doi:10.1073/pnas.2317772121 .[19] D. W. Berry, N. C. Rubin, A. O. Elnabawy, G. Ahlers, A. E. DePrince, III, J. Lee, C. Gogolin, and R. Bab-bush. Quantum simulation of realistic materials in first quantization using non-local pseudopotentials. npj Quantum Information , 10:130, 2024. doi:10.1038/ s41534-024-00896-9 .[20] H. H. S. Chan, R. Meister, T. Jones, D. P. Tew, and S. C. Benjamin. Grid-based methods for chemistry sim-ulations on a quantum computer. Science Advances ,9(9):eabo7484, 2023. doi:10.1126/sciadv.abo7484 .[21] C. Feniou, C. Cherfan, J. Zylberman, B. Claudon, J.-P. Piquemal, and E. Giner. Real-space chemistry on quan-tum computers: a fault-tolerant algorithm with adaptive grids and a transcorrelated extension. Digital Discovery ,5(11):5097–5116, 2026. doi:10.1039/D6DD00002A .[22] D. Motlagh, R. A. Lang, P. Jain, J. A. Campos-Gonzalez-Angulo, W. Maxwell, T. Zeng, A. Aspuru-Guzik, and J. M. Arrazola. Quantum algorithm for vibronic dy-namics: case study on singlet fission solar cell design. 
+
+Quantum Science and Technology , 10(4):045048, 2025. 
+
+doi:10.1088/2058-9565/ae0828 .[23] Z. Zhuang, C. Yang, Y. Wang, D. H. Zhang, and B. Zhao. Quantum mechanical studies of photodissociation dy-namics on quantum computers. The Journal of Phys-ical Chemistry Letters , 17(33):9513–9522, 2026. doi: 10.1021/acs.jpclett.6c01867 .[24] M. Shokrian Zini, A. Delgado, R. dos Reis, P. A. Moreno Casares, J. E. Mueller, A.-C. Voigt, and J. M. Arrazola. Quantum simulation of battery materials us-ing ionic pseudopotentials. Quantum , 7:1049, 2023. doi: 10.22331/q-2023-07-10-1049 .[25] T. N. Georges, M. Bothe, C. S¨ underhauf, B. K. Berntson, R. Izs´ ak, and A. V. Ivanov. Quantum simulations of chemistry in first quantization with any basis set. 
+
+npj Quantum Information , 11:55, 2025. doi:10.1038/ s41534-025-00987-1 .[26] M. Szczepanik, ´A. Nagy, and E. ˙Zak. Simulating high-accuracy nuclear motion Hamiltonians using discrete variable representation and Walsh–Hadamard QROM on fault-tolerant quantum computers. Quantum Sci-ence and Technology , 11(4):045039, 2026. doi:10.1088/ 2058-9565/ae9d1b .[27] B. Hammer and J. K. Nørskov. Why gold is the noblest of all the metals. Nature , 376(6537):238–240, 1995. doi: 10.1038/376238a0 .[28] G. Boato, P. Cantini, and L. Mattera. Elastic and rota-tionally inelastic diffraction of hydrogen molecular beams from the (001) face of LiF at 80 K. The Journal of Chemical Physics , 65(2):544–549, 1976. doi:10.1063/ 1.433134 .[29] R. G. Rowe and G. Ehrlich. Rotationally inelastic diffraction of molecular beams: H 2, D 2, HD from (001) MgO. The Journal of Chemical Physics , 63(11):4648– 4665, 1975. doi:10.1063/1.431250 .[30] I. Lonˇ cari´ c, G. F¨ uchsel, J. I. Juaristi, and P. Saalfrank. Strong anisotropic interaction controls unusual sticking and scattering of CO at Ru(0001). Physical Review Let-ters , 119(14):146101, 2017. doi:10.1103/PhysRevLett. 119.146101 .[31] M. Alducin, R. D´ ıez Mui˜ no, H. F. Busnengo, and A. Salin. Why N 2 molecules with thermal energy abun-dantly dissociate on W(100) and not on W(110). Phys-ical Review Letters , 97(5):056102, 2006. doi:10.1103/ PhysRevLett.97.056102 .[32] M. A. Nosir, L. Martin-Gondre, G. A. Bocan, and R. D´ ıez Mui˜ no. Adsorption dynamics of molecular ni-trogen at an Fe(111) surface. Physical Chemistry Chem-ical Physics , 19(10):7370–7379, 2017. doi:10.1039/ 12 
+
+c6cp07174k .[33] M. A. Nielsen and I. L. Chuang. Quantum Compu-tation and Quantum Information . Cambridge Univer-sity Press, Cambridge, 10th anniversary edition, 2010. 
+
+doi:10.1017/CBO9780511976667 .[34] M. D. Feit, J. A. Fleck, and A. Steiger. Solution of the Schr¨ odinger equation by a spectral method. Journal of Computational Physics , 47(3):412–433, 1982. doi:10. 1016/0021-9991(82)90091-2 .[35] A. M. Childs, Y. Su, M. C. Tran, N. Wiebe, and S. Zhu. Theory of Trotter error with commutator scal-ing. Physical Review X , 11(1):011020, 2021. doi:10. 1103/PhysRevX.11.011020 .[36] V. Giovannetti, S. Lloyd, and L. Maccone. Quan-tum random access memory. Physical Review Letters ,100(16):160501, 2008. doi:10.1103/PhysRevLett.100. 160501 .[37] R. Babbush, C. Gidney, D. W. Berry, N. Wiebe, J. Mc-Clean, A. Paler, A. Fowler, and H. Neven. Encod-ing electronic spectra in quantum circuits with linear T complexity. Physical Review X , 8(4):041015, 2018. 
+
+doi:10.1103/PhysRevX.8.041015 .[38] C. Gidney. Halving the cost of quantum addition. Quan-tum , 2:74, 2018. doi:10.22331/q-2018-06-18-74 .[39] Y. Nam, Y. Su, and D. Maslov. Approximate quan-tum Fourier transform with O(n log( n)) T gates. npj Quantum Information , 6:26, 2020. doi:10.1038/ s41534-020-0257-5 .[40] L. Spagnoli, C. Lissoni, and A. Roggero. Quantum sim-ulation of nuclear dynamics in first quantization. Quan-tum , 10:2200, 2026. doi:10.22331/q-2026-09-02-2200 .[41] X. Andrade, J. Simoni, Y. Ping, T. Ogitsu, and A. A. Correa. SHarmonic: A fast and accurate implementa-tion of spherical harmonics for electronic-structure calcu-lations. The Journal of Chemical Physics , 164(8):082501, 2026. doi:10.1063/5.0310018 .[42] Y. R. Sanders, G. H. Low, A. Scherer, and D. W. Berry. Black-box quantum state preparation without arithmetic. Physical Review Letters , 122(2):020502, 2019. 
+
+doi:10.1103/PhysRevLett.122.020502 .[43] G. Brassard, P. Høyer, M. Mosca, and A. Tapp. Quantum amplitude amplification and estimation. Contemporary Mathematics , 305:53–74, 2002. doi:10.1090/conm/305/ 05215 .[44] T. J. Yoder, G. H. Low, and I. L. Chuang. Fixed-point quantum search with an optimal number of queries. 
+
+Physical Review Letters , 113(21):210501, 2014. doi: 10.1103/PhysRevLett.113.210501 .[45] A. Mondal, M. Wijzenbroek, M. Bonfanti, C. D´ ıaz, and G.-J. Kroes. Thermal lattice expansion effect on reactive scattering of H 2 from Cu(111) at Ts = 925 K. The Jour-nal of Physical Chemistry A , 117(36):8770–8781, 2013. 
+
+doi:10.1021/jp4042183 .[46] J. G. Muga, J. P. Palao, B. Navarro, and I. L. Egusquiza. Complex absorbing potentials. Physics Re-ports , 395(6):357–426, 2004. doi:10.1016/j.physrep. 2004.03.002 .[47] B. Smits, L. G. B. Litjens, and M. F. Somers. Ac-curate description of the quantum dynamical surface temperature effects on the dissociative chemisorption of H2 from Cu(111). The Journal of Chemical Physics ,156(21):214706, 2022. doi:10.1063/5.0094985 .[48] M. F. Somers. Six-Dimensional Quantum Dynamics of Dissociative Chemisorption of Hydrogen on Metal Surfaces . PhD thesis, Leiden University, Leiden, The Netherlands, 2004. URL: https://hdl.handle.net/ 1887/3250648 .[49] M. P. Harrigan, T. Khattar, C. Yuan, A. Peduri, N. Yosri, F. D. Malone, R. Babbush, and N. C. Rubin. Expressing and analyzing quantum algorithms with Qualtran, 2024. 
+
+arXiv:2409.04643 .[50] https://github.com/quantumlib/Qualtran/tree/ main/kickmix .[51] https://github.com/EugeneLIU2000/ qualtran-crp-propagator .[52] D. W. Berry, C. Gidney, M. Motta, J. R. McClean, and R. Babbush. Qubitization of arbitrary basis quan-tum chemistry leveraging sparsity and low rank fac-torization. Quantum , 3:208, 2019. doi:10.22331/ q-2019-12-02-208 .[53] J. Dutta, S. Mandal, S. Adhikari, P. Spiering, J. Meyer, and M. F. Somers. Effect of surface temperature on quan-tum dynamics of H 2 on Cu(111) using a chemically accu-rate potential energy surface. The Journal of Chemical Physics , 154(10):104103, 2021. doi:10.1063/5.0035830 .[54] B. Smits and M. F. Somers. The quantum dynamics of H2 on Cu(111) at a surface temperature of 925 K: Com-paring state-of-the-art theory to state-of-the-art experi-ments. The Journal of Chemical Physics , 157(13):134704, 2022. doi:10.1063/5.0112036 .[55] M. K. Sah, K. Naskar, S. Adhikari, B. Smits, J. Meyer, and M. F. Somers. On the quantum dynamical treatment of surface vibrational modes for reactive scattering of H 2
+
+from Cu(111) at 925 K. The Journal of Chemical Physics ,161(1):014306, 2024. doi:10.1063/5.0217639 .[56] B. Smits, M. K. Sah, K. Naskar, S. Adhikari, J. Meyer, and M. F. Somers. Reactive scattering of H2 on Cu(111) at 925 K: Effective Hartree potential vs sud-den approximation. The Journal of Chemical Physics ,161(15):154702, 2024. doi:10.1063/5.0231559 .[57] J. Behler and M. Parrinello. Generalized neural-network representation of high-dimensional potential-energy sur-faces. Physical Review Letters , 98(14):146401, 2007. 
+
+doi:10.1103/PhysRevLett.98.146401 .[58] B. Jiang and H. Guo. Permutation invariant polynomial neural network approach to fitting potential energy sur-faces. The Journal of Chemical Physics , 139(5):054112, 2013. doi:10.1063/1.4817187 .[59] I. Batatia, D. P. Kov´ acs, G. N. C. Simm, C. Ort-ner, and G. Cs´ anyi. MACE: Higher order equivariant message passing neural networks for fast and accurate force fields. In Advances in Neural Information Pro-cessing Systems , volume 35, pages 11423–11436, 2022. 
+
+doi:10.52202/068431-0830 .[60] R. Drautz. Atomic cluster expansion for accurate and transferable interatomic potentials. Physical Review B ,99(1):014104, 2019. doi:10.1103/PhysRevB.99.014104 .[61] M. E. S. Morales, P. C. S. Costa, G. Pantaleoni, D. K. Burgarth, Y. R. Sanders, and D. W. Berry. Selection and improvement of product formulae for best performance of quantum simulation. Quantum Information and Compu-tation , 25(1):1–35, 2025. doi:10.2478/qic-2025-0001 .13 
+
+Appendix A: Quantum Subroutine Cost 1. Basic subroutines 
+
+This subsection collects the reversible arithmetic and fault-tolerant primitives used in the kinetic and potential prop-agators. All non-Clifford costs are Toffoli counts, in which controlled swaps and temporary logical-AND gates [38] count as one Toffoli each, while the measurement-based uncompu-tation of a temporary AND is Clifford. 
+
+a. Phase kickback 
+
+We use a reusable b-qubit phase-gradient state 
+
+|ψb⟩ = 2 −b/ 22b−1X
+
+> x=0
+
+e−2πix/ 2b
+
+|x⟩ , (A1) for which subtraction of an integer c modulo 2b applies the phase e−2πic/ 2b
+
+while returning the gradient state un-changed [11, 62]. Its k most significant qubits form |ψk ⟩, so one register of the largest required width serves all phase ad-ditions, and we leave its one-time preparation out of the cost and error budgets. For an exactly represented signed r-bit integer payload p =Pr−1 
+
+> j=0
+
+pj wj , with the sign bit assigned its negative binary weight, and a target phase e−iαp , precompute 
+
+cj = round 
+
+ αw j 2b
+
+2π
+
+
+
+(mod 2 b). (A2) Since each rounding shifts the phase by at most π2−b, con-trolled subtraction of cj for each set payload bit implements the target phase with operator-norm error at most 
+
+ϵphase ≤ rπ 2−b. (A3) A width b = ⌈log 2(πr/ϵ phase )⌉ is therefore sufficient, at an online cost of at most r C cADD (b) Toffoli gates. The phys-ical scale multiplying the payload is absorbed entirely into the classically precomputed constants cj . This is the bitwise form of the basic phase-kickback construction described in Ref. [40]. 
+
+b. Quantum Fourier transform 
+
+We use the fault-tolerant approximate QFT [39] in the form of Theorem A.2 of Ref. [40], with the more conservative width of Eq. (A5). Let UQFT denote the ideal n-qubit QFT and let eUQFT be its implementation, with error measured in the operator norm, 
+
+eUQFT − UQFT ≤ ϵ. (A4) The construction applies the controlled rotations by an-gles 2 π/ 2k as additions into the phase-gradient register of Sec. A 1 a and drops the rotations with k > b QFT , where 
+
+bQFT = min 
+
+
+
+n − 1,
+
+
+
+log 2
+
+4πn ϵ
+
+ 
+
++ 1 . (A5) Dropping a controlled rotation by 2 π/ 2k changes the operator by at most 2 π/ 2k in norm, so the dropped rotations contribute less than 2 πn 2−bQFT ≤ ϵ/ 4. Its Toffoli cost satisfies 
+
+CQFT (n, ϵ ) ≤ 2n bQFT − 1, (A6) and a conservative auxiliary-width bound is 
+
+QQFT = 3 bQFT − 1. (A7) For the benchmark, Eq. (A5) saturates at bQFT = n, as the finest rotation of an n-qubit QFT is 2 π/ 2n, and the online transform is exact on an exact phase-gradient state. In this regime our implementation applies all controlled rotations conditioned on qubit i ∈ { 1, . . . , n − 1} as a single controlled addition of the i preceding qubits into the leading i + 1 qubits of the phase-gradient register, at a cost of 2( i − 1) Toffoli gates, so that one transform costs 
+
+CQFT (n) = ( n − 1)( n − 2) , (A8) that is, 72 Toffoli gates at n = 10. The bound of Eq. (A6), 2n(n − 1) = 180, is larger because it charges every qubit a full (bQFT − 1)-bit controlled addition. 
+
+c. Addition and subtraction 
+
+Additions use the temporary-AND ripple-carry adder of Ref. [38], which costs C(0) ADD (m) = m − 1 Toffoli gates for an 
+
+m-bit addition with zero carry-in and C(c)ADD (m) = m with a preserved carry-in. Binary shifts, wire relabelling, sign copy-ing, and conditional bit complementation are Clifford. A controlled add–subtract operation adds B to A if a control bit c is one and subtracts it if c is zero. Since A − B ≡
+
+A + B + 1 (mod 2 m), where B complements every bit of B,it is an addition in which, for c = 0, CNOTs complement the addend and set the carry-in to one, so it costs at most 
+
+C(c)ADD (m) = m Toffoli gates, and the implementation uses 
+
+m − 1. We count the conversion of a signed n-bit value to a magni-tude copy as 
+
+CABS (n) = n, QABS (n) ≤ n, (A9) and a controlled subtraction of a classical constant from a 
+
+b-bit phase-gradient register as 
+
+CcADD (b) = b, QcADD (b) ≤ 2b, (A10) which the implementation realizes with b − 1 Toffoli gates. 
+
+d. Squaring 
+
+Squaring follows the reversible construction of Ref. [13]. For an unsigned n-bit integer, 
+
+CSQU (n) = n(n − 1) , QSQU (n) = n(n − 1) , (A11) where QSQU denotes the reusable auxiliary workspace. 14 
+
+e. Truncated multiplication 
+
+A truncated schoolbook multiplier adds one shifted copy, or row, of one factor for each set bit of the other and clips each row to the bits that can reach the retained output [63, 64]. We apply every row by a controlled add–subtract operation (Sec. A 1 c), which costs no more than an ordinary addition, and remove the resulting known offset with two uncontrolled additions. All multiplications in this work use this construc-tion. 
+
+Lemma 2 (Truncated multiplication) . Let x, y ∈ [0 , 1) be unsigned fixed-point registers with nx and ny fractional bits, 
+
+1 < n x ≤ ny , let nx ≤ l ≤ ny , and let q = min( nx, l −
+
+1) . There is an out-of-place reversible circuit that preserves its inputs, leaves no garbage, and outputs an unsigned l-bit integer bp with 
+
+xy − 2−l bp ≤ (q + 1)2 −l. (A12) 
+
+It uses 
+
+CMUL (nx, n y , l ) = q(l + 2) − q(q + 1) 2 + 2 l + 1 (A13) 
+
+Toffoli gates and at most QMUL (l) = l + 1 temporary qubits. Proof. Write x = Pnx 
+
+> i=1
+
+xi2−i and 2 ly = L + δ with L = ⌊2ly⌋
+
+and 0 ≤ δ < 1. Rows with i ≥ l vanish, so with the clipped rows ri = ⌊L/ 2i⌋ the truncated product is P = Pqi=1 xiri.Each active row satisfies 0 ≤ 2ly/ 2i − ri < 1, and for nx = l
+
+the bit xl adds less than one more unit, so 
+
+xy = 2 −lP + D, 0 ≤ D < (q + 1)2 −l. (A14) The row controlled by xi adds ri if xi = 1 and subtracts it if 
+
+xi = 0, so the accumulator holds 
+
+S =
+
+> q
+
+X
+
+> i=1
+
+(2 xi − 1) ri = 2 P − R, R =
+
+> q
+
+X
+
+> i=1
+
+ri. (A15) A set bit of L at position j ≥ q contributes 2 j − 2j−q to R
+
+and one at j < q contributes 2 j − 1, so R = R0 − h, where 
+
+R0 = L − ⌊ L/ 2q ⌋ and h is the number of set bits among the lowest q bits of L. The circuit adds R0, by adding L
+
+and subtracting ⌊L/ 2q ⌋, and drops the least significant bit of 
+
+S + R0 = 2 P + h, which gives bp = P + ⌊h/ 2⌋. Hence xy −
+
+2−l bp = D − 2−l⌊h/ 2⌋, with the first term in [0 , (q + 1)2 −l) and the second in [ −⌊ q/ 2⌋2−l, 0], which proves Eq. (A12). The dropped bit h mod 2 is the parity of the lowest q bits of L and is erased with CNOT gates, and the temporary logical-AND gates are erased by measurement, so no garbage remains. With the rows applied in the order q, . . . , 1, row i fits in a two’s-complement window of width mi = l − i + 2, since P 
+
+> k≥i
+
+rk < 2l−i+1 , and costs mi Toffoli gates (Sec. A 1 c). The rows thus cost Pqi=1 mi = q(l + 2) − q(q + 1) /2, and in the ( l + 1)-bit accumulator adding L costs l and subtracting 
+
+⌊L/ 2q ⌋ costs l + 1, which gives Eq. (A13). The widest register has l + 1 bits. For signed operands we wrap the unsigned core with magni-tude conversions of the factors and a final sign application, and count 
+
+CsMUL (nx, n y , l ) = CMUL (nx, n y , l ) + nx + ny + l, QsMUL (nx, n y , l ) ≤ QMUL (l) + nx + ny + l. (A16) When one factor is nonnegative, as for the Horner local co-ordinates a, b ∈ [0 , 1), only the other factor and the output need sign handling, and 
+
+CsuMUL (nu, n s, l ) = CMUL (nu, n s, l ) + ns + l, QsuMUL (nu, n s, l ) ≤ QMUL (l) + ns + l. (A17) 
+
+f. Non-restoring division 
+
+Non-restoring division computes a quotient bit by bit using additions and subtractions. We use the following adaptation of the reversible constructions of Refs. [65, 66] to evaluate the direction cosines of the coordinate transform. 
+
+Lemma 3 (Non-restoring division, adapted from [66]) . Let 
+
+a = 2 −nA and b = 2 −nB be unsigned fixed-point inputs with 
+
+n fractional bits and integer payloads 0 ≤ A < B , so that 
+
+a/b ∈ [0 , 1) . Run as a fractional quotient-bit generator, the non-restoring divider returns the n-bit quotient 
+
+bq = 2 −n j
+
+2n ab
+
+k
+
+, (A18) 
+
+with one-sided truncation error 
+
+0 ≤ ab − bq < 2−n. (A19) 
+
+The forward divider uses 
+
+CDIV (n) = n2 + 4 n + 1 (A20) 
+
+Toffoli gates and 5n + 6 qubits. Proof. The recurrence is binary long division of the scaled dividend 2 nA by B. Its n quotient-generation iterations with an ( n + 1)-bit add–subtract operation and a final remainder-restoration step return bQ = ⌊2nA/B ⌋ with remainder R =2nA − B bQ, 0 ≤ R < B , so that 
+
+ab = 2 −n bQ + R
+
+2nB = bq + R
+
+2nB , (A21) and R/ (2 nB) ∈ [0 , 2−n) gives Eq. (A19). The ripple-carry realization of Ref. [66] implements the iterations with the for-ward count of Eq. (A20). The forward pass leaves the remain-der alongside bq; copying the quotient and running the divider in reverse erases the remainder and workspace at the forward cost. The coordinate transform applies the divider to magnitudes with |a| ≤ b, where b vanishes at the poles of the molecular axis. A total version therefore divides |a| by b, returns exactly one when |a| = b > 0 with one additional integer bit, returns zero when b = 0, and restores the sign of a by conditional two’s-complement negation. 
+
+g. Quantum read-only memory 
+
+QROM loads classically precomputed data coherently, in par-ticular the spline coefficients and the trigonometric tables used by the potential propagator. Lookups use the blocked QROM construction of Ref. [52], which trades auxiliary qubits 15 
+
+for a reduced Toffoli count. For a table of D addresses con-taining w-bit words, the combined cost of the forward lookup and of its measurement-based uncomputation is 
+
+CQROM (D, w ; κ, κ ′) ≤
+
+ Dκ
+
+
+
++ w(κ − 1) +
+
+ Dκ′
+
+
+
++ κ′,
+
+(A22) where κ and κ′ are powers of two between 1 and D. The endpoint κ = 1 corresponds to the ordinary unary-iteration lookup of Ref. [37]. The corresponding reusable workspace, excluding the address and output registers, is 
+
+QQROM = ( κ − 1) w +
+
+
+
+log 2
+
+ Dκ
+
+ 
+
++ κ′ +
+
+
+
+log 2
+
+ Dκ′
+
+ 
+
+.
+
+(A23) The first two terms of Eq. (A22) describe the forward lookup. For κ > 1, the lookup also leaves κ − 1 unselected words in auxiliary registers, which are erased together with the se-lected word. The last two terms describe the erasure. Aloaded word that is no longer needed is erased by measur-ing each of its qubits, together with the unselected words, in the X basis. Every outcome one leaves a sign that depends on the stored data at the current address, and these signs are removed by a second, phase-only lookup that applies the clas-sically computed parity of the measured bits. The outcomes are random, but after this correction the erasure is exact for every outcome, so the lookup and its erasure together act as the intended unitary on the remaining registers. The erasure cost therefore depends only on the number of addresses, and choosing κ′ ≈ √D gives about 2 √D Toffoli gates. Tables indexed by the same address can be merged into one table whose words concatenate the individual words. The address-dependent terms of Eq. (A22) are then paid once for the merged table, while only the word-dependent term grows with the total width. The benchmark circuit uses this batch-ing for the residual channels: all channels share the same spline-cell and Z sub-cell address, so the words of up to six channels are loaded together with κ = 1 from a table of 
+
+D = 2 12 rows. 
+
+2. Kinetic operator 
+
+For each Cartesian register, the QFT maps the position reg-ister to momentum space. The signed momentum index is converted reversibly to its magnitude, squared exactly, and used to control a sequence of classically precomputed modu-lar additions into a phase-gradient register. The square and the magnitude are then uncomputed before the inverse QFT. Since the six one-dimensional kinetic terms commute, the same arithmetic workspace is reused for all six registers. 
+
+Proposition 4 (Kinetic propagator) . Consider one kinetic propagation of duration τ and target operator-norm imple-mentation error ϵT , and assign ηT = ϵT /18 to each forward QFT, kinetic phase, and inverse QFT on the six Cartesian registers. With the phase-gradient width 
+
+bT = max 
+
+
+
+1,
+
+
+
+log 2
+
+2πn ηT
+
+ 
+
+, (A24) 
+
+the propagator uses 
+
+CT (ϵT , τ ) ≤ 6
+
+h
+
+2 CABS (n) + 2 CSQU (n)+ 2 n C cADD (bT ) + 2 CQFT (n, η T )
+
+i (A25) 
+
+Toffoli gates and, besides the six Cartesian system registers, at most 
+
+QT ≤ max {bT , b QFT }
+
++ max 
+
+n
+
+2bQFT − 1, n + QABS (n),
+
+3n + QSQU (n), 3n + QcADD (bT )
+
+o (A26) 
+
+qubits. Proof. We adapt the construction of Lemma 1 of Ref. [40]. The QFT momentum index q ∈ {− 2n−1, . . . , 2n−1 − 1} is stored in n-bit two’s-complement form. Its magnitude |q| is copied reversibly into a separate n-bit register, which needs all n bits because the Nyquist value q = −2n−1 has magnitude 2n−1, and is squared exactly into a 2 n-bit register (Sec. A 1 d). For particle α ∈ { A, B }, let Kα = (2 π/L )2/(2 mα) and write 
+
+q2 = P2n−1 
+
+> j=0
+
+zj 2j . For each bit j we precompute the integer 
+
+cαj nearest to τ K α2j+bT /2π,
+
+cαj − τ K α 2j+bT
+
+2π ≤ 12 , (A27) and subtract it modulo 2 bT from the phase-gradient register conditioned on zj . By Eq. (A3) with r = 2 n, the phase error of one Cartesian factor is at most 2 πn 2−bT ≤ ηT , and each QFT has error ηT by Eq. (A5), so the eighteen errors add to at most ϵT . The factors of two in Eq. (A25) account for com-putation and uncomputation, and the 2 n controlled subtrac-tions correspond to the bits of the square. In Eq. (A26), the 3n terms contain the magnitude and square registers, and the QFT and the kinetic phase share one phase-gradient register, whose leading bQFT qubits serve the QFT (Sec. A 1 a). For equal nuclear masses and equal box lengths, as in the H 2
+
+benchmark, the six prefactors Kα coincide and the kinetic phase depends only on the sum S = P6 
+
+> i=1
+
+q2 
+
+> i
+
+< 22n+1 . The implemented circuit therefore accumulates the six squares into one (2 n + 1)-bit register by five additions, applies a single phase load with 2 n + 1 controlled constant subtractions to 
+
+S, and reverses the additions and squares. This replaces the 12 n phase loads of Eq. (A25) by 2 n + 1, at the price of ten additions. 
+
+3. Coordinate transform 
+
+The potential propagator uses the center-of-mass coordi-nates ( X, Y, Z ), the bond length r, and the direction cosines (cos θ, sin θ, cos ϕ, sin ϕ), together with the spline address of (r, Z ) and the lattice phases ( u, v ) of the center of mass. These quantities are computed reversibly from the six Cartesian reg-isters, whose indices are first mapped to signed fixed-point words with nc = 16 fractional bits by a fixed affine map. For μ ∈ { X, Y, Z }, the first stage forms the center of mass and the half difference 
+
+μCOM = mA
+
+mA + mB
+
+μA + mB
+
+mA + mB
+
+μB , dμ = μB − μA
+
+2 .
+
+(A28) 16 
+
+For the homonuclear H 2 benchmark, the center of mass is the mean of the two positions, and both quantities require one addition and a binary shift per coordinate. The second stage computes the half magnitudes ˜ ρ = ( d2 
+
+> X
+
++
+
+d2 
+
+> Y
+
+)1/2 = ρ/ 2 and ˜ r = ( d2 
+
+> X
+
++ d2 
+
+> Y
+
++ d2 
+
+> Z
+
+)1/2 = r/ 2. On a uniform grid every dμ is an integer multiple of a fixed power of two, so the sums of squares are exact integers. We square the magnitudes of the dμ (Sec. A 1 d), add the squares, and apply the reversible non-restoring integer square root [67]. For an unsigned 2 m-bit integer N it returns ⌊√N ⌋ without rounding error, determining root bit k by one add–subtract on a signed ( k + 4)-bit partial remainder, so CISQRT (m) ≤Pmk=1 (k +4) = m(m+9) /2. After a shift to nc fractional bits, ˜ρ and ˜ r are therefore the exact floors of the true magnitudes at resolution 2 −nc . The factor of two between ˜ r and r cancels in the direction cosines and is absorbed into the spline address. The third stage computes the four direction cosines cos θ = dZ
+
+˜r , sin θ = ˜ρ
+
+˜r , cos ϕ = dX
+
+˜ρ , sin ϕ = dY
+
+˜ρ (A29) with the total bounded divider of Sec. A 1 f. A flag marks the pole ˜ ρ = 0, where it sets (cos ϕ, sin ϕ) = (1 , 0). The forward cost Cfwd  
+
+> VT
+
+of the transform is O(n2 
+
+> c
+
+) Toffoli gates, dominated by the two square roots and the four divisions, and its benchmark value is listed in Table III. Its outputs and remainders, QVT qubits in total, are retained until the reverse circuit uncomputes them. 
+
+4. Potential operator 
+
+The CRP potential is written as 
+
+V (rA, rB ) = SA(rA) + SB (rB ) + 
+
+> K
+
+X
+
+> k=1
+
+Ik (r, Z ) Bk (X, Y, θ, ϕ ).
+
+(A30) Each residual channel is evaluated sequentially: the spline factor Ik and basis factor Bk are computed, multiplied, con-verted into a phase, and then uncomputed before the next channel is processed. 
+
+a. Spline interpolation 
+
+Each Ik (r, Z ) is represented by a bicubic spline on D =2mr +mZ spline cells. The leading mr and mZ bits select the cell, and the remaining bits define the local coordinates 
+
+a = 2 −(n−mr )ur and b = 2 −(n−mZ )uZ in [0 , 1), a bit sep-aration without gate cost. The fixed linear transformation between the classical CRP cuts is performed in preprocess-ing [8], so for each channel and cell ( i, j ) we store directly the transformed bicubic coefficients d(k,ij ) 
+
+> pq
+
+.To obtain uniformly bounded arithmetic operands, we sep-arate the physical scale of each channel from its normal-ized spline and basis factors. For each nonzero channel, let 
+
+ζk = max i,j 
+
+P3 
+
+> p,q =0
+
+|d(k,ij ) 
+
+> pq
+
+| and βk = 2 max {0,⌈log 2 sup |Bk |⌉} ,with the supremum over ( X, Y, θ, ϕ ). The normalized factors ¯d(k,ij ) 
+
+> pq
+
+= d(k,ij )
+
+> pq
+
+ζk
+
+, ¯Ik = Ik
+
+ζk
+
+, ¯Bk = Bk
+
+βk
+
+(A31) satisfy | ¯Ik | ≤ 1, since a, b ∈ [0 , 1), and | ¯Bk | ≤ 1, and Ik Bk =
+
+γk ¯Ik ¯Bk with the physical channel scale γk = ζk βk . These constants are computed classically, and because βk is a power of two, the normalization of the basis factor is a fixed-point alignment without Toffoli cost. For the selected cell, the normalized interpolant is evaluated in nested Horner form, ¯Ik = (( e3a + e2)a + e1)a + e0,ep = (( ¯dp3b + ¯dp2)b + ¯dp1)b + ¯dp0. (A32) The sixteen signed coefficients are loaded together as one 16( F +1)-bit QROM word, and the evaluation requires twelve multiplications by b, three by a, and fifteen additions, each costing lI Toffoli gates on an ( lI + 1)-bit signed accumulator. The coefficients and Horner workspace are retained until the channel phase has been applied, after which the arithmetic is reversed and the QROM word is uncomputed, so the clean per-channel spline cost is 
+
+CBicubic = CQROM 
+
+ D, 16( F + 1); κ, κ ′
+
++ 2 
+
+h
+
+3 CsuMUL (n − mr , l I , l I )+ 12 CsuMUL (n − mZ , l I , l I ) + 15 lI
+
+i
+
+.
+
+(A33) For an out-of-place Horner schedule, a conservative workspace bound is 
+
+QBicubic ≤ QQROM 
+
+ D, 16( F + 1); κ, κ ′
+
++ 16( F + 1) + 16( lI + 1) , (A34) where the last term contains the retained Horner interme-diates and a signed–unsigned multiplier workspace allowance. The fixed-point value e¯Ik returned by the circuit satisfies |e¯Ik −
+
+¯Ik | ≤ 16 ×2−F +15( s+1)2 −lI with s = max {n−mr , n −mZ }.Alternatively, the coefficients ep of Eq. (A32) can be tabulated at sub-cell points of b, with linear slopes in the remaining bits (Sec. III B). This replaces most of the arithmetic by table lookup, and the interpolation error is included in the deviation measured in Sec. IV B. 
+
+b. Basis functions 
+
+The K normalized basis factors ¯Bk of Eq. (A31) share the same lateral and angular primitives, which are computed once and reused while the channels are streamed. For the C3v
+
+H2/Cu(111) benchmark, Appendix C gives the twenty-nine basis functions and the explicit lateral interpolation template. The shared schedule contains two sine–cosine evaluations of the lattice phases u and v and fifty-three signed live-value mul-tiplications. The interpolation matrix of Appendix C has a common factor that is absorbed into the classical channel nor-malization, after which its only non-power-of-two irrational factors are three √3 scalings. The scaled quantity √3F11 is formed directly from √3F6 using the same final product as 
+
+F11 , so no fourth √3 multiplication is required. Counting a fixed lB -bit quantum–classical multiplication conservatively as lB (lB − 1) Toffoli gates gives 
+
+CC3v
+
+> const
+
+(lB ) = 3 lB (lB − 1) . (A35) A direct enumeration of the lateral rows, angular cache, shifted copy sums, and twenty-nine channel expressions gives 17 
+
+fewer than 320 fixed-width additions or subtractions, which we charge at the full signed word width lB + 2, 
+
+CC3v 
+
+> lin
+
+(lB ) ≤ 320( lB + 2) . (A36) Binary rescalings and sign changes are Clifford and are not charged. The sines and cosines of the lattice phases are read from a quarter-wave table, which, unlike an iterative CORDIC eval-uation [68, 69], retains no iteration history. Let an angle be stored in turns, t ∈ [0 , 1), and truncated to its b leading bits. The two leading bits select the quadrant, and the remaining 
+
+b − 2 bits address a table of 2 b−2 pairs (cos 2 πt ′, sin 2 πt ′) for 
+
+t′ in the first quadrant, rounded to the output precision. The other quadrants follow by a controlled swap of the two out-puts and conditional two’s-complement negations controlled by the quadrant bits. The table is loaded with a blocked lookup (Sec. A 1 g), copied into the output words, and erased by measurement. For outputs with f fractional bits, the table rounding and the angle truncation bound the error of the co-sine and of the sine by 2 −f −1 + 2 π 2−b. One such sine–cosine producer costs CSC Toffoli gates, those of one lookup over 2b−2 addresses plus O(f ) for the quadrant routing. The forward shared-basis cost is therefore 
+
+Cfwd  
+
+> B
+
+≤ 2 CSC + 53 CsMUL (lB , l B , l B )+ CC3v
+
+> const
+
+(lB ) + CC3v 
+
+> lin
+
+(lB ), (A37) and the clean compute–use–uncompute cost is 
+
+CB ≤ 2Cfwd  
+
+> B
+
+. (A38) At a uniform width lB = 16, one signed multiplication costs 
+
+CsMUL (16 , 16 , 16) = 231, and the multiplications dominate Eq. (A37). The persistent cache contains eleven lateral and ten angular words, and charging six additional ( lB + 2)-qubit words for the streamed assembly gives 
+
+QB = 27( lB + 2) , (A39) which excludes the transient space of the producers them-selves. Denote the normalized fixed-point basis output by 
+
+e¯Bk .
+
+c. Channel product and phase kickback 
+
+For each residual channel, the normalized interpolated and basis factors are combined into the truncated signed fixed-point product 
+
+bPk = Trunc lP
+
+e¯Ik e¯Bk
+
+
+
+, (A40) retaining lP fractional bits. Because | ¯Ik |, | ¯Bk | ≤ 1, the ideal product lies in [ −1, 1], so pk = 2 lP bPk is a signed integer pay-load of rP = lP + 1 bits. The channel phase e−iτ γ k bPk is ap-plied by the exact-payload construction of Sec. A 1 a, with the physical scale γk absorbed into the phase constants. A width 
+
+bk = ⌈log 2(πr P /ϵ k )⌉ therefore suffices for a per-channel error 
+
+ϵk , and the clean product-and-phase cost is 
+
+Cprod+phase ,k ≤ 2 CsMUL (lI , l B , l P ) + rP CcADD (bk ),
+
+(A41) with the additional workspace 
+
+Qprod+phase ,k ≤ rP + max 
+
+n
+
+QsMUL (lI , l B , l P ),bk + QcADD (bk )
+
+o
+
+.
+
+(A42) An alternative is the fused product–phase circuit, which never forms the product register. Combining Lemma 2 with phase kickback, it adds the rows of the product directly into the phase-gradient register. Suppose that one unit of the payload corresponds to 2 s gradient units, as arranged by the phase folding of Appendix A 6, and let N = S + R0 be the integer accumulated by the rows and corrections of Lemma 2 applied to the magnitudes of the two factors, whose product has sign 
+
+σ ∈ {± 1}. Since the lemma gives bp = ( N − h0)/2 with the parity h0 = N mod 2, the required phase subtraction is 
+
+g 7 −→ g − σ 2s−1 (N − h0) (mod 2 b) (A43) on the computational-basis value g of the gradient register. Each row and correction term of N is therefore added to or subtracted from the gradient register at bit offset s − 1, with its direction set by σ, and the parity contributes one further controlled ±1. Bits above position b change the phase only by whole turns, so these operations act on the b − s + 1 most significant gradient bits only, and no product register has to be formed or uncomputed. It computes the same phase as the separate product, phase load, and inverse product whenever the product does not saturate, and for the channels of Sec. IV it costs 287 to 336 instead of 655 to 660 Toffoli gates. 
+
+d. Atom–surface terms 
+
+Each atom–surface correction has the modal form of Eq. (20), with K′ = 10 for the C3v benchmark. The ten lateral interpo-lation sites and modes are those of the H 2/Cu(111) CRP sur-face of Ref. [47]. The fixed site-to-mode interpolation matrix is absorbed classically into the one-dimensional spline coeffi-cient tables, so the online circuit evaluates the ten symmetry-adapted lateral modes rather than a dense interpolation ma-trix. The channels are normalized as the residual ones, with 
+
+ζS 
+
+> α,k ′
+
+= max i
+
+P3 
+
+> p=0
+
+|d(α,k ′,i ) 
+
+> p
+
+| over the four cubic coefficients of spline cell i, a power-of-two bound βS 
+
+> k′
+
+on |BS 
+
+> k′
+
+|, and the physical scale γα,k ′ = ζS 
+
+> α,k ′
+
+βS 
+
+> k′
+
+, so that |¯Iα,k ′ |, | ¯BS 
+
+> k′
+
+| ≤ 1. A one-dimensional cubic spline with DS spline cells in Zα is evaluated like the residual splines with four coefficients in-stead of sixteen. Its clean cost C(1 D)Spline and workspace Q(1 D)Spline 
+
+therefore follow from Eqs. (A33) and (A34) with ( D, κ, κ ′) →
+
+(DS , κ S , κ ′S ), the factor 16 replaced by 4, and the bracket of Eq. (A33) replaced by 3 CsuMUL (n − mZ , l I , l I ) + 3 lI .The atom modes must be evaluated at ( Xα, Y α) rather than reused from the molecular center of mass. Two sine–cosine lookups and at most two signed multiplications and two ad-ditions per mode give CS 
+
+> lat
+
+≤ 2CSC + 20 CsMUL (lB , l B , l B ) + 20( lB + 2). The ten modal outputs are cached and selected directly by the streamed channels, which requires at most 
+
+QS 
+
+> lat
+
+≤ 16( lB + 2) qubits after their producers have returned. Channel ( α, k ′) forms bPα,k ′ = Trunc lP (e¯Iα,k ′ e¯BS 
+
+> k′
+
+) and ap-plies its phase as in Sec. A 4 c, with width bα,k ′ =
+
+⌈log 2(πr P /ϵ α,k ′ )⌉, so its clean cost is 
+
+CS,k ′ ≤ C(1 D)Spline + 2 CsMUL (lI , l B , l P ) + rP CcADD (bα,k ′ ).
+
+(A44) 18 
+
+The complete clean cost for both atom–surface corrections is 
+
+CS = X
+
+> α∈{ A,B }
+
+2CS 
+
+> lat
+
++
+
+> K′
+
+X
+
+> k′=1
+
+CS,k ′
+
+ . (A45) Since the channels are streamed, their workspace is reused: 
+
+QS ≤ QS 
+
+> lat
+
++ Q(1 D)Spline + Qprod+phase . (A46) 
+
+e. CRP potential propagator 
+
+Combining the preceding components gives the complete po-tential propagator of Fig. 3. The fixed-point arithmetic de-fines the surrogate potential 
+
+eV (rA, rB ) = 
+
+> K
+
+X
+
+> k=1
+
+γk bPk + X
+
+> α∈{ A,B }
+> K′
+
+X
+
+> k′=1
+
+γα,k ′ bPα,k ′ , (A47) whose ¯K = K + 2 K′ channel values are the fixed-point prod-ucts of Secs. A 4 c and A 4 d. Every bPk and bPα,k ′ is a function of the Cartesian grid indices, so eV is diagonal in the position basis, and its deviation δV = ∥ eV −V ∥∞ from the fitted poten-tial, Eq. (19), is fixed by the coordinate, interpolation, basis, and product precisions. Let eUV (τ ) denote the unitary imple-mented by the circuit of Fig. 3 for a potential step of duration 
+
+τ , acting on the system register with clean work registers and an exact phase-gradient state. 
+
+Proposition 5 (CRP potential propagator) . For a potential step of duration τ > 0 and a target error ϵV > 0, choose the phase-gradient width 
+
+bV =
+
+
+
+log 2
+
+πr P ¯KϵV
+
+
+
+. (A48) 
+
+Then the circuit of Fig. 3 implements 
+
+eUV (τ ) − e−iτ eV ≤ ϵV (A49) 
+
+using 
+
+CV (ϵV ) ≤ 2Cfwd  
+
+> VT
+
++ CB + CS
+
++
+
+> K
+
+X
+
+> k=1
+
+[CBicubic ,k + Cprod+phase ,k ] (A50) 
+
+Toffoli gates and at most 
+
+QV ≤ 6n + QVT
+
++ max 
+
+(
+
+QB + max  
+
+> k
+
+[QBicubic ,k + Qprod+phase ,k ] , Q S
+
+)
+
+(A51) 
+
+logical qubits, with the component costs and workspaces of Secs. A 3–A 4 d evaluated at the common width bk = bα,k ′ =
+
+bV .Proof. Error. The circuit of Fig. 3 consists of reversible arith-metic, lookups with their erasures, and the ¯K channel phases of steps 5 and 12. The arithmetic of steps 1, 2, 5, and 11 is exact on its fixed-point inputs and is reversed in steps 6, 8, 9, and 13. The lookups of steps 4 and 12 load classical words exactly, and their measurement-based erasures return the loaded registers to |0⟩ exactly after the phase fix-up of Sec. A 1 g. The only approximation is therefore in the channel phases. Channel k applies e−iτ γ k bPk by the exact-payload con-struction of Sec. A 1 a to the payload pk = 2 lP bPk , with the rP
+
+constants τ γ k 2j−lP rounded to integer multiples of 2 π2−bV ,and the atom channels ( α, k ′) are treated in the same way. By Eq. (A3), the implemented diagonal unitary of one channel differs from the exact one by at most ϵch = πr P 2−bV ≤ ϵV / ¯K
+
+in operator norm, where the inequality is Eq. (A48). Write 
+
+eUV (τ ) as the ordered product of the exact reversible maps and the ¯K implemented channel unitaries, and e−iτ eV , extended by the identity on the clean work registers, as the same prod-uct with the exact channel unitaries. The telescoping bound 
+
+∥ Q 
+
+> j
+
+fWj − Q 
+
+> j
+
+Wj ∥ ≤ P 
+
+> j
+
+∥fWj − Wj ∥ for unitaries Wj and fWj
+
+then gives ∥ eUV (τ )−e−iτ eV ∥ ≤ ¯Kϵ ch ≤ ϵV , which is Eq. (A49). 
+
+Gate count. Steps 1 and 9 are the forward coordinate trans-form and its reverse, 2 Cfwd  
+
+> VT
+
+Toffoli gates (Sec. A 3). Steps 2 and 8 compute and erase the shared primitives, and the as-sembly of each e¯Bk from them is charged to the same term, 
+
+CB in Eq. (A38). For residual channel k, the lookup and era-sure of steps 4 and 7, the Horner evaluation of step 5, and its reversal in step 6 cost CBicubic ,k , Eq. (A33), and the prod-uct bPk with its phase costs Cprod+phase ,k , Eq. (A41), with 
+
+bk = bV . Steps 10–13 for the two atoms cost CS , Eq. (A45), with bα,k ′ = bV . Every step is executed as many times as the loops of Algorithm 1 prescribe, so the costs add to Eq. (A50). 
+
+Width. The channels are streamed: the work registers of channel k are returned in steps 6 and 7 before channel k + 1 starts, and the atom channels reuse the same space after step 9. During the residual loop, the live registers are the six n-bit system registers, the retained words of the coordi-nate transform, the cache of shared primitives, and the loaded words and work registers of one channel, including the phase-gradient register counted in Qprod+phase ,k . During the atom loop, they are the system registers and the registers counted in 
+
+QS . Taking the larger of the two live sets, and assuming that the producers of the cached coordinates and basis primitives release their transient work before the channels start, gives Eq. (A51), which is conservative for the atom loop because the coordinate words have been erased by then. 
+
+5. Full propagation 
+
+This appendix restates and proves Theorem 1, with N , ¯K, and 
+
+l as in Sec. III C and eH = ˆT + eV for the surrogate potential of Eq. (A47). All operator norms are taken on the system register with clean work registers and exact phase-gradient states. 
+
+Theorem 1 (Full propagation) . Let t = NT ∆t and ˆH =ˆT + ˆV , where ˆV is the finite-grid CRP potential of Eq. (4) .For any ϵ > 0, there is a quantum circuit that implements a unitary eU (t) with 
+
+eU (t) − e−i ˆHt ≤ t δ V + t ∆t2
+
+12 α2[ eV ] + ϵ, (21) 
+
+using 
+
+Csim = O NT
+
+"
+
+¯K
+
+
+
+n + l + log NT ¯Kϵ
+
+2
+
++ R
+
+#! 
+
+(22) 19 
+
+Toffoli gates and 
+
+Qsim = O
+
+
+
+¯K
+
+
+
+n + l + log NT ¯Kϵ
+
+ 
+
+(23) 
+
+logical qubits for a fixed surface symmetry, where δV is the PES representation error of Eq. (19) and R is the number of table rows read per potential call. Proof. Error. The circuit is the product formula of Eq. (10) with ˆV replaced by eV , built from the kinetic propagator eUT
+
+of Proposition 4 and the potential propagator eUV of Propo-sition 5. Adjacent kinetic half-steps are merged into one full step, since the duration of a kinetic step enters only its phase constants. This leaves NT potential steps, NT − 1 full kinetic steps, and two kinetic half-steps, and each of these 2 NT + 1 blocks is implemented to within ¯ ϵ = ϵ/ (2 NT +1), that is, with 
+
+ϵT = ϵV = ¯ ϵ.With the exact product formula ˆU2(t) =  e−i ˆT ∆t/ 2e−i eV ∆te−i ˆT ∆t/ 2NT (A52) for eH, the triangle inequality gives 
+
+eU (t) − e−i ˆHt ≤ eU (t) − ˆU2(t) + ˆU2(t) − e−i eHt 
+
++ e−i eHt − e−i ˆHt .
+
+(A53) (i) For unitaries Wj and fWj , ∥ Q 
+
+> j
+
+fWj − Q 
+
+> j
+
+Wj ∥ ≤ P 
+
+> j
+
+∥fWj −
+
+Wj ∥, so the first term is at most (2 NT + 1)¯ ϵ = ϵ.(ii) The second term is the product-formula bound below Eq. (11) with W = eV , namely t ∆t2α2[ eV ]/12. (iii) For Hermitian A and B, ∥e−iAt − e−iBt ∥ ≤ t ∥A − B∥,and eH − ˆH = eV − ˆV is diagonal in the position basis, so the third term is at most t δ V . Adding (i)–(iii) gives Eq. (21). 
+
+Gate count. Let 
+
+w = n + l + log 2
+
+NT ¯Kϵ . (A54) With ϵT = ϵV = ¯ ϵ and rP ≤ l + 1, Eqs. (A24) and (A48) give 
+
+bT , b V = O(w), independently of the magnitudes of ˆT and V ,and bQFT ≤ n by Eq. (A5). All coordinates lie in a box of 2 n
+
+grid spacings, and the spline, basis, and product words are normalized to magnitude at most one, so every register has 
+
+O(w) bits. A kinetic step costs O(n2 + nb T + nb QFT ) = O(w2) by Eq. (A25). In a potential step, the coordinate transform costs 
+
+O(w2), and the O( ¯K) shared primitives and lateral modes of a fixed surface symmetry cost O( ¯Kl 2) by Eq. (A13). Each of the ¯K channels costs O(nl + l2 + lb V ) = O(w2) by Eqs. (A33), (A41), and (A44). A lookup with κ = κ′ = 1 costs 2 D + 1 Toffoli gates for D
+
+rows, Eq. (A22), so the table reads of one potential step cost 
+
+O(R) with 
+
+R = KR I + 2 RS + RSC , (A55) where RI is the number of rows of the residual table, one per spline cell and Z sub-cell, RS that of each atom–surface table, and RSC that of the quarter-wave tables. Merging the lookups of consecutive residual channels replaces K by the number of batches. Summing over NT potential steps and 
+
+NT + 1 kinetic steps gives Eq. (22). 
+
+Width. The blocks run one after the other and return their work registers, so Qsim ≤ max {6n + QT , Q V } with QT and 
+
+QV from Eqs. (A26) and (A51). Forming the kinetic square by the row additions of Lemma 2 instead of the construction of Sec. A 1 d keeps the O(n2) gate cost with O(n) workspace, so 
+
+QT = O(w). In the potential block, the coordinate transform retains O(w) qubits, because its square roots and divisions keep only their remainders and result bits (Lemma 3). The caches hold O( ¯K) words of O(l) bits, a merged lookup loads 
+
+O( ¯K) such words with an O(w)-bit address, and one channel works on O(w) qubits. Hence QV = O( ¯Kw ), which gives Eq. (23). 
+
+6. Benchmark implementation details 
+
+a. Phase-gradient widths. The static PES discrepancy and the coherent circuit-implementation error are budgeted separately. For the repeated propagation circuit we take the benchmark tolerance ϵ = 10 −3, which is chosen independently of the 43 meV criterion for the PES. For the exact-payload phase construction of Sec. A 4 c, define in the saturated-QFT regime 
+
+ϵT (bT ) = 12 πn 2−bT , ϵV (bV ) = πr P ¯K 2−bV . (A56) For a second-order Trotter sequence with NT potential calls and NT + 1 kinetic calls, a sufficient global condition is 
+
+NT ϵV (bV ) + ( NT + 1) ϵT (bT ) ≤ ϵ. (A57) At n = 10, NT = 6000, rP = 17, and ¯K = 49, Eq. (A57) requires bV ≥ 34, and for bV = 34 it requires bT ≥ 35. These conditions are met by bV = 34 and bT = 36, for which the left-hand side of Eq. (A57) is 9 .47 × 10 −4. The addi-tional kinetic bit is a margin that costs one Toffoli gate per controlled constant subtraction and one qubit of the shared phase-gradient register. Varying ϵ by more than an order of magnitude changes the total propagation cost only at the percent level, because both widths enter logarithmically. 
+
+b. Phase folding. The implemented circuit keeps these register widths but replaces the per-bit constant subtractions of the potential by phase folding. For channel k, the target phase is e−2πic k pk /2b
+
+with b = bV , where pk is the signed in-teger payload and ck = αk 2b/(2 π) is the number of gradient units per payload unit. Writing 
+
+ck = fk 2sk , sk ∈ Z, 12 ≤ fk < 2, (A58) the mantissa fk is multiplied into the classical lookup data of channel k before rounding. The circuit therefore computes a payload p′ 
+
+> k
+
+≈ fk pk and applies its phase by the exact shifted subtraction 
+
+g 7 −→ g − 2sk p′ 
+
+> k
+
+(mod 2 b) (A59) on the computational-basis value g of the phase-gradient reg-ister. Payload bits above position b−sk contribute only whole turns, so a single ( b−sk )-bit subtraction suffices. Defining the surrogate channel through the payload actually computed, 
+
+eIk = 2π 2sk −b
+
+∆t p′ 
+
+> k
+
+, (A60) the potential propagator implements e−i∆t eV exactly on the phase-gradient state, so that its repeated implementation er-ror vanishes. The rounding introduced by folding fk into the tables belongs to the static discrepancy ∥ eV − V ∥∞, and the 20 
+
+precision tests of Sec. IV B evaluate exactly this surrogate. For the benchmark, the shifts sk range from 7 to 19 over the 49 channels. Because the folded phases are exact, bV no longer sets an error and only has to keep every shift sk nonnegative. 
+
+c. Kinetic phase. For the kinetic propagator, equal nu-clear masses and box lengths make the kinetic phase a func-tion of the sum S = P6 
+
+> i=1
+
+q2 
+
+> i
+
+< 221 of the six squared momen-tum indices. Each of the 21 bits of S controls the subtraction of a constant rounded to the nearest integer, so one kinetic call has operator-norm error ϵT ≤ 21 π 2−bT . At n = 10 the QFT keeps all rotations ( bQFT = n, Sec. A 1 b) and adds no rotation-truncation error. Without merging adjacent half steps, the NT Trotter steps contain 2 NT kinetic half steps, so that with bT = 36 and NT = 6000 
+
+ϵ ≤ 2NT · 21 π 2−36 ≈ 1.15 × 10 −5, (A61) well within the target. 
+
+d. Resource ledger. Table III gives the detailed resource ledger of the implemented step summarized in Sec. IV C, orga-nized by the blocks of Fig. 3. Its Toffoli column counts Toffoli gates, controlled swaps, and temporary AND operations, and measurements are listed separately. Daggered instances have their own widths and cache boundaries, so their costs do not apply uniformly to every channel or call of that class, and nested rows overlap and must not be summed. The coordi-nate row is forward only, while the potential and full-step rows include their complete cleanup, and the atom-channel stage excludes the preparation and erasure of its shared trigonomet-ric cache. The local peaks include each module’s interface and are scheduling upper estimates, rather than additive alloca-tions or minimum-width guarantees. The complete step con-tains 172 ,536 + 2 × 4,571 = 181 ,678 operations, and its peak includes the 60 system qubits and the 36-qubit phase-gradient register. One shot of NT = 6000 steps costs about 1 .1 × 10 9
+
+operations. Initial-state preparation adds less than 0 .5% (Ap-pendix B), and the terminal measurement adds none, because the dissociation test r > r cut is evaluated classically on the measured configuration. 
+
+Appendix B: State Preparation 
+
+The incoming wave packet is prepared once at the start of each shot. This appendix describes the preparation circuit and estimates its cost. The packet of Eq. (24) is loaded on the propagation grid G as 
+
+|ψ0⟩ = 1
+
+N0
+
+X
+
+> q∈G
+
+F (q) |q⟩ , N 20 = X
+
+> q∈G
+
+|F (q)|2, (B1) where q = ( rA, rB ) and F = Ae iφ is the product of the fac-tors of Table I. The circuit writes the magnitude A(q) into a register by reversible arithmetic, applies the phase φ(q) by phase kickback, and converts the magnitude into an ampli-tude. For the benchmark we take the ground-state packet at normal incidence, ν = 0, J = mJ = 0, kX = kY = 0, and 
+
+Z0 = 12 a0, with G0(Z) = exp −(Z − Z0)2/(4 σ2 
+
+> Z
+
+). Then Y00 
+
+is a constant and R0 has no node in the relevant interval, so that 
+
+A(q) ∝ G0(Z) R0(r), φ(q) = −kZ Z. (B2) One trial loading starts from the uniform superposition over 
+
+G, prepared by Hadamard gates, and proceeds in five stages. (i) The affine map and the first two stages of the coordinate transform of Sec. A 3 compute Z and r. The direction cosines are not needed for the ground rotational state. (ii) The envelopes G0(Z) and R0(r) are evaluated as one-dimensional cubic splines on 64 cells, each by a lookup of four coefficients and a Horner evaluation as in Sec. A 4 d. (iii) The unsigned truncated multiplier of Lemma 2 multi-plies the two nonnegative envelope values into an lA-bit magnitude eA(q), with lA = 16. (iv) The carrier phase is applied by one controlled constant subtraction from the shared phase-gradient register for each bit of Z (Sec. A 1 a). (v) The inequality test of Ref. [42] converts eA into an ampli-tude without computing a rotation angle. An lA-qubit ancilla is prepared in a uniform superposition, a flag records whether its value is smaller than eA(q), and af-ter Hadamard gates on the ancilla the branch with the flag set and the ancilla in |0⟩ has amplitude eA(q)/2lA .The arithmetic of stages (i)–(iii) is then reversed, which leaves the flagged branch proportional to |ψ0⟩.The flagged branch has a small weight, because the packet occupies a small part of the box. For a fixed box this weight is 
+
+psucc ≈ σZ
+
+√2π 4π R ∞ 
+
+> 0
+
+r2R0(r)2 dr L4α2 , (B3) where α = max r |R0(r)| bounds the loaded magnitude, and we take the conservative order-of-magnitude value p⋆ = 10 −5
+
+for the benchmark. Amplitude amplification [43] alternates the trial loading and its inverse with reflections about the uniform reference state and about the flagged subspace, and reaches the target after O(1 /√p⋆) calls of the trial loading, about 500 here. Because the preparation runs once per shot, its fixed-point and amplification errors are budgeted sepa-rately from the repeated propagation. One trial loading costs about 10 4 Toffoli gates, dominated by the coordinate transform, and the two reflections add about 150. The preparation therefore costs about 5 × 10 6 Toffoli gates and fewer than 1 ,100 logical qubits, below the peak of the propagation step. This is less than the cost of 30 Trotter steps and below 0 .5% of a shot, so we neglect the preparation in the resource estimate. 
+
+Appendix C: Basis-function index map for the C3v
+
+benchmark 
+
+Table V collects the twenty-nine basis functions of the C3v
+
+H2/Cu(111) benchmark in factored form, and the definitions below fix the lateral dictionary and copy-set conventions that enter that table. The interpolation template, including its configurations and basis functions, is that of the CRP sur-face of Ref. [47] and is not part of the quantum algorithm. The residual six-dimensional interpolation uses twenty-nine (u, v, θ, ϕ ) configurations distributed over six inequivalent lat-eral sites, and the three-dimensional atom–surface interpola-tion uses ten ( u, v ) sites. These configurations define classical interpolation matrices that are inverted once in preprocessing, and the quantum resource count includes only the resulting fixed-coefficient linear combinations applied online. 21 
+
+TABLE III. Detailed resource ledger of the implemented H 2/Cu(111) C3v benchmark (Optimized profile), counted from the executable Qualtran 0.7.0 circuits [51]. Each row is one invocation of the named circuit; daggered rows are representative internal instances.                                                                                                                   
+
+> Module Invocation scope Toffoli Measurements Peak qubits Coordinate transform Forward 8 469 8 469 ≤1 467 Integer magnitudes †Two scaled norms 2 791 2 791 ≤893 Direction ratios †Four bounded ratios 4 670 4 670 ≤1 278 Lattice turns †One planar map 313 313 ≤286 Shared residual preparation †Cache producer 17 286 17 350 ≤1 349 Quarter-wave sine/cosine †13-bit lookup address 636 652 ≤455 Quarter-wave sine/cosine †14-bit lookup address 924 940 ≤456 Batched residual body †Assembly and consumption 84 890 86 891 ≤1 379 Residual coefficient lookup †One batch 4 094 4 094 ≤437 Residual lookup erasure †Matching batch 124 538 ≤556 Residual cubic Horner †One retained evaluation 336 336 ≤134 Fused product and phase †One channel instance 336 336 ≤165 Residual channel stage All 29 channels 119 462 121 591 ≤1 463 Atom trigonometric cache †Two axes 1 848 1 880 ≤510 Atom spline-value lookup †Ten loaded values 556 426 ≤278 Atom lookup erasure †Matching ten-value lookup 60 320 ≤335 Atom channel stage Ten channels, one atom 11 865 11 995 ≤964 Gradient-based QFT †One transform 72 0≤46 Summed-square kinetic phase †Six squares and cleanup 3 707 3 707 ≤754 Kinetic half step One half step 4 571 3 707 ≤754 Potential propagator All 49 channels 172 536 175 053 ≤1 960 Complete Trotter step Two kinetic half steps 181 678 182 467 ≤1 960
+
+1. Lateral Fourier dictionary 
+
+For the hexagonal Cu(111) surface with lattice constant as =2.6016 ˚ A, the two fundamental reciprocal-lattice phases are 
+
+u = 2πas
+
+
+
+X − Y
+
+√3
+
+
+
+, v = 2πas
+
+ 2Y
+
+√3
+
+
+
+. (C1) The phases are evaluated in turns by multiplying the fixed-point coordinates with the constants 1/a s and 1/(√3as), rounded to 16 bits, through constant shift-and-add chains, and their 16-bit fractional parts address the sine–cosine lookup of Sec. A 4 b. Each of the twelve site-resolved lateral kernels is a fixed coefficient row in a common real Fourier dictionary F =(1 , F 1, . . . , F 11 ): 
+
+Ls(X, Y ) = cs · F. (C2) Using the interpolation nodes of Ref. [47] and their C3 copies, we order the twelve cardinal lateral kernels as 
+
+L1 : (0 , 0) , L2 : ( 12 , 0) , L3 : ( 13 , 13 ), L4 : ( 16 , 16 ),L5 : ( 12 , 12 ), L6 : (0 , 12 ), L7 : ( 23 , 16 ), L8 : ( 16 , 23 ),L9 : ( 23 , − 13 ), L10 : ( 56 , 13 ), L11 : ( 13 , − 16 ), L12 : ( 56 , 56 ).
+
+(C3) Here the coordinates are the lattice phases ( u, v ) of Eq. (C1) in turns. Evaluating the Fourier dictionary at these nodes gives a nonsingular interpolation matrix. Defining 
+
+eF = (1 , F 1, F 2, F 3, √3F4, √3F5, √3F6,F7, F 8, F 9, F 10 , √3F11 )T , (C4) its exact inverse may be written compactly as 
+
+L = 136 
+
+
+
+3 6 6 6 0 0 0 3 3 3 2 03 −6 6 −6 0 0 0 3 −3 −3 2 03 −3 −3 −3 3 3 −3 3 3 3 −1 13 3 3 −3 3 3 3 −3 −3 3 −1 −13 −6 −6 6 0 0 0 −3 −3 3 2 03 6 −6 −6 0 0 0 −3 3 −3 2 03 −3 3 3 −3 3 −3 −3 3 −3 −1 −13 3 −3 3 3 −3 −3 3 −3 −3 −1 −13 −3 −3 −3 −3 −3 3 3 3 3 −1 −13 3 −3 3 −3 3 3 3 −3 −3 −1 13 −3 3 3 3 −3 3 −3 3 −3 −1 13 3 3 −3 −3 −3 −3 −3 −3 3 −1 1
+
+eF , 
+
+(C5) where L = ( L1, . . . , L 12 )T . The common factor 1 /36 is ab-sorbed into the classical channel normalization. The remain-ing integer coefficients require only shifts and additions, ex-cept for the three √3 scalings already charged in Eq. (A35). The eleven nontrivial primitives and a product schedule that requires only two sine–cosine lookups for (cos u, sin u) and (cos v, sin v) plus eight multiplications are listed jointly in Ta-ble IV. 
+
+2. Channel order and copy sets 
+
+The twenty-nine channels are ordered by site class: top ( k =1–3), bridge (4–7), hcp (8–12), t2h (13–18), t2f (19–24), and fcc (25–29). Three site classes use three symmetry-equivalent 22 
+
+TABLE IV. Lateral Fourier primitives F1–F11 for the C3v
+
+hexagonal lattice. The second column gives the mathematical definition, and the third gives the evaluation order using the lookup outputs cu = cos u, su = sin u, cv = cos v, sv = sin v.The schedule uses two sine–cosine lookups and 8 multiplica-tions.                                                      
+
+> FiDefinition Evaluation schedule
+> F1cos ucu(lookup)
+> F2cos vcv(lookup)
+> F3cos( u+v)cucv−susv
+> F4sin usu(lookup)
+> F5sin vsv(lookup)
+> F6sin( u+v)(cu+su)( cv+sv)−cucv−susv
+> F7cos(2 u+v)2F3cu−cv
+> F8cos( u+2 v)2F3cv−cu
+> F9cos( u−v)cucv+susv
+> F10 cos 2 u+ cos 2 v+ cos 2( u+v)2F3F9+ 2 F23−1
+> F11 −sin 2 u−sin 2 v+ sin 2( u+v)2F6(F3−F9)
+
+copies with azimuthal offsets δμσ :
+
+B = (L2, 0) , (L5, π 
+
+> 3
+
+), (L6, − π 
+
+> 3
+
+) ,
+
+Th = (L4, − π 
+
+> 6
+
+), (L7, − 5π 
+
+> 6
+
+), (L8, π 
+
+> 2
+
+) ,
+
+Tf = (L11 , π 
+
+> 6
+
+), (L10 , 5π 
+
+> 6
+
+), (L12 , − π 
+
+> 2
+
+) .
+
+(C6) In each pair ( Ls, δ ), the first entry selects the lateral kernel and the second is the azimuthal offset, so ψσ = ϕ + δμσ .Single-copy classes (top, hcp, fcc) use Nμ = 1 with δ = 0. If the C3v lateral functions are symmetrized to C6v , hcp and fcc merge into one hollow class and t2h and t2f into one six-copy t2 orbit, which gives the K = 18 quoted in Sec. II B. This reduction is not used for the benchmark. 
+
+3. Pre-aggregated copy sums 
+
+The resource estimate evaluates copy sums directly rather than looping over copies. Each unshifted row sum, P 
+
+> B
+
+Ls =
+
+L2 + L5 + L6, P 
+
+> Th
+
+Ls = L4 + L7 + L8, and P 
+
+> Tf
+
+Ls =
+
+L11 + L10 + L12 , is a constant coefficient row acting on F .The shifted sums P Ls cos nψ σ in the bridge and t2 angu-lar weights reduce to cos nϕ and sin nϕ times constant linear combinations of the Ls within the copy set. Because every 
+
+Ls = cs · F , the coefficients of these rows are precomputed classically, while their application to quantum data is counted in Eqs. (A35) and (A36). 
+
+4. Compact channel table 
+
+Table V lists all twenty-nine basis functions in factored form. The shorthand notation uses cnθ ≡ cos nθ , snθ ≡ sin nθ ,
+
+cnϕ ≡ cos nϕ , snϕ ≡ sin nϕ , and cnψ ≡ cos nψ σ . Most chan-nels admit a clean polar–azimuthal–lateral factorization, and the eight channels marked with a dagger ( k = 11, 12, 16, 18, 22, 24, 28, 29) mix polar and azimuthal factors and are given in full below. For the hcp and fcc blocks ( † channels): 
+
+B11 =  14 (1 −c4θ ) + 12 s3ϕ s2θ
+
+L3,B12 =  14 (1 −c4θ ) − 12 s3ϕ s2θ
+
+L3. (C7) For the t2h block ( † channels): 
+
+B16 = P
+
+> Th
+
+ 18 (1+ c2ψ )(1 −c4θ ) + 12 cψ s2θ
+
+Ls,B18 = P
+
+> Th
+
+ 18 (1+ c2ψ )(1 −c4θ ) − 12 cψ s2θ
+
+Ls. (C8) For the t2f block ( † channels): 
+
+B22 = P
+
+> Tf
+
+ 18 (1+ c2ψ )(1 −c4θ ) − 12 cψ s2θ
+
+Ls,B24 = P
+
+> Tf
+
+ 18 (1+ c2ψ )(1 −c4θ ) + 12 cψ s2θ
+
+Ls. (C9) [62] N. C. Jones, J. D. Whitfield, P. L. McMahon, M.-H. Yung, R. Van Meter, A. Aspuru-Guzik, and Y. Ya-mamoto. Faster quantum chemistry simulation on fault-tolerant quantum computers. New Journal of Physics ,14(11):115023, 2012. doi:10.1088/1367-2630/14/11/ 115023 .[63] Y. R. Sanders, D. W. Berry, P. C. S. Costa, L. W. Tessler, N. Wiebe, C. Gidney, H. Neven, and R. Babbush. Com-pilation of fault-tolerant quantum heuristics for combina-torial optimization. PRX Quantum , 1(2):020312, 2020. 
+
+doi:10.1103/PRXQuantum.1.020312 .[64] D. Litinski. Quantum schoolbook multiplication with fewer Toffoli gates, 2024. arXiv:2410.00899 .[65] H. Thapliyal, E. Mu˜ noz-Coreas, T. S. S. Varun, and T. S. Humble. Quantum circuit designs of integer division op-timizing T-count and T-depth. IEEE Transactions on Emerging Topics in Computing , 9(2):1045–1056, 2021. 
+
+doi:10.1109/TETC.2019.2910870 .[66] S. Wang, E. Lim, and A. Chattopadhyay. Boosting the efficiency of quantum divider through effective design space exploration. In 2024 IEEE International Sympo-sium on Circuits and Systems (ISCAS) , pages 1–5, 2024. 
+
+doi:10.1109/ISCAS58744.2024.10557991 .[67] E. Mu˜ noz-Coreas and H. Thapliyal. T-count and qubit optimized quantum circuit design of the non-restoring square root algorithm. ACM Journal on Emerging Tech-nologies in Computing Systems , 14(3):36, 2018. doi: 10.1145/3264816 .[68] J. Volder. The CORDIC computing technique. In Papers Presented at the March 3–5, 1959, Western Joint Com-puter Conference , pages 257–261, 1959. doi:10.1145/ 1457838.1457886 .[69] I. Burge, M. Barbeau, and J. Garcia-Alfaro. Quan-tum CORDIC—Arcsine on a budget, 2024. arXiv: 2411.14434 .23 
+
+TABLE V. Compact factored form of the 29 C3v channel basis functions. Each row gives the polar prefactor gk (θ), the azimuthal weight fk (ψ) (with ψ = ϕ for single-copy sites and ψ = ψσ for three-copy sites), and the lateral specification. Σ Ls denotes the copy sum over the indicated set. A dagger ( †) marks channels whose polar and azimuthal factors do not factorize, and their full expressions are in Eqs. (C7)–(C9). 
+
+k Site Copies Polar gk (θ) Azimuthal fk Lateral 1 top — 12 (1 + c2θ ) 1 L1
+
+2 top — 14 (1 − c2θ ) 1 + c6ϕ L1
+
+3 top — 14 (1 − c2θ ) 1 − c6ϕ L1
+
+4 bridge B 12 (1 + c2θ ) 1 ΣLs
+
+5 bridge B 12 (1 − c2θ ) 13 + 12 c2ψ + 16 c4ψ ΣLs
+
+6 bridge B 12 (1 − c2θ ) 23 − 23 c4ψ ΣLs
+
+7 bridge B 12 (1 − c2θ ) − 12 c2ψ + 12 c4ψ ΣLs
+
+8 hcp — 14 (1 + c4θ ) + 12 c2θ 1 L3
+
+9 hcp — 14 (1 + c4θ ) − 12 c2θ 12 (1 + c6ϕ) L3
+
+10 hcp — 14 (1 + c4θ ) − 12 c2θ 12 (1 − c6ϕ) L3
+
+11 † hcp — Eq. (C7): mixes s3ϕ and s2θ L3
+
+12 † hcp — Eq. (C7): sign-flipped partner of B11 L3
+
+13 t2h Th 14 (1 + c4θ ) + 12 c2θ 1 ΣLs
+
+14 t2h Th 14 (1 + c4θ ) − 12 c2θ 12 (1 + c2ψ ) ΣLs
+
+15 t2h Th 14 (1 + c4θ ) − 12 c2θ 12 (1 − c2ψ ) ΣLs
+
+16 † t2h Th Eq. (C8): mixes cψ and s2θ ΣLs
+
+17 t2h Th 14 (1 − c4θ ) 1 ΣLs
+
+18 † t2h Th Eq. (C8): sign-flipped partner of B16 ΣLs
+
+19 t2f Tf 14 (1 + c4θ ) + 12 c2θ 1 ΣLs
+
+20 t2f Tf 14 (1 + c4θ ) − 12 c2θ 12 (1 − c2ψ ) ΣLs
+
+21 t2f Tf 14 (1 + c4θ ) − 12 c2θ 12 (1 + c2ψ ) ΣLs
+
+22 † t2f Tf Eq. (C9): mixes cψ and s2θ ΣLs
+
+23 t2f Tf 14 (1 − c4θ ) 1 ΣLs
+
+24 † t2f Tf Eq. (C9): sign-flipped partner of B22 ΣLs
+
+25 fcc — 14 (1 + c4θ ) + 12 c2θ 1 L9
+
+26 fcc — 14 (1 + c4θ ) − 12 c2θ 12 (1 + c6ϕ) L9
+
+27 fcc — 14 (1 + c4θ ) − 12 c2θ 12 (1 − c6ϕ) L9
+
+28 † fcc — Eq. (C7) with L3 → L9 L9
+
+29 † fcc — Eq. (C7) with L3 → L9, sign-flipped L9

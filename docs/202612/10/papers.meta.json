@@ -1,0 +1,54 @@
+{
+  "label": "2026-12-10",
+  "date": "2026-12-10",
+  "generated_at": "2026-12-10T08:53:15",
+  "count": 3,
+  "papers": [
+    {
+      "paper_id": "202612/10/2612.14274v1-quantum-computation-of-monoenergetic-neoclassical-transport-in-stellarators",
+      "section": "quick",
+      "title_en": "Quantum computation of monoenergetic neoclassical transport in stellarators",
+      "authors": "Jaemin Seo",
+      "date": "2026-12-09",
+      "pdf": "https://arxiv.org/pdf/2612.14274v1",
+      "score": "7.0",
+      "evidence": "用HHL量子线性系统求解器求解离散化的漂移动理学方程",
+      "tldr": "仿星器输运计算需反复求解动理学方程，成本随分辨率快速上升。本文把给定非轴对称磁面上的单能新经典输运用Fourier-Legendre离散为约束线性系统，并以HHL线路编码逆、干涉测量估计径向输运系数。理想量子结果与DKES相差0.54%以内，采样验证统计误差按S^{-1/2}下降，分辨率研究提示若演化算子可高效实现则量子成本缩放可能更优。该工作为未来量子处理器上的紧凑输运计算提供概念验证，并识别可扩展性关键成本。",
+      "tags": "query:quantum-ode",
+      "abstract_en": "Stellarator development for low-carbon fusion power requires repeated kinetic transport calculations whose response space grows rapidly with resolution. Quantum linear-system algorithms offer a compact route from that response to a small set of transport observables. We apply this approach to monoenergetic neoclassical transport on a prescribed nonaxisymmetric magnetic surface. A Fourier--Legendre discretization converts the drift-kinetic equation into a constrained linear system. A Harrow--Hassidim--Lloyd quantum circuit encodes its inverse, and an interference measurement estimates the radial transport coefficient. Ideal quantum estimates reproduce the transport coefficient calculated by a classical solver, DKES, within 0.54%. A phase-precision scan separates inverse error from physical discretization, while repeated Born-rule sampling verifies the $S^{-1/2}$ decrease of statistical uncertainty with shot count $S$. A resolution study suggests potentially favorable quantum computational cost scaling, provided the evolution operators can be implemented efficiently. These results provide a proof of concept for compact plasma-transport calculations on future quantum processors and identify the operator and measurement costs that determine their scalability.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/10/2612.11020v1-fault-tolerant-quantum-simulation-of-diatomic-molecule--surface-reactive-scattering-on-fitted-potential-energy-surfaces",
+      "section": "quick",
+      "title_en": "Fault-tolerant quantum simulation of diatomic molecule--surface reactive scattering on fitted potential energy surfaces",
+      "authors": "Yingjian Liu, César Feniou, Emiel Koridon, Jordi Tura, Stefano Polla",
+      "date": "2026-12-07",
+      "pdf": "https://arxiv.org/pdf/2612.11020v1",
+      "score": "6.0",
+      "evidence": "带门级资源估计的含时动力学容错量子模拟",
+      "tldr": "针对双原子分子与金属表面反应中六维核动力学模拟难题，作者提出端到端容错量子算法，并在经典拟合势能面上实现相干求值CRP插值。以H2/Cu(111)为基准，编译电路在测试构型内复现浮点评估，精度达43 meV化学精度尺度。资源估计显示峰值逻辑量子比特少于2000，每时间步1.8×10^5个Toffoli门，单次传播约1.1×10^9个Toffoli门。该工作将容错量子化学模拟从电子结构拓展到高维核量子动力学。",
+      "tags": "query:quantum-algo",
+      "abstract_en": "We present an end-to-end quantum algorithm with explicit fault-tolerant resource estimates for simulating the full six-dimensional nuclear dynamics of a diatomic molecule scattering from a metal surface on a classically fitted potential energy surface. Its central component is a quantum circuit that coherently evaluates the corrugation-reducing procedure (CRP) interpolant, an established representation of molecule--surface potentials, with a Toffoli count that scales polynomially with the number of qubits per spatial dimension. The first-quantized encoding thus retains its exponential compression, with a qubit count logarithmic in the grid size. For the benchmark H$_2$/Cu(111) system, exact gate-level simulation shows that the compiled circuit reproduces the floating-point evaluation of the tabulated CRP surface within the 43 meV chemical-accuracy scale at all tested configurations, and the circuit requires fewer than 2,000 peak logical qubits, $1.8 \\times 10^5$ Toffoli gates per time step, and about $1.1 \\times 10^9$ Toffoli gates per propagation shot. Our work opens the possibility of simulating nuclear quantum dynamics on realistic fitted potentials in higher-dimensional regimes inaccessible to conventional wave-packet methods, extending fault-tolerant quantum simulation of chemistry beyond electronic structure.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    },
+    {
+      "paper_id": "202612/10/2612.13489v1-variational-quantum-algorithms-for-fluid-dynamic-problems-with-unstructured-dense-operators-and-efficient-upwind-schemes",
+      "section": "quick",
+      "title_en": "Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes",
+      "authors": "Sergio Bengoechea, Paul Over, Alexios A. Michailidis, Martin Kiffner, Thomas Rung",
+      "date": "2026-12-08",
+      "pdf": "https://arxiv.org/pdf/2612.13489v1",
+      "score": "6.0",
+      "evidence": "用变分量子算法结合时间积分求解偏微分方程与流体问题",
+      "tldr": "针对CFD中稠密非酉算子编码与高Péclet数上风离散难题，本文提出变分量子算法：线性翼型无粘绕流采用Hadamard测试结合panel method，非线性Burgers方程采用半隐式时间积分，并把上风偏置格式嵌入变分框架。借助front-tracking与选择性测量获取局部流向，结合算子学习构造浅层门序列和单辅助比特块编码，避免全态层析、后选择与中电路测量。无噪声态矢量模拟与经典参考解吻合，相对误差约10⁻⁴%。",
+      "tags": "query:quantum-ode",
+      "abstract_en": "This article presents variational quantum algorithms for prototypical linear and nonlinear problems of computational fluid dynamics. For the linear case, a Hadamard-test-based protocol is applied to analyze the inviscid flow around an airfoil, modeled by the classical panel method. The framework is further extended to solve the nonlinear Burgers' equation using semi-implicit time integration. Spurious oscillations at high Péclet numbers are suppressed by efficiently incorporating upwind-biased discretization schemes for the convective term into the variational framework. The local flow direction required by these schemes is obtained by combining front-tracking with a measurement strategy that enables selective readouts at specific locations of the quantum register. As a result, neither full state tomography nor classical min/max operations are needed. In the presented methodology, operator learning techniques are used to obtain a shallow gate sequence that represents the resulting dense, non-unitary matrix. Additionally, the block encoding of non-unitary operators employs a single ancilla qubit that avoids post-selection and mid-circuit measurements within the Hadamard test. In both applications, noise-free state-vector simulations agree with the classical reference solutions to relative errors of about $10^{-4}\\,\\%$.",
+      "source": "arxiv",
+      "selection_source": "fresh_fetch"
+    }
+  ],
+  "errors": []
+}

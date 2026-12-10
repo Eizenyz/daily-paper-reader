@@ -48,17 +48,17 @@
 <section class="dpr-home-dashboard-card dpr-home-report-card">
   <div class="dpr-home-dashboard-header">
     <div>
-      <span class="dpr-home-dashboard-kicker">2026-12-09</span>
+      <span class="dpr-home-dashboard-kicker">2026-12-10</span>
       <h3 class="dpr-home-dashboard-title">今日汇总</h3>
     </div>
-    <strong class="dpr-home-dashboard-count">共 1 篇</strong>
+    <strong class="dpr-home-dashboard-count">共 3 篇</strong>
   </div>
   <dl class="dpr-home-dashboard-stats">
     <div class="dpr-home-dashboard-stat"><dt>累计更新</dt><dd>1 次</dd></div>
     <div class="dpr-home-dashboard-stat"><dt>精读</dt><dd>0</dd></div>
-    <div class="dpr-home-dashboard-stat"><dt>速读</dt><dd>1</dd></div>
+    <div class="dpr-home-dashboard-stat"><dt>速读</dt><dd>3</dd></div>
   </dl>
-  <p class="dpr-home-dashboard-body">最近更新：2026-12-09 04:12:03 UTC<br>状态：成功</p>
+  <p class="dpr-home-dashboard-body">最近更新：2026-12-10 08:53:13 UTC<br>状态：成功</p>
 </section>
 <section class="dpr-home-dashboard-card dpr-home-brief-card">
   <div class="dpr-home-dashboard-header">
@@ -69,7 +69,9 @@
     <strong class="dpr-home-dashboard-count">AI</strong>
   </div>
   <div class="dpr-home-dashboard-body">
-<p>今日完成 1 篇速读，聚焦量子硬件上格点玻尔兹曼方法（LBM）的测量实验，暂无精读。最值得关注的是该文（6.0/10）对量子硬件实测 LBM 的测量方案与实现路径的梳理。普通读者可先看其引言和实验设置，判断量子硬件做流体模拟的现阶段可行性，再决定是否精读。</p>
+<p>今天速读 3 篇量子计算应用论文，主题涵盖仿星器输运、分子—表面散射与流体 VQA。</p>
+<p>最值得先看 7.0 分的《仿星器单能新经典输运的量子计算》，其次可关注分子—表面反应散射的容错量子模拟。</p>
+<p>普通读者建议先读高分论文的摘要与结论，重点看它如何把聚变输运问题映射为量子线路，再按兴趣延伸。</p>
   </div>
 </section>
 <section class="dpr-home-dashboard-card dpr-home-deep-card">
@@ -91,12 +93,12 @@
       <span class="dpr-home-dashboard-kicker">今日累计</span>
       <h3 class="dpr-home-dashboard-title">速读推荐</h3>
     </div>
-    <strong class="dpr-home-dashboard-count">1 篇</strong>
+    <strong class="dpr-home-dashboard-count">3 篇</strong>
   </div>
   <div class="dpr-home-dashboard-body">
-<ul class="dpr-home-dashboard-paper-list"><li><span class="dpr-home-dashboard-paper-title" title="Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method">Quantum Hardware Measurement Experiments for the Lattice Boltzmann Method</span></li></ul>
+<ul class="dpr-home-dashboard-paper-list"><li><span class="dpr-home-dashboard-paper-title" title="Quantum computation of monoenergetic neoclassical transport in stellarators">Quantum computation of monoenergetic neoclassical transport in stellarators</span></li><li><span class="dpr-home-dashboard-paper-title" title="Fault-tolerant quantum simulation of diatomic molecule--surface reactive scattering on fitted potential energy surfaces">Fault-tolerant quantum simulation of diatomic molecule--surface reactive scattering on fitted potential energy surfaces</span></li><li><span class="dpr-home-dashboard-paper-title" title="Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes">Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes</span></li></ul>
   </div>
-  <div class="dpr-home-dashboard-tags"><span class="dpr-home-dashboard-tag">quantum-ode <strong>1</strong></span></div>
+  <div class="dpr-home-dashboard-tags"><span class="dpr-home-dashboard-tag">quantum-ode <strong>2</strong></span><span class="dpr-home-dashboard-tag">quantum-algo <strong>1</strong></span></div>
 </section>
 </div>
 

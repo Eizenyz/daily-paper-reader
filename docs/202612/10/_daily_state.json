@@ -1,0 +1,57 @@
+{
+  "date": "20261210",
+  "date_label": "",
+  "generated_at": "2026-12-10 08:53:13 UTC",
+  "recommend_exists": true,
+  "run_count": 1,
+  "papers": [
+    {
+      "paper_id": "2612.14274v1",
+      "route": "202612/10/2612.14274v1-quantum-computation-of-monoenergetic-neoclassical-transport-in-stellarators",
+      "title": "Quantum computation of monoenergetic neoclassical transport in stellarators",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 7.0,
+      "evidence": "用HHL量子线性系统求解器求解离散化的漂移动理学方程",
+      "first_seen_at": "2026-12-10 08:53:13 UTC",
+      "updated_at": "2026-12-10 08:53:13 UTC"
+    },
+    {
+      "paper_id": "2612.11020v1",
+      "route": "202612/10/2612.11020v1-fault-tolerant-quantum-simulation-of-diatomic-molecule--surface-reactive-scattering-on-fitted-potential-energy-surfaces",
+      "title": "Fault-tolerant quantum simulation of diatomic molecule--surface reactive scattering on fitted potential energy surfaces",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-algo"
+        }
+      ],
+      "score": 6.0,
+      "evidence": "带门级资源估计的含时动力学容错量子模拟",
+      "first_seen_at": "2026-12-10 08:53:13 UTC",
+      "updated_at": "2026-12-10 08:53:13 UTC"
+    },
+    {
+      "paper_id": "2612.13489v1",
+      "route": "202612/10/2612.13489v1-variational-quantum-algorithms-for-fluid-dynamic-problems-with-unstructured-dense-operators-and-efficient-upwind-schemes",
+      "title": "Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes",
+      "section": "quick",
+      "tags": [
+        {
+          "kind": "query",
+          "label": "quantum-ode"
+        }
+      ],
+      "score": 6.0,
+      "evidence": "用变分量子算法结合时间积分求解偏微分方程与流体问题",
+      "first_seen_at": "2026-12-10 08:53:13 UTC",
+      "updated_at": "2026-12-10 08:53:13 UTC"
+    }
+  ]
+}

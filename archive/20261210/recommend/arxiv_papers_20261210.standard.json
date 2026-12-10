@@ -1,0 +1,140 @@
+{
+  "mode": "standard",
+  "generated_at": "2026-12-10T08:52:51.231391+00:00",
+  "stats": {
+    "mode": "standard",
+    "tag_count": 2,
+    "deep_divecandidates": 0,
+    "deep_cap": 7,
+    "deep_selected": 0,
+    "quick_candidates": 3,
+    "quick_skim_target": 12,
+    "quick_selected": 3
+  },
+  "deep_dive": [],
+  "quick_skim": [
+    {
+      "id": "2612.14274v1",
+      "source": "arxiv",
+      "title": "Quantum computation of monoenergetic neoclassical transport in stellarators",
+      "abstract": "Stellarator development for low-carbon fusion power requires repeated kinetic transport calculations whose response space grows rapidly with resolution. Quantum linear-system algorithms offer a compact route from that response to a small set of transport observables. We apply this approach to monoenergetic neoclassical transport on a prescribed nonaxisymmetric magnetic surface. A Fourier--Legendre discretization converts the drift-kinetic equation into a constrained linear system. A Harrow--Hassidim--Lloyd quantum circuit encodes its inverse, and an interference measurement estimates the radial transport coefficient. Ideal quantum estimates reproduce the transport coefficient calculated by a classical solver, DKES, within 0.54%. A phase-precision scan separates inverse error from physical discretization, while repeated Born-rule sampling verifies the $S^{-1/2}$ decrease of statistical uncertainty with shot count $S$. A resolution study suggests potentially favorable quantum computational cost scaling, provided the evolution operators can be implemented efficiently. These results provide a proof of concept for compact plasma-transport calculations on future quantum processors and identify the operator and measurement costs that determine their scalability.",
+      "authors": [
+        "Jaemin Seo"
+      ],
+      "primary_category": "physics.plasm-ph",
+      "categories": [
+        "physics.plasm-ph",
+        "physics.comp-ph",
+        "quant-ph"
+      ],
+      "published": "2026-12-09T04:00:14+00:00",
+      "link": "https://arxiv.org/pdf/2612.14274v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 7.0,
+      "llm_evidence_en": "HHL quantum linear-system solver applied to a discretized drift-kinetic transport equation",
+      "llm_evidence_cn": "用HHL量子线性系统求解器求解离散化的漂移动理学方程",
+      "llm_evidence": "用HHL量子线性系统求解器求解离散化的漂移动理学方程",
+      "canonical_evidence": "用HHL量子线性系统求解器求解离散化的漂移动理学方程",
+      "llm_tldr_en": "Applies the HHL quantum linear-system algorithm to a Fourier-Legendre discretized drift-kinetic equation, estimating radial transport coefficients within 0.54 percent of the classical DKES solver.",
+      "llm_tldr_cn": "仿星器聚变开发需要随分辨率快速增长、反复进行的动理学输运计算，经典求解代价高。论文用傅里叶-勒让德离散把漂移动理学方程化为约束线性系统，再用HHL量子线路编码其逆，并通过干涉测量估计径向输运系数。理想量子估计与经典DKES求解器结果吻合到0.54%。该工作展示了量子线性系统算法在聚变输运计算中的应用潜力。",
+      "llm_tldr": "仿星器聚变开发需要随分辨率快速增长、反复进行的动理学输运计算，经典求解代价高。论文用傅里叶-勒让德离散把漂移动理学方程化为约束线性系统，再用HHL量子线路编码其逆，并通过干涉测量估计径向输运系数。理想量子估计与经典DKES求解器结果吻合到0.54%。该工作展示了量子线性系统算法在聚变输运计算中的应用潜力。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum linear system solvers for time-dependent and time-independent linear ordinary differential equations and partial differential equations",
+      "matched_requirement_id": "req-6",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "7"
+    },
+    {
+      "id": "2612.11020v1",
+      "source": "arxiv",
+      "title": "Fault-tolerant quantum simulation of diatomic molecule--surface reactive scattering on fitted potential energy surfaces",
+      "abstract": "We present an end-to-end quantum algorithm with explicit fault-tolerant resource estimates for simulating the full six-dimensional nuclear dynamics of a diatomic molecule scattering from a metal surface on a classically fitted potential energy surface. Its central component is a quantum circuit that coherently evaluates the corrugation-reducing procedure (CRP) interpolant, an established representation of molecule--surface potentials, with a Toffoli count that scales polynomially with the number of qubits per spatial dimension. The first-quantized encoding thus retains its exponential compression, with a qubit count logarithmic in the grid size. For the benchmark H$_2$/Cu(111) system, exact gate-level simulation shows that the compiled circuit reproduces the floating-point evaluation of the tabulated CRP surface within the 43 meV chemical-accuracy scale at all tested configurations, and the circuit requires fewer than 2,000 peak logical qubits, $1.8 \\times 10^5$ Toffoli gates per time step, and about $1.1 \\times 10^9$ Toffoli gates per propagation shot. Our work opens the possibility of simulating nuclear quantum dynamics on realistic fitted potentials in higher-dimensional regimes inaccessible to conventional wave-packet methods, extending fault-tolerant quantum simulation of chemistry beyond electronic structure.",
+      "authors": [
+        "Yingjian Liu",
+        "César Feniou",
+        "Emiel Koridon",
+        "Jordi Tura",
+        "Stefano Polla"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "physics.chem-ph"
+      ],
+      "published": "2026-12-07T13:08:44+00:00",
+      "link": "https://arxiv.org/pdf/2612.11020v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "fault-tolerant quantum simulation of time-dependent dynamics with gate-level resource estimates",
+      "llm_evidence_cn": "带门级资源估计的含时动力学容错量子模拟",
+      "llm_evidence": "带门级资源估计的含时动力学容错量子模拟",
+      "canonical_evidence": "带门级资源估计的含时动力学容错量子模拟",
+      "llm_tldr_en": "Presents an end-to-end fault-tolerant quantum algorithm with explicit resource estimates for six-dimensional diatomic molecule-surface reactive scattering. A coherent circuit evaluates the CRP potential interpolant, keeping first-quantized qubit count logarithmic in grid size, with gate-level counts for H2/Cu(111).",
+      "llm_tldr_cn": "论文针对分子与表面反应散射这一高维含时动力学模拟难题，提出端到端容错量子算法并给出显式资源估计。其核心是构造可相干计算CRP势插值的量子线路，使第一量子化编码的比特数随网格规模对数增长，托佛利门数多项式增长。以H2/Cu(111)为基准给出精确门级资源估算，展示了可落地的哈密顿模拟复杂度分析，为量子动力学仿真提供可迁移的资源评估方法。",
+      "llm_tldr": "论文针对分子与表面反应散射这一高维含时动力学模拟难题，提出端到端容错量子算法并给出显式资源估计。其核心是构造可相干计算CRP势插值的量子线路，使第一量子化编码的比特数随网格规模对数增长，托佛利门数多项式增长。以H2/Cu(111)为基准给出精确门级资源估算，展示了可落地的哈密顿模拟复杂度分析，为量子动力学仿真提供可迁移的资源评估方法。",
+      "llm_tags": [
+        "query:quantum-algo"
+      ],
+      "matched_query_tag": "query:quantum-algo",
+      "matched_query_text": "efficient Hamiltonian simulation algorithms with rigorous gate and query complexity guarantees",
+      "matched_requirement_id": "req-12",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    },
+    {
+      "id": "2612.13489v1",
+      "source": "arxiv",
+      "title": "Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes",
+      "abstract": "This article presents variational quantum algorithms for prototypical linear and nonlinear problems of computational fluid dynamics. For the linear case, a Hadamard-test-based protocol is applied to analyze the inviscid flow around an airfoil, modeled by the classical panel method. The framework is further extended to solve the nonlinear Burgers' equation using semi-implicit time integration. Spurious oscillations at high Péclet numbers are suppressed by efficiently incorporating upwind-biased discretization schemes for the convective term into the variational framework. The local flow direction required by these schemes is obtained by combining front-tracking with a measurement strategy that enables selective readouts at specific locations of the quantum register. As a result, neither full state tomography nor classical min/max operations are needed. In the presented methodology, operator learning techniques are used to obtain a shallow gate sequence that represents the resulting dense, non-unitary matrix. Additionally, the block encoding of non-unitary operators employs a single ancilla qubit that avoids post-selection and mid-circuit measurements within the Hadamard test. In both applications, noise-free state-vector simulations agree with the classical reference solutions to relative errors of about $10^{-4}\\,\\%$.",
+      "authors": [
+        "Sergio Bengoechea",
+        "Paul Over",
+        "Alexios A. Michailidis",
+        "Martin Kiffner",
+        "Thomas Rung"
+      ],
+      "primary_category": "quant-ph",
+      "categories": [
+        "quant-ph",
+        "physics.flu-dyn"
+      ],
+      "published": "2026-12-08T16:49:19+00:00",
+      "link": "https://arxiv.org/pdf/2612.13489v1",
+      "tags": [
+        "keyword:quantum-algo",
+        "keyword:quantum-ode",
+        "query:quantum-algo",
+        "query:quantum-ode"
+      ],
+      "llm_score": 6.0,
+      "llm_evidence_en": "variational quantum algorithms for solving PDEs and fluid dynamics with time integration",
+      "llm_evidence_cn": "用变分量子算法结合时间积分求解偏微分方程与流体问题",
+      "llm_evidence": "用变分量子算法结合时间积分求解偏微分方程与流体问题",
+      "canonical_evidence": "用变分量子算法结合时间积分求解偏微分方程与流体问题",
+      "llm_tldr_en": "Variational quantum algorithms solve linear and nonlinear CFD problems: a Hadamard-test protocol handles inviscid airfoil flow via the panel method, and semi-implicit time integration with upwind schemes solves Burgers equation stably.",
+      "llm_tldr_cn": "高Péclet数下流体数值模拟易出现伪振荡，且非结构稠密算子难以直接映射到量子算法。作者用Hadamard测试协议处理线性面板法问题，并将迎风偏置离散与半隐式时间积分嵌入变分量子框架求解非线性Burgers方程。结果显示该框架有效抑制了高Péclet数下的伪振荡，成功处理了线性与非线性流体动力学原型问题。该工作展示了变分量子算法求解偏微分方程的可行性，为量子微分方程求解提供了NISQ路线。",
+      "llm_tldr": "高Péclet数下流体数值模拟易出现伪振荡，且非结构稠密算子难以直接映射到量子算法。作者用Hadamard测试协议处理线性面板法问题，并将迎风偏置离散与半隐式时间积分嵌入变分量子框架求解非线性Burgers方程。结果显示该框架有效抑制了高Péclet数下的伪振荡，成功处理了线性与非线性流体动力学原型问题。该工作展示了变分量子算法求解偏微分方程的可行性，为量子微分方程求解提供了NISQ路线。",
+      "llm_tags": [
+        "query:quantum-ode"
+      ],
+      "matched_query_tag": "query:quantum-ode",
+      "matched_query_text": "quantum algorithms for solving ordinary differential equations, partial differential equations, and time-dependent linear differential equations",
+      "matched_requirement_id": "req-1",
+      "selection_source": "fresh_fetch",
+      "quick_tier": "6"
+    }
+  ]
+}

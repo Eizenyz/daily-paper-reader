@@ -1,0 +1,299 @@
+Title: Quantum computation of monoenergetic neoclassical transport in stellarators
+
+URL Source: https://arxiv.org/pdf/2612.14274v1
+
+Published Time: Thu, 10 Dec 2026 01:59:57 GMT
+
+Number of Pages: 17
+
+Markdown Content:
+# Quantum computation of monoenergetic neoclassical transport in stellarators 
+
+Jaemin Seo *
+
+Department of Physics, Chung-Ang University, Seoul 06974, Republic of Korea 
+
+> *
+
+jseo@cau.ac.kr 
+
+Abstract 
+
+Stellarator development for low-carbon fusion power requires repeated kinetic transport calculations whose response space grows rapidly with resolution. Quantum linear-system algorithms offer a compact route from that response to a small set of transport observables. We apply this approach to monoenergetic neoclassical transport on a prescribed nonaxisymmetric magnetic surface. A Fourier–Legendre discretization converts the drift-kinetic equation into a constrained linear system. A Harrow–Hassidim–Lloyd quantum circuit encodes its inverse, and an interference measurement estimates the radial transport coefficient. Ideal quantum estimates reproduce the transport coefficient calculated by a classical solver, DKES, within 0.54%. A phase-precision scan separates inverse error from physical discretization, while repeated Born-rule sampling verifies the S−1/2 decrease of statistical uncertainty with shot count S. A resolution study suggests potentially favorable quantum computational cost scaling, provided the evolution operators can be implemented efficiently. These results provide a proof of concept for compact plasma-transport calculations on future quantum processors and identify the operator and measurement costs that determine their scalability. 
+
+# 1 Introduction 
+
+Growing electricity demand and the transition toward low-carbon energy motivate the development of nuclear fusion reactors [1, 2]. Stellarators offer a route to steady operation through externally generated rotational transform, with confinement and stability shaped by three-dimensional magnetic geometry [3–5]. Controlling neoclassical losses is therefore a central design requirement, as demonstrated by optimized stellarator experiments and advances in quasisymmetric fields [6, 7]. Accurate transport calculations connect these geometric choices to plasma performance. They also help separate neoclassical losses from the turbulent contribution that can become prominent after optimization [8]. The computational importance of this connection follows from the particle dynamics in nonaxisymmetric fields. Unlike axisymmetric tokamaks, stellarators can exhibit finite orbit-averaged radial drifts of trapped particles, making the transport response sensitive to magnetic geometry and collisionality [3, 9]. The monoenergetic drift-kinetic equation describes the response to magnetic drifts and collisions at a given particle speed [9– 11]. On one magnetic surface, this response depends on two angles and particle pitch, whereas the requested output may be a single radial transport coefficient. This difference between the dimension of the kinetic response and that of the desired output motivates an observable-centered computational approach. Classical methods such as DKES, NEO, SFINCS, KNOSOS, and MONKES exploit variational principles, orbit structure, and block algebra to make these calculations efficient [11–15]. Their use in repeated transport evaluations and configuration studies makes the remaining dependence on resolution consequential [16]. High-resolution kinetic response 1arXiv:2612.14274v1 [physics.plasm-ph] 9 Dec 2026 Figure 1. Two routes from a stellarator kinetic problem to its transport coefficient. (a) An illustrative toroidal embedding shows the prescribed magnetic-field strength, with color indicating     
+
+> B/B 0. The field spectrum and Boozer parameters define the calculation. (b) An explicit-response classical calculation stores Nresponse coefficients and evaluates their transport moment, requiring large classical memory. (c) The quantum route encodes the response in amplitudes and estimates the scalar Dby interference.
+
+calculations require handling large, multidimensional response spaces, making them com-putationally expensive and time-consuming on classical computers [17]. For d phase-space coordinates with resolution M in each coordinate, a tensor-product discretization has 
+
+N ∼ M d unknowns. This growth is especially demanding in five-dimensional gyroaveraged kinetic descriptions. Quantum computation offers a potentially useful way to handle this growth [18, 19]. Amplitude encoding represents a response with approximately log 2 N system qubits, and a suitable measurement can estimate a transport moment without storing or exporting all N coefficients as a classical memory array. Quantum linear-system methods exploit this possibility when the operator, input state, conditioning, and output precision admit efficient implementations [20–23]. Figure 1 contrasts an explicit coefficient-array calculation with a quantum route that retains a scalar output. The scientific goal is the same in both cases, while the representation of the intermediate kinetic response and the procedure for extracting its transport moment are different. Quantum studies relevant to plasma modeling have developed algorithms for waves, linearized dynamics, and kinetic equations [24–29]. In this study, we formulate a collisional neoclassical transport moment as a quantum linear-system observable and test the complete mapping with ideal quantum circuit emulation. The DKES formulation and its open implementation provide an independent classical reference [11, 30]. The comparison covers changes in collisionality and radial electric field, followed by an examination of phase precision and measurement uncertainty. A resolution study then relates the required quantum resources to the spectral properties of the discrete kinetic operator. Together, these analyses establish the accuracy of the transport estimate and identify the conditions under which a compact response representation could become useful for larger stellarator calculations. 22 Neoclassical model and quantum method 
+
+The calculation is organized around the radial monoenergetic transport coefficient D,based on the drift-kinetic equation. Specifying its magnetic geometry, kinetic equation, and normalization makes the classical and quantum outputs directly comparable. The quantum construction then turns the inverse kinetic response into a scalar measurement. 
+
+# 2.1 Reference magnetic surface and transport response 
+
+We use a single magnetic surface with Boozer poloidal angle θ and toroidal angle ζ [31]. Let ϕ = Nfp ζ with the number of field periods Nfp = 5, while both θ and ϕ have period 2 π.The dimensionless field strength B, normalized to a reference field B0, is prescribed by 
+
+B(θ, ϕ ) = 1 − 0.10 cos θ − 0.06 cos( θ − ϕ) − 0.02 cos(2 θ − ϕ). (1) The rotational transform is prescribed as ι = ( √5 − 1) /2, whose irrational value avoids exact rational field-line closure in this analytic test. The poloidal and toroidal covariant Boozer field components are I = 0 and G = 1, respectively, in units of B0R0, where R0 is the reference length. Figure 1(a) visualizes the field on an illustrative toroidal embedding. The kinetic model is specified by the field-strength spectrum and Boozer parameters. Let v be the particle speed, ξ = v∥/v the pitch coordinate, and ν∗ = R0ν(v)/v the normalized collision frequency, with ν(v) the pitch-scattering rate. The radial electric field is characterized by the normalized parameter E = R0Eψ/v , where Eψ is defined through 
+
+E = Eψ∇ψ and ψ is the toroidal flux coordinate. The dimensionless radial-response function f (θ, ϕ, ξ ) obeys the monoenergetic drift-kinetic equation [︄ 
+
+ξB D∥ − 1 − ξ2
+
+2 (D∥B)∂ξ − EB2
+
+⟨B2⟩∂θ − ν∗Lξ]︄ f = s, (2) 
+
+D∥ = ι∂ θ + Nfp ∂ϕ, Lξ = 12∂ξ[(1 − ξ2)∂ξ], s = 1 + ξ2
+
+2B ∂θB. (3) The four terms on the left in Eq. (2) describe parallel streaming, magnetic mirroring, radial-electric-field-driven E × B precession, and Lorentz pitch scattering [11, 15]. The source s is the radial magnetic-drift drive per unit thermodynamic forcing. Angular periodicity and regularity at the boundary ξ = ±1 close the problem. The response f describes the departure driven by this source at a fixed particle speed and on a specified surface. Its angular and pitch dependence records how particle motion redistributes the drive before collisions relax the response. The two parameter scans therefore probe distinct aspects of the same equation. Changing ν∗ modifies collisional relaxation, whereas changing E modifies the conservative advection at fixed magnetic geometry. In the latter case, the source remains unchanged, allowing the effect of electric-field-driven motion on the response to be examined separately. The flux-surface average and transport observable are 
+
+⟨u⟩ = uB −2
+
+B−2 , D ≡ ˆ︂ D11 
+
+R0
+
+=⟨︃∫︂ 
+
+> 1
+> −1
+
+sf dξ ⟩︃ , (4) where the overbar denotes a uniform average over the two angles. The coefficient ˆ︂ D11 
+
+has dimensions of length in this convention, and the pitch integral uses the full interval 3measure. Subsequent speed integration and thermodynamic profiles convert this response kernel into species transport fluxes [9, 16]. The observable weights the response by the same magnetic-drift source that drives the equation. It consequently measures the part of the response that contributes to radial transport, rather than its total amplitude in coefficient space. The flux-surface weight is retained throughout the discretization and readout so that the scalar extracted from the quantum calculation has the same normalization as the physical moment. This is particularly important for a signed kinetic response, whose coefficients encode departures from equilibrium rather than probabilities. We expand f in Fourier functions and orthonormal Legendre polynomials, 
+
+χjkℓ = ei(jθ +kϕ )√︄ 2ℓ + 1 2 Pℓ(ξ), |j| ≤ Mθ, |k| ≤ Mϕ, 0 ≤ ℓ < L, (5) where Pℓ is the degree-ℓ Legendre polynomial. The integers Mθ, M ϕ set angular resolution and L is the number of pitch modes. A Galerkin projection with the measure in Eq. (4) converts Eq. (2) into 
+
+Ax = b, D = Re( b†x). (6) Here x contains the response coefficients and b is the projected drift source. The matrix A
+
+represents the projected streaming, mirror, E × B drift, and collision operators, including their couplings between Fourier–Legendre modes. The projected source b defines both the forcing and the measured moment. The implementation of the quadrature, gauge constraint, and symmetry reduction is described in Sec. 2.3. Although the pitch dependence of s contains only the lowest even Legendre moments, the kinetic response generally requires higher moments. Streaming and magnetic mirroring couple the directly driven components to additional pitch structure, which subsequently feeds back into the transport moment. This illustrates why estimating a single coefficient can still require resolving a large response space. The small dimension of the output is compatible with a demanding internal kinetic calculation. 
+
+# 2.2 Quantum inverse and transport readout 
+
+The quantum procedure applies the inverse response coherently and measures its overlap with the drift source. A real diagonal preconditioner P , with entries [1 + ν∗ℓ(ℓ + 1) /2] −1/2,balances the pitch spectrum. Defining AP = P AP and bP = P b preserves D =Re( b† 
+
+> P
+
+A−1 
+
+> P
+
+bP ). Preconditioning is useful because the spectral spread affects the cost and precision of quantum inversion [32, 33]. With the spectral upper bound sH =√︂ ∥AP ∥1 ∥AP ∥∞, we embed the non-Hermitian matrix in a Hermitian operator, 
+
+HA =(︄ 0 AQ
+
+A† 
+
+> Q
+
+0)︄ , |b↑⟩ = (bQ, 0) T
+
+∥bQ∥ , |b↓⟩ = (0 , bQ)T
+
+∥bQ∥ . (7) Here AQ is AP padded to a power-of-two dimension with decoupled diagonal entries 
+
+sH , and bQ is the zero-padded source. The system register of our quantum circuit has 
+
+n = ⌈log 2 N ⌉ + 1 qubits, including the embedding. The lower block of H−1 
+
+> A
+
+|b↑⟩ contains the desired inverse response. The embedding retains both the dissipative and conservative parts of the kinetic equation while providing a Hermitian generator for phase estimation. Its eigenvalues occur in pairs 4Figure 2. Logical quantum circuit for the transport calculation using the HHL procedure. (a) Source preparation Pb loads |b↑⟩. Quantum phase estimation (QPE) uses m clock qubits, controlled powers U 2j
+
+for j = 0 , . . . , m − 1, and an inverse quantum Fourier transform F †
+
+> m
+
+. The signed rotation Ry(θ˜λ) writes the reciprocal of the decoded eigenvalue ˜λ into a flag qubit. Inverse QPE completes the circuit Wb. (b) Reference preparation Vb loads |0m, b ↓, 1⟩. Interference with 
+
+Wb yields the overlap a and the transport coefficient through Eq. (8). The labels t, r, g denote the clock, system, and flag registers. 
+
+determined by the positive and negative singular values of the padded matrix. This makes the smallest singular value relevant to the inverse resolution even though the original drift-kinetic matrix is non-Hermitian. The padding states form a decoupled block and have zero source amplitude, so they supply the register dimension required by the circuit without changing the physical response. Figure 2 shows the quantum circuit implementing the Harrow–Hassidim–Lloyd (HHL) procedure [20]. In Fig. 2(a), phase estimation (QPE) resolves eigenvalues through the phases of U = exp[ iπH A/(2 sH )] [34–36]. A clock with m qubits has eigenvalue-bin width ∆λ = 4 sH /2m. For a decoded value ˜λ, the flag rotation Ry(θ˜λ) satisfies sin( θ˜λ/2) = CH /˜λ,with CH = 0 .4σmin and σmin the smallest singular value of AP . Bins with |˜λ| < C H and the ambiguous Nyquist bin receive zero rotation. Inverse QPE returns the clock toward zero as the phase resolution improves. The complete circuit, including source preparation, is denoted Wb, as shown in Fig. 2(b). Its overlap with the clock-zero, flag-one reference gives 
+
+a = Re ⟨0m, b ↓, 1|Wb|0m+n+1 ⟩, p+ = 1 + a
+
+2 , DQ = ∥bP ∥2
+
+CH
+
+(2 p+ − 1) , (8) where p+ is the probability of the positive interference outcome and DQ the ideal quantum estimate of D. Retaining the complete branch amplitude preserves the inverse normalization and its success probability. The measured scalar therefore carries the magnitude of the physical transport moment. Preserving this magnitude is essential when comparing different collisionalities or electric fields. A normalized state proportional to the solution contains the relative response coefficients, whereas the transport coefficient also depends on the scale of the inverse response. The factor ∥bP ∥2 /C H and the retained branch amplitude restore that scale in 5Algorithm 1 Quantum estimation of neoclassical transport 
+
+Require: Magnetic spectrum, Boozer parameters, ν∗, basis resolution ( Mθ, M ϕ, L ), phase precision m, and shot count S
+
+Ensure: Estimated transport coefficient ˆ︁ D and its confidence interval  
+
+> 1:
+
+Discretize Eq. (2) to obtain A and b 
+
+> 2:
+
+Apply gauge fixing and symmetry reduction  
+
+> 3:
+
+AP ← P AP , bP ← P b 
+
+> 4:
+
+Construct HA, sH , and CH 
+
+> 5:
+
+Prepare the source state |b↑⟩ 
+
+> 6:
+
+Apply QPE with U using m clock qubits  
+
+> 7:
+
+Apply the signed reciprocal rotation  
+
+> 8:
+
+Apply inverse QPE to obtain Wb|0⟩ 
+
+> 9:
+
+Initialize N+ ← 0 
+
+> 10:
+
+for j = 1 , . . . , S do  
+
+> 11:
+
+Interfere Wb|0⟩ with |0m, b ↓, 1⟩ 
+
+> 12:
+
+Measure the binary readout zj ∈ { 0, 1} 
+
+> 13:
+
+N+ ← N+ + zj 
+
+> 14:
+
+end for  
+
+> 15:
+
+KD ← ∥ bP ∥2/C H 
+
+> 16: ˆ︁
+
+D ← KD(2 N+/S − 1)  
+
+> 17:
+
+Compute the sampling confidence interval  
+
+> 18:
+
+return ˆ︁ D and confidence interval Eq. (8). The interference measurement also retains the signed overlap with the source, allowing the same measurement definition to be used as the kinetic balance changes across the scans. Algorithm 1 summarizes the workflow for the quantum estimation of neoclassical transport. Each independent measurement corresponds to a fresh preparation of the source and inverse-response branches, followed by the binary interference readout. The number of positive outcomes determines the estimator, while the finite sample size determines its statistical uncertainty. Numerical implementation and consistency checks are described next, before these errors are examined quantitatively in Sec. 3.2. 
+
+# 2.3 Numerical implementation and consistency checks 
+
+A reliable transport comparison requires separate control of the physical approximation and its quantum solution. The basis truncation determines which kinetic structures can be represented, whereas the inverse circuit determines how accurately the selected discrete equation is solved. We organize the implementation around this distinction so that changes in quantum precision can be interpreted at a fixed physical resolution. The angular multiplication coefficients in the Fourier–Legendre projection are evaluated on a 128 × 128 periodic quadrature grid. This grid is used to assemble the matrix elements, while the retained integers Mθ, Mϕ, and L determine the response-space dimension. The distinction matters because refining the quadrature improves the evaluation of existing matrix elements, whereas adding basis functions enlarges the space available to the kinetic response. Keeping the quadrature fixed across the quantum scans makes their comparison depend on the selected response basis and inverse precision. 6Under the weighted Galerkin formulation, the matrix can be decomposed as A = K + C,where K† = −K represents conservative streaming, mirroring, and electric-field advection, and C = C† ⪰ 0 represents collisional dissipation. The Lorentz operator is diagonal in Legendre order. Taking the real part of the discrete response equation gives the consistency relation D = x†Cx ≥ 0. This identity links the signed transport moment to a nonnegative dissipative quantity. It also explains why a conservative modification of the trajectories can change transport through the response x, even when the collision operator remains fixed. The constant coefficient is fixed to zero to remove the additive gauge. An arbitrary constant response is annihilated by the drift-kinetic operator, so a gauge choice is necessary to define a unique inverse on the physical response space. Its contribution to the transport moment vanishes because the angular integral of the weighted source is zero. Gauge fixing therefore removes an ambiguity in the response without altering the coefficient being measured. The complete Fourier–Legendre basis with ( Mθ, M ϕ, L ) = (3 , 2, 24) contains 840 co-efficients. Removing the constant null mode reduces the dimension to 839. At zero radial electric field ( E = 0), the response satisfies f (θ, ϕ, ξ ) = −f (−θ, −ϕ, −ξ), allowing restriction to the driven stellarator-parity sector with N = 420. A finite electric field couples the two parity sectors through the E × B advection term, so the full gauge-fixed system is retained for the electric-field scan. These operations distinguish a reduction based on physical symmetry from a reduction obtained by lowering basis resolution. For numerical verification, the same discretized system is also solved using a classical matrix solver. Its transport coefficient, denoted by DN , is evaluated directly from the quadratic response Re( b†A−1b). This calculation provides a reference for the quantum inversion at identical physical resolution. The independently converged DKES coefficient, denoted by Dref , serves as the reference for the underlying neoclassical transport problem. The two DKES variational estimates and their convergence under angular and pitch refinement provide additional checks on the physical accuracy. Comparing DN with Dref 
+
+quantifies the discretization error, while comparing the quantum estimate DQ with DN
+
+isolates the error associated with the quantum inversion. Preconditioning and padding are handled consistently with this comparison. If y
+
+solves AP y = bP , then x = P y and Re( b† 
+
+> P
+
+y) = DN . Thus, the diagonal transformation changes the spectral balance of the numerical problem while preserving its exact transport coefficient. Likewise, the padded source has support only in the original response space. These identities ensure that the quantity measured after Hermitian embedding is the same transport moment as that evaluated by the classical matrix solver. The implementation evolves the system, clock, and flag as an ideal statevector. Dense matrix exponentials construct the evolution oracles, and a classical singular-value calcula-tion calibrates CH . Interference probabilities are evaluated from the final state and sampled using the Born rule. This implementation tests the observable mapping at the circuit level. Efficient state preparation and structured operator access are the requirements for carrying its compact representation into a scalable processor implementation [37–39]. The resulting ideal expectation and sampled estimate provide separate outputs, enabling inverse-precision effects and sampling fluctuations to be examined without changing the underlying kinetic equation. 7Figure 3. Transport response to collisionality and radial electric field. (a) Independently converged DKES coefficients and ideal HHL estimates with N = 420 and m = 14 at five collisionalities under zero electric field. (b) Corresponding relative differences |D /Dref − 1|. (c) Transport coefficients as a function of the normalized radial electric field E at fixed ν∗ = 0 .03, using the full matrix dimension N = 839 and m = 14. (d) Corresponding relative differences from the classical reference. In (b) and (d), the quantum estimates are compared with the classical matrix solutions at the same physical resolution, separating physical discretization errors from quantum-specific errors. 
+
+# 3 Numerical results 
+
+We first test whether the quantum output reproduces the collisional transport response, then examine how phase precision, measurement statistics, and matrix resolution affect the calculation. DKES supplies the independent physical reference. Direct solutions of the same small Galerkin matrices isolate the error introduced by finite quantum precision. 
+
+# 3.1 Agreement with classical calculations 
+
+We use the open DKES implementation distributed with STELLOPT [30]. Its variational formulation returns two estimates of each transport coefficient that converge together under refinement [10, 11], where their midpoint defines Dref . The reference uses Mθ = 12, Mϕ = 9, and 128 pitch modes, with full Legendre back-substitution. The relative half-separation of the two variational estimates and the change under angular and pitch refinement are both below 10 −6 throughout the scan. The archived inputs use the same magnetic spectrum, collision-frequency convention, and transport normalization as Eq. (4). Quantum calculations use a common basis with a lower physical resolution of ( Mθ, M ϕ, L ) = (3 , 2, 24). At zero electric field, stellarator symmetry reduces the matrix dimension to N = 420, requiring ten system qubits. For finite electric fields, the coupled parity sectors give 
+
+N = 839 after gauge fixing, requiring eleven system qubits. With m = 14, the complete circuits therefore use 26 and 27 logical qubits, respectively, including the clock, flag, and interference registers. 8Figure 3(a) shows that the quantum calculation reproduces the collisionality dependence of the classical transport coefficient on the common reduced basis. The scan follows both sides of the transport minimum using the same state-preparation and measurement procedures. Here, the largest relative difference from DKES is 0 .54%, as shown in Fig. 3(b). The minimum in D in Fig. 3(a) can be understood as a crossover between different neoclassical transport regimes [3, 9]. At relatively high collisionality, frequent pitch-angle scattering inhibits parallel equilibration and enhances collisional transport. As ν∗ decreases, this contribution weakens. At lower collisionality, however, helically trapped particles retain their orbit-averaged radial magnetic drifts for longer periods between scattering events, allowing larger radial excursions and increasing transport toward the characteristic 1/ν regime. The resulting minimum reflects the competing effects of collisional relaxation and trapped-particle dynamics. Reproducing this nonmonotonic dependence is particularly meaningful for the quantum calculation, as it demonstrates that the quantum inverse captures the changing balance of kinetic processes across different collisionality regimes, rather than merely reproducing individual transport coefficients. We further examine the dependence of neoclassical transport on the radial electric field, as shown in Figs. 3(c) and 3(d). At a fixed collisionality of ν∗ = 0 .03, the quantum estimates closely reproduce the classical results over the scanned range of E. Notably, the transport coefficient decreases by approximately 37% as E increases from 0 to 0.2. This reduction can be understood through the modification of trapped-particle dynamics by 
+
+E × B precession. In three-dimensional stellarator fields, trapped particles can experience finite orbit-averaged radial magnetic drifts, leading to enhanced neoclassical transport. The radial electric field introduces poloidal precession that limits the accumulation of radial displacement and thereby suppresses transport. The agreement between quantum and classical calculations demonstrates that the quantum algorithm captures this physically important electric-field dependence, beyond reproducing the collisionality scaling alone. This electric-field dependence complements the collisionality scan at the operator level. Increasing the collision frequency changes the relaxation of the response, whereas the electric-field term changes the angular motion through which particles sample the magnetic-drift source [13]. In the present formulation, the same source and collision operator are used throughout the electric-field scan. The reduction of D can therefore be interpreted as a reorganization of the response under conservative advection, consistent with the dissipative identity discussed in Sec. 2.3. Reproducing both scans tests the inverse construction against changes in distinct physical parts of the operator. The classical matrix coefficient DN introduced in Sec. 2.3 separates physical discretization from quantum inversion at the common resolution ( Mθ, M ϕ, L ) = (3 , 2, 24). According to 
+
+|D Q − D ref | ≤ |D Q − D N | + |D N − D ref |, (9) the total error in the quantum estimate DQ is bounded by the sum of the quantum-specific error ( |D Q − D N |) and the physical discretization error ( |D N − D ref |). For comparison, Figs. 3(b) and (d) also show the error of the classical matrix solution at the reduced physical resolution, indicated in green. Increasing the number of phase qubits m improves the accuracy of quantum inversion for the chosen discrete equation, whereas increasing Mθ,
+
+Mϕ, and L improves the physical resolution. The following section examines the quantum-specific error associated with finite m in greater detail, together with the statistical uncertainty arising from a finite number of measurements. 9Figure 4. Precision at ν∗ = 0 .1, zero electric field, and common matrix dimension N = 420. (a) Relative differences of the quantum estimates from DKES as the clock grows from m = 8 to 14. The horizontal line marks the physical discretization error. (b) Comparison of ideal HHL circuit expectations and seeded estimates from S = 10 6 Born-rule samples, with transformed 95% Wilson intervals [40]. (c) Relative root-mean-square sampling error about the m = 14 ideal expectation, estimated from 2,000 independent binomial experiments at each S. The dashed curve is the exact S−1/2 standard-error prediction. 
+
+# 3.2 Phase precision and measurement uncertainty 
+
+Quantum calculations involve two distinct register requirements, as illustrated in Fig. 2(a). The system register encodes the response coefficients, with the physical basis resolution determined by the spatial and pitch-angle discretization discussed in Sec. 3.1. In contrast, the clock register controls the precision with which the matrix inverse is approximated. Increasing the number of clock qubits m improves the eigenvalue resolution without chang-ing the physical basis. Another source of uncertainty arises from quantum measurement. In a quantum computer, the final state amplitudes and their probabilities cannot be directly accessed. Instead, the probability p+ in Fig. 2(b) and Eq. (8) is estimated from the frequency of the corresponding outcome in repeated measurements. This introduces statis-tical uncertainty, commonly referred to as shot noise. For S independent measurements and a = 2 p+ − 1, the standard error of a is √︂ (1 − a2)/S . The corresponding standard error of the estimated transport coefficient ˆ︁ D is 
+
+σD = ∥bP ∥2
+
+CH√︄ 
+
+1 − a2
+
+S , (10) where bP is the preconditioned source vector and CH is the inverse normalization factor defined in Sec. 2. Therefore, even in an ideal fault-tolerant quantum computer, finite phase precision and statistical sampling lead to differences between the quantum estimate and the exact solution of the same discrete matrix. Figure 4 examines these effects for a representative case with ν∗ = 0 .1 and zero radial electric field. Figure 4(a) shows that the relative difference from the converged DKES reference generally decreases as the number of phase qubits m
+
+increases. Since the system register and physical discretization remain fixed, the quantum estimate approaches the finite-resolution matrix solution. The dashed line indicates the discretization error of this matrix solution relative to the DKES reference, which determines the asymptotic difference in the limit of accurate inversion. The comparison is therefore organized around two successive limits. Refining the clock resolves the inverse of the selected matrix, while enlarging the physical basis changes the matrix problem toward the 10 continuous kinetic equation. Separating these limits gives each accuracy improvement a clear numerical interpretation. Figure 4(b) compares the DKES reference, the ideal HHL expectation for the chosen physical discretization, and the finite-shot sampled HHL estimates obtained at different phase precisions. Even for a fixed m, the estimated coefficient from samples exhibits statistical uncertainty due to the finite number of measurements. The error bars represent the 95% Wilson confidence intervals obtained from 10 6 measurements. This uncertainty can be reduced by increasing the sample size, as demonstrated in Fig. 4(c). The root-mean-square error (RMSE) follows approximately the S−1/2 scaling expected for independent binary measurements in Eq. (10). These results provide a practical guideline for allocating quantum resources. Increasing the clock precision is beneficial while the inverse approxi-mation dominates the error, whereas additional measurements become more effective once sufficient phase precision has been achieved. The present analysis focuses on the fault-tolerant quantum regime, where logical-gate errors are assumed to be sufficiently suppressed by quantum error correction. On noisy intermediate-scale quantum devices, additional errors arising from decoherence and imperfect quantum gates can further affect the transport estimate. These hardware-induced errors motivate the development of error-correction and fault-tolerant circuit techniques [41, 42]. 
+
+# 3.3 Resolution scaling and quantum resources 
+
+The results in Secs. 3.1 and 3.2 demonstrate that the quantum algorithm can reproduce the classical transport coefficient with sub-percent accuracy. Beyond this numerical agreement, an important motivation for quantum computation is its potential to handle increasingly high-dimensional kinetic responses. We therefore examine how the computational resources scale with the resolution of the drift-kinetic equation. For the angular basis resolution Ns = (2 Mθ + 1)(2 Mϕ + 1) and the number of Legendre modes L, a classical solver based on dense elimination of the Legendre block system has an arithmetic complexity of 
+
+Ccl = O(LN 3 
+
+> s
+
+), (11) consistent with the block operations employed by neoclassical transport solvers [11, 15]. The cubic dependence on angular resolution can become a computational bottleneck when the magnetic geometry contains fine spatial structures. For example, nearly piecewise-omnigenous stellarator configurations can exhibit sharp variations in magnetic field strength that require a broad Fourier spectrum to resolve accurately. Previous neoclassical calcula-tions of such configurations have required thousands of spatial Fourier modes, particularly at low collisionality [17]. This illustrates how increasingly sophisticated magnetic con-figurations can substantially increase the computational cost of neoclassical transport calculations. Quantum computation offers a different representation of the kinetic response. A system with LN s degrees of freedom can be encoded using approximately log 2(LN s) system qubits, apart from the additional qubits required for Hermitian embedding and auxiliary operations. In the HHL implementation, the clock register introduces a separate precision requirement. For an m-qubit clock, one forward and one inverse QPE involve CQPE = 2 m
+
+controlled evolution powers. When each controlled power is implemented through repeated 11 Figure 5. Resolution scaling of classical and quantum computational resources. Relative computational costs as a function of the angular response-space dimension Ns = (2 Mθ + 1)(2 Mϕ +1). All costs are normalized to their values at the lowest resolution. 
+
+applications of the base unitary U , the corresponding number of unitary applications becomes 
+
+CU = 2(2 m − 1) . (12) These two counts represent different levels of circuit implementation, with the latter explicitly accounting for the increasing evolution time. The clock size required for a target phase-resolution tolerance ϵ depends on the spectral properties of the discretized operator. In the present implementation, the approximate condition 4sH
+
+2mσmin 
+
+≤ ϵ (13) gives 
+
+m ≥⌈︃ log 2(︃ 
+
+4sH
+
+ϵσ min )︃⌉︃ 
+
+, (14) where sH is the spectral normalization factor and σmin is the smallest singular value of the preconditioned matrix. Accordingly, the QPE call count grows logarithmically with the effective spectral ratio sH /σ min , whereas the repeated-base-U count scales approximately as sH /(ϵσ min ) when the smallest sufficient clock size is used. Their dependence on Ns is therefore determined by how the spectral properties evolve with physical resolution. Figure 5 compares the relative growth of classical and quantum computational resources with increasing angular resolution for ϵ = 0 .05. Since the cost of an individual operation depends on the hardware and circuit implementation, the comparison emphasizes nor-malized scaling rather than absolute execution time. Across the examined resolutions, the classical arithmetic cost increases by more than three orders of magnitude, whereas the repeated-base-U count increases by less than one order of magnitude. This contrast suggests that quantum computation may offer a favorable resolution dependence when the spectral ratio grows sufficiently slowly with system size. The overall quantum cost also depends on the implementation of controlled evolution, quantum-state preparation, and the measurements required to estimate the transport coefficient. Nevertheless, the comparatively modest growth of the logical evolution resources in this benchmark highlights the potential of quantum algorithms for evaluating transport 12 observables in increasingly large kinetic response spaces. Such an advantage could become particularly relevant for stellarator configurations requiring fine spatial resolution. 
+
+# 4 Discussion and conclusions 
+
+In this study, we demonstrated a quantum computational approach for estimating monoen-ergetic neoclassical transport in stellarators. By constructing a quantum representation of the discretized drift-kinetic equation and extracting the transport coefficient through quantum measurements, we established a computational connection between a prescribed three-dimensional magnetic field and its neoclassical transport response. The quantum calculations reproduce the independently converged DKES results with sub-percent ac-curacy across the investigated collisionalities and radial electric fields. In particular, the electric-field scan captures the suppression of neoclassical transport associated with 
+
+E × B precession, demonstrating that the quantum algorithm can resolve physically meaningful changes in trapped-particle dynamics. The analysis of phase precision and measurement uncertainty further clarifies how the accuracy of the transport estimate can be systematically improved by allocating quantum computational resources. The significance of this approach extends beyond reproducing classical transport co-efficients. Neoclassical transport is particularly important in stellarators, where the three-dimensional magnetic geometry allows trapped particles to undergo finite orbit-averaged radial drifts. Accurately resolving these kinetic responses becomes increasingly demanding for complex magnetic configurations, especially at low collisionality and high spatial resolution. Quantum computation offers a potentially different scaling behavior by encoding a high-dimensional kinetic response in quantum amplitudes and directly estimating the transport observable. As illustrated in Fig. 5, the logical evolution resources in the present benchmark grow more slowly with angular resolution than the arithmetic cost of classical dense-block elimination. Although the total quantum computational cost also depends on state preparation, controlled evolution, and measurement, this difference suggests a promising direction for extending kinetic transport calculations toward larger response spaces. Such computational capabilities could be valuable for stellarator simulations and opera-tional scenario optimization. Predicting plasma confinement generally requires repeated evaluations of transport coefficients over a range of collisionalities, radial electric fields, and plasma profiles. In particular, neoclassical transport plays an important role in determining the ambipolar radial electric field, which in turn influences particle and energy transport. An efficient quantum transport solver could eventually contribute to the construction of multidimensional transport-coefficient databases and their integration into self-consistent plasma transport simulations. Extending the present formulation to additional transport coefficients and velocity-space integration would provide a pathway to-ward evaluating particle fluxes, energy fluxes, and bootstrap currents under experimentally relevant conditions. The potential impact is also relevant to stellarator magnetic configuration design. Unlike tokamaks, stellarators offer substantial freedom in shaping three-dimensional magnetic fields, making neoclassical transport optimization an essential component of their design. Exploring this large configuration space requires repeated kinetic calculations as the magnetic spectrum and rotational transform are varied. A scalable quantum approach could facilitate the evaluation of transport properties across increasingly complex 13 magnetic configurations and potentially expand the range of configurations accessible to numerical optimization. Combined with classical optimization algorithms, quantum transport estimation may provide a useful component of future hybrid quantum-classical design frameworks. The present proof of concept provides a foundation for these developments by estab-lishing the accuracy and computational characteristics of quantum neoclassical transport estimation. Future extensions toward realistic stellarator equilibria, more comprehensive collision operators, and additional transport observables will broaden its physical applica-bility. Equally important will be the development of efficient quantum implementations of the drift-kinetic operator and measurement strategies that preserve the favorable scaling of the encoded response. These advances could establish quantum computing as a comple-mentary computational tool for high-dimensional kinetic simulations and optimization of magnetically confined fusion plasmas. 
+
+Data availability. The data used in this paper will be made available on request. 
+
+Acknowledgments. This research was supported by the National Research Foundation (NRF) funded by the Korean government (MSIT) (Grant No. RS-2024-00346024 and RS-2026-25545529). During the preparation of this work the authors used ChatGPT (GPT-6 Astra) to enhance the quality of the paper with translation, grammar correction, code writing, and plotting figures. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article. 
+
+Declarations The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. 
+
+# References         
+
+> [1] International Energy Agency. Electricity 2025: Analysis and forecast to 2027. Technical report, International Energy Agency, Paris, 2025. URL https://www.iea.org/reports/ electricity-2025 .[2] National Academies of Sciences, Engineering, and Medicine. Bringing Fusion to the U.S. Grid . The National Academies Press, Washington, DC, 2021. doi: 10.17226/25991. [3] Per Helander. Theory of plasma confinement in non-axisymmetric magnetic fields. Reports on Progress in Physics , 77:087001, 2014. doi: 10.1088/0034-4885/77/8/087001. [4] T. Klinger, T. Andreeva, S. Bozhenkov, et al. Overview of first Wendelstein 7-X high-performance operation. Nuclear Fusion , 59:112004, 2019. doi: 10.1088/1741-4326/ab03a7. [5] T. S. Pedersen, I. Abramovic, P. Agostinetti, et al. Experimental confirmation of efficient island divertor operation and successful neoclassical transport optimization in Wendelstein 7-X. Nuclear Fusion , 62:042022, 2022. doi: 10.1088/1741-4326/ac2cf5. [6] C. D. Beidler, H. M. Smith, A. Alonso, et al. Demonstration of reduced neoclassical energy transport in Wendelstein 7-X. Nature , 596:221–226, 2021. doi: 10.1038/s41586-021-03687-w. [7] Matt Landreman and Elizabeth Paul. Magnetic fields with precise quasisymmetry for plasma confinement. Physical Review Letters , 128:035001, 2022. doi: 10.1103/PhysRevLett.128.03 5001.
+
+14 [8] M. N. A. Beurskens, S. A. Bozhenkov, O. Ford, et al. Ion temperature clamping in Wendelstein 7-X electron cyclotron heated plasmas. Nuclear Fusion , 61:116072, 2021. doi: 10.1088/1741-4326/ac1653. [9] C. D. Beidler, K. Allmaier, M. Yu. Isaev, et al. Benchmarking of the mono-energetic transport coefficients—results from the International Collaboration on Neoclassical Transport in Stellarators (ICNTS). Nuclear Fusion , 51:076001, 2011. doi: 10.1088/0029-5515/51/7/0 76001. [10] S. P. Hirshman, K. C. Shaing, W. I. van Rij, C. O. Beasley, Jr., and E. C. Crume, Jr. Plasma transport coefficients for nonsymmetric toroidal confinement systems. The Physics of Fluids , 29:2951–2959, 1986. doi: 10.1063/1.865495. [11] W. I. van Rij and S. P. Hirshman. Variational bounds for transport coefficients in three-dimensional toroidal plasmas. Physics of Fluids B: Plasma Physics , 1:563–569, 1989. doi: 10.1063/1.859116. [12] V. V. Nemov, S. V. Kasilov, W. Kernbichler, and M. F. Heyn. Evaluation of 1 /ν neoclassical transport in stellarators. Physics of Plasmas , 6:4622–4632, 1999. doi: 10.1063/1.873749. [13] Matt Landreman, Håkan M. Smith, Albert Mollén, and Per Helander. Comparison of particle trajectories and collision operators for collisional transport in nonaxisymmetric plasmas. Physics of Plasmas , 21:042503, 2014. doi: 10.1063/1.4870077. [14] J. L. Velasco, I. Calvo, F. I. Parra, and J. M. García-Regaña. KNOSOS: A fast orbit-averaging neoclassical code for stellarator geometry. Journal of Computational Physics , 418: 109512, 2020. doi: 10.1016/j.jcp.2020.109512. [15] F. J. Escoto, J. L. Velasco, I. Calvo, M. Landreman, and F. I. Parra. MONKES: A fast neoclassical code for the evaluation of monoenergetic transport coefficients in stellarator plasmas. Nuclear Fusion , 64:076030, 2024. doi: 10.1088/1741-4326/ad3fc9. [16] Y. Turkin, C. D. Beidler, H. Maaßberg, S. Murakami, V. Tribaldos, and A. Wakasa. Neoclassical transport simulations for stellarators. Physics of Plasmas , 18:022505, 2011. doi: 10.1063/1.3553025. [17] F. J. Escoto, J. L. Velasco, I. Calvo, and E. Sánchez. Evaluation of neoclassical transport in nearly quasi-isodynamic stellarator magnetic fields using monkes. Nuclear Fusion , 65: 036017, 2025. doi: 10.1088/1741-4326/ada7e0. [18] Richard P. Feynman. Simulating physics with computers. International Journal of Theoretical Physics , 21:467–488, 1982. doi: 10.1007/BF02650179. [19] Seth Lloyd. Universal quantum simulators. Science , 273:1073–1078, 1996. doi: 10.1126/scie nce.273.5278.1073. [20] Aram W. Harrow, Avinatan Hassidim, and Seth Lloyd. Quantum algorithm for solving linear systems of equations. Physical Review Letters , 103:150502, 2009. doi: 10.1103/Phys RevLett.103.150502. [21] Andrew M. Childs, Robin Kothari, and Rolando D. Somma. Quantum algorithm for systems of linear equations with exponentially improved dependence on precision. SIAM Journal on Computing , 46:1920–1950, 2017. doi: 10.1137/16M1087072. [22] András Gilyén, Yuan Su, Guang Hao Low, and Nathan Wiebe. Quantum singular value transformation and beyond: Exponential improvements for quantum matrix arithmetics. In 
+
+Proceedings of the 51st Annual ACM SIGACT Symposium on Theory of Computing , pages 193–204. ACM, 2019. doi: 10.1145/3313276.3316366. [23] Pedro C. S. Costa, Dong An, Yuval R. Sanders, Yuan Su, Ryan Babbush, and Dominic W. Berry. Optimal scaling quantum linear-systems solver via discrete adiabatic theorem. PRX Quantum , 3:040303, 2022. doi: 10.1103/PRXQuantum.3.040303. 
+
+15 [24] Alexander Engel, Graeme Smith, and Scott E. Parker. Quantum algorithm for the Vlasov equation. Physical Review A , 100:062315, 2019. doi: 10.1103/PhysRevA.100.062315. [25] I. Y. Dodin and E. A. Startsev. On applications of quantum computing to plasma simulations. 
+
+Physics of Plasmas , 28:092101, 2021. doi: 10.1063/5.0056974. [26] Ilon Joseph. Koopman–von Neumann approach to quantum simulation of nonlinear classical dynamics. Physical Review Research , 2:043102, 2020. doi: 10.1103/PhysRevResearch.2.0431 02. [27] I. Novikau, E. A. Startsev, and I. Y. Dodin. Quantum signal processing for simulating cold plasma waves. Physical Review A , 105:062444, 2022. doi: 10.1103/PhysRevA.105.062444. [28] I. Novikau, I. Y. Dodin, and E. A. Startsev. Simulation of linear non-Hermitian boundary-value problems with quantum singular-value transformation. Physical Review Applied , 19: 054012, 2023. doi: 10.1103/PhysRevApplied.19.054012. [29] Abtin Ameri, Erika Ye, Paola Cappellaro, Hari Krovi, and Nuno F. Loureiro. Quantum algorithm for the linear Vlasov equation with collisions. Physical Review A , 107:062412, 2023. doi: 10.1103/PhysRevA.107.062412. [30] STELLOPT developers. STELLOPT: DKES module and documentation. Open-source software, n.d. URL https://princetonuniversity.github.io/STELLOPT/DKES .[31] Allen H. Boozer. Plasma equilibrium with rational magnetic surfaces. The Physics of Fluids ,24:1999–2003, 1981. doi: 10.1063/1.863297. [32] B. D. Clader, B. C. Jacobs, and C. R. Sprouse. Preconditioned quantum linear system algorithm. Physical Review Letters , 110:250504, 2013. doi: 10.1103/PhysRevLett.110.250504. [33] Andris Ambainis. Variable time amplitude amplification and quantum algorithms for linear algebra problems. In 29th International Symposium on Theoretical Aspects of Computer Science , volume 14 of Leibniz International Proceedings in Informatics , pages 636–647. Schloss Dagstuhl–Leibniz-Zentrum für Informatik, 2012. doi: 10.4230/LIPIcs.STACS.2012.636. [34] A. Yu. Kitaev. Quantum measurements and the Abelian stabilizer problem. arXiv:quant-ph/9511026, 1995. [35] Richard Cleve, Artur Ekert, Chiara Macchiavello, and Michele Mosca. Quantum algorithms revisited. Proceedings of the Royal Society of London A , 454:339–354, 1998. doi: 10.1098/rs pa.1998.0164. [36] Michael A. Nielsen and Isaac L. Chuang. Quantum Computation and Quantum Information .Cambridge University Press, 10th anniversary edition, 2010. doi: 10.1017/CBO97805119766 67. [37] Mikko Möttönen, Juha J. Vartiainen, Ville Bergholm, and Martti M. Salomaa. Transfor-mation of quantum states using uniformly controlled rotations. Quantum Information and Computation , 5:467–473, 2005. doi: 10.26421/QIC5.6-5. [38] Vivek V. Shende, Stephen S. Bullock, and Igor L. Markov. Synthesis of quantum-logic circuits. IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems ,25:1000–1010, 2006. doi: 10.1109/TCAD.2005.855930. [39] Scott Aaronson. Read the fine print. Nature Physics , 11:291–293, 2015. doi: 10.1038/nphy s3272. [40] Edwin B. Wilson. Probable inference, the law of succession, and statistical inference. Journal of the American Statistical Association , 22:209–212, 1927. doi: 10.1080/01621459.1927.1050 2953. [41] A. G. Fowler, M. Mariantoni, J. M. Martinis, and A. N. Cleland. Surface codes: Towards practical large-scale quantum computation. Physical Review A , 86:032324, 2012. doi: 10.1103/PhysRevA.86.032324. 
+
+16 [42] B. M. Terhal. Quantum error correction for quantum memories. Reviews of Modern Physics ,87:307–346, 2015. doi: 10.1103/RevModPhys.87.307. 
+
+17

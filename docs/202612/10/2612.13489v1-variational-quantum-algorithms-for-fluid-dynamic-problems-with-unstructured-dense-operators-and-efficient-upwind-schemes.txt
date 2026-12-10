@@ -1,0 +1,1148 @@
+Title: Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes
+
+URL Source: https://arxiv.org/pdf/2612.13489v1
+
+Published Time: Wed, 09 Dec 2026 03:52:46 GMT
+
+Number of Pages: 17
+
+Markdown Content:
+# Variational Quantum Algorithms for Fluid Dynamic Problems with Unstructured Dense Operators and Efficient Upwind Schemes 
+
+Sergio Bengoechea ,1, ∗ Paul Over ,1 Alexios A. Michailidis ,2 Martin Kiffner ,2 and Thomas Rung 1
+
+> 1
+
+Institute for Fluid Dynamics and Ship Theory, Hamburg University of Technology, Hamburg D-21073, Germany. 
+
+> 2
+
+PlanQC GmbH, D-85748 Garching bei M¨ unchen, Germany 
+
+(Dated: December 9, 2026) This article presents variational quantum algorithms for prototypical linear and nonlinear prob-lems of computational fluid dynamics. For the linear case, a Hadamard-test-based protocol is applied to analyze the inviscid flow around an airfoil, modeled by the classical panel method. The framework is further extended to solve the nonlinear Burgers’ equation using semi-implicit time integration. Spurious oscillations at high P´ eclet numbers are suppressed by efficiently incorporat-ing upwind-biased discretization schemes for the convective term into the variational framework. The local flow direction required by these schemes is obtained by combining front-tracking with a measurement strategy that enables selective readouts at specific locations of the quantum register. As a result, neither full state tomography nor classical min/max operations are needed. In the pre-sented methodology, operator learning techniques are used to obtain a shallow gate sequence that represents the resulting dense, non-unitary matrix. Additionally, the block encoding of non-unitary operators employs a single ancilla qubit that avoids post-selection and mid-circuit measurements within the Hadamard test. In both applications, noise-free state-vector simulations agree with the classical reference solutions to relative errors of about 10 −4 %. 
+
+> Keywords: Variational Quantum Algorithms, Panel Method, Burgers’ Equation, Upwind Schemes, Operator Learning, Front-Tracking, Block Encoding
+
+I. INTRODUCTION 
+
+Fluid dynamics is central to industry and academia, with applications ranging from large-scale engineering systems in transportation and energy conversion to mi-croscale processes in chemical and biomedical flows. Resolving this wide disparity in spatial and temporal scales leads to computationally demanding and energy-intensive numerical simulations. As classical high-performance computing approaches its scaling limits, quantum computing has emerged as an active area of research [1], offering the potential to accelerate future Computational Fluid Dynamics (CFD) simulations [2]. However, current noisy intermediate-scale quantum computers suffer from hardware noise and short coher-ence times, which strongly restrict their practical use [3]. To enable computations on such Quantum Computers (QCs) in the near term, Variational Quantum Algorithms (VQAs) based on a hybrid classical–quantum framework have been developed [4]. In this framework, the target problem is reformulated as an optimization problem, in which the classical computer controls the optimization process, while the QC evaluates the corresponding cost function. Since VQAs employ shallow quantum circuits, they are comparatively robust against decoherence errors and noise. In addition, the hybrid configuration mitigates the general Input/Output (I/O) bottleneck of quantum computing [5], encoding the input via the parameters of Parameterized Quantum Circuits (PQCs) [6], and reduc-ing the output measurement to a single ancilla qubit [7].  
+
+> ∗Corresponding author: sergio.bengoechea@tuhh.de
+
+Existing VQA studies in CFD focus either on solver subroutines for Linear Systems of Equations (LSEs) [8, 9] or on the solution of discretized Partial Differential Equa-tions (PDEs), covering from pure diffusion equations [10– 12] to advection-diffusion transport equations [13–15]. Within the quantum-enhanced LSE solvers, Demird-jian et al. [8] express a linearized form of the Burg-ers’ equation as a finite sum of Pauli strings, which is then solved with the variational quantum linear solver of Ref. [6]. A different strategy is pursued by Kyriienko 
+
+et al. [16], in which supersonic nozzle flows governed by the Navier–Stokes equations are solved by variationally training quantum neural networks. For more general transport equations, several works re-cast the initial–boundary value problem as a sequence of energy-minimization problems, one per time step. This approach originates from Sato et al. [17], who propose a VQA composed of PQCs to solve the steady Pois-son equation by minimizing the corresponding poten-tial energy. The steady framework has been extended to time-dependent problems in Refs. [10, 11, 13, 18– 21]. Among these, Lu et al. [21] applied the Pauli de-composition of Sato et al. [17] to quantum-enhance the finite element method for heat transfer problems with non-periodic boundary conditions. Over et al. [10] in-corporate arbitrary boundary conditions into an energy-minimization strategy for a Hadamard-test-based VQA by means of additional cost-function contributions. Ex-tending this framework, Bengoechea et al. [13] develop a VQA that addresses linear and nonlinear transport equa-tions such as the heat, Burgers’, and wave equations. This formulation supports the encoding of band matri-ces, spatially varying material properties, and higher-order upwind-biased discretization schemes through a arXiv:2612.13489v1 [quant-ph] 8 Dec 2026 2mask-function formalism. Through energy minimiza-tion, Gubaev et al. [11] solve the one-dimensional dif-fusion equation with space-dependent coefficients varia-tionally, demonstrating an application to anion exchange across electrolyzer membranes. An alternative class of VQAs minimizes the least-squares residual of the discretized problem. Ingelmann 
+
+et al. [22] apply this strategy to the linear periodic advection–diffusion equation. Siegl et al. [15, 23] in-stead employ an overlap-based cost function and combine quantum-inspired programming, i.e., tensor networks, with mid-circuit measurements to represent a broad class of differential equations, including the linearized Euler and Burgers’ equations. Using a space–time formulation, Pool et al. obtain the entire temporal evolution of the linear diffusion equation [12] and the nonlinear Burgers’ equation [14] with a single ground-state computation. Despite the remarkable progress in applying quan-tum computing to CFD, an essential ingredient for mak-ing quantum algorithms competitive with classical ap-proaches is still missing. Specifically, an efficient strategy for updating the upwind direction in convective transport with changing flow direction is lacking, since existing ap-proaches require either full state tomography [13] or clas-sical reconstruction [23] at every time step. The present work closes this gap by proposing a VQA framework that enables the efficient use of upwind-biased schemes. The novel technique is introduced to recover the local flow direction without the full state tomogra-phy employed in Ref. [13] or the classical reconstruction based on tensor trains and quantum state measurements of Ref. [23]. To this end, the zero-crossings of the solu-tion, referred to as fronts in the following, are tracked in time. The flow direction is then updated only at these lo-cations by combining the directional information of the previous time step with selective measurements of the quantum register. As a result, the solution does not need to be extracted from the PQC at each time step to per-form the classical min/max operation of upwind-biased convective schemes [13], exponentially reducing the num-ber of circuit evaluations. The VQA proposed in this investigation minimizes the least-squares residual of an LSE to solve prototypical linear and nonlinear CFD problems. To this end, the method relies on the Hadamard test to evaluate expec-tation values [7]. In contrast to Ref. [13], the present approach is not restricted to band matrices, as it em-ploys the operator learning technique of Ref. [24], which encodes arbitrary dense and non-unitary operators into hardware-aware quantum circuits. Since the block encod-ing requires only a single ancilla qubit, the combination with the Hadamard test ensures an unconditional suc-cess probability. The proposed method is first demon-strated for the two-dimensional potential flow around an airfoil, using the classical panel method of Hess and Smith [25] adapted to the VQA framework. Subse-quently, the method is applied to the nonlinear Burgers’ equation, using multiple copies of the variational quan-tum states [7]. This serves as a proof of concept for the treatment of the nonlinear convective terms appearing in fluid mechanics. The remainder of this article is organized as follows. A formal description of the problem is introduced in Sec-tion II. Section III outlines the fundamentals of the quan-tum model employed. Section IV demonstrates the ap-plication of the proposed VQA for solving the LSE re-sulting from the classical panel method. The nonlinear Burgers’ equation is discretized with an upwind scheme, which requires the front-tracking strategy presented in Section V. Section VI analyzes the method’s complexity. Finally, Section VII summarizes the key aspects. Throughout the manuscript, we adopt a big-endian 
+
+convention for all quantum state representations. Quan-tum circuits are emulated without noise using state-vector simulations. The absolute error between two vec-tors a, b is measured as ε = ∥a − b∥2, while the relative deviation is given by ϵ = ∥a − b∥2/∥b∥2, where ∥ · ∥ 2 is the ℓ2-norm. Normalized quantum states are denoted by lowercase Greek letters in Dirac notation. In this no-tation, the tensor product is indicated equivalently as 
+
+|ξ ψ ζ. . . ⟩ = |ξ⟩ | ψ⟩ | ζ⟩ . . . = |ξ⟩ ⊗ | ψ⟩ ⊗ | ζ⟩ ⊗ . . . . Matrices and quantum gates are represented by uppercase letters. Vectors are denoted by lowercase letters, and continuous vectors are additionally indicated as ⃗ □. 
+
+> II. MATHEMATICAL FORMULATION
+
+In the following, we consider a general linear system of the form A x = b, where A ∈ CN ×N with N ∈ N
+
+is a nonsingular discrete operator of arbitrary structure, e.g., dense and non-symmetric, x ∈ CN is the unknown vector, and b ∈ CN is the given right-hand side. For an implementation on quantum hardware using amplitude encoding, ns = ⌈log 2 N ⌉ qubits are at least required. Consequently, if N is not a power of two, A, b, and x
+
+must be embedded into a space of dimension 2 ns , where the additional entries of b and x are set to zero and A
+
+is padded with an identity block to preserve the non-singularity. Classically, such LSE are solved with direct (e.g., LU decomposition) or iterative (e.g., Gauss–Seidel) solvers [26]. Instead, we employ a variational approach formulated as a least-squares problem for the residual 
+
+r(x) = A x − b. Using the conjugate transpose r(x)†, the linear system can be rewritten as 
+
+r(x)† r(x) !
+
+= 0 . (1) The variational Equation (1) can be expressed with the objective function 
+
+J(x) := r(x)† r(x) = r(x) 22 . (2) This least-squares formulation is required for non-Hermitian or non-positive definite operators where no Ritz-type energy minimization principle exists [13, 26]. 3Note that the first-order optimality condition of Equa-tion (2) is equivalent to the normal equation A†A x =
+
+A†b, whose operator A†A is Hermitian and, for nonsin-gular A, positive definite. This formulation comes at the price of a squared condition number κ2(A†A) = κ2(A)2,where κ2 denotes the condition number in the ℓ2-norm. To represent x on a QC, the vector is parameterized by the control parameters λ = ( λ0, λ 1, . . . , λ Nc ) ∈ RNc+1 ,where the scaling parameter λ0 encodes the norm of x.This mapping is defined by the ansatz x : RNc+1 → CN ,
+
+λ 7 → x(λ), which is specified in Section III. Substituting the ansatz into Equation (2) results in the optimization problem min  
+
+> λ
+
+J(λ) := r x(λ) 22 . (3) The global minimizer λopt of Equation (3) gives the so-lution xopt to Equation (1), only if the ansatz can rep-resent the exact solution of the LSE, whereas any other solutions are approximations.  
+
+> III. QUANTUM IMPLEMENTATION
+
+The state space of a quantum register with nq qubits is the complex Hilbert space C2nq
+
+, spanned by the or-thonormal computational basis formed through tensor products of the single-qubit basis states |0⟩ = (1 , 0) T
+
+and |1⟩ = (0 , 1) T [27]. The j-th basis state corresponds to the binary encoding of j, i.e., ej = |bin( j)⟩ under the 
+
+big-endian convention, e.g., e0 = |0⟩ ⊗ · · · ⊗ | 0⟩ ⊗ | 0⟩ or 
+
+e1 = |0⟩⊗· · ·⊗| 0⟩⊗| 1⟩. This formalism enables amplitude encoding, i.e., the representation of normalized discrete vectors by the amplitudes ξj ∈ C of the quantum state 
+
+|ξ⟩ = 
+
+> 2nq−1
+
+X
+
+> j=0
+
+ξj |bin( j)⟩ , (4) where |ξj |2 is the probability of measuring the basis state 
+
+ej . Since these probabilities |ξj |2 must add to one, the amplitudes ξj satisfy the normalization condition [27]  
+
+> 2nq−1
+
+X
+
+> j=0
+
+|ξj |2 = 1 . (5) Therefore, non-normalized vectors are represented with its ℓ2-norm and a quantum state, e.g., x = λ0 |ξ⟩
+
+with λ0 = ∥x∥2. Several strategies exist to pre-pare quantum states with the prescribed amplitudes ξj ,e.g., optimization-based [28], divide-and-conquer [11, 29], analytical [30], tensor-network methods [7, 31–33], or trained PQCs [10, 13]. Unless stated otherwise, PQCs are used in this work. Accordingly, an arbitrary vector is pre-pared as the parameterized state x = λ0 |ξ(λ1, . . . , λ Nc )⟩,where λc := ( λ1, . . . , λ Nc ) ∈ RNc are the Nc control parameters of the PQC, i.e., the ansatz mentioned in Section II. Specifically, we employ the hardware-efficient ansatz of Ref. [6] shown in Figure 1, which consists of RY rotations and controlled-Z gates and yields real-valued amplitudes, consistent with the real-valued prob-lems considered here. The number of parameters Nc is chosen independently for each case in Sections IV and V. To implement non-unitary discrete operators on a QC, a preceding block-encoding step is required [34]. This unitarization of the operator can be achieved by extend-ing the Hilbert space with a single ancilla qubit [24]. However, the embedding in a larger space will reduce the conditional probability of success [35, 36]. A block encoding of the non-unitary operator A has the general form 
+
+UA =
+
+A/α ∗∗ ∗
+
+
+
+, (6) where the subnormalization factor α ≥ ∥ A∥2 ensures that the largest singular value of the encoded subblock A/α 
+
+does not exceed one, which is necessary for UA to be unitary [35]. The remaining subblocks, denoted by ( ∗), can be constructed analytically [34] or numerically [36– 38]. Their explicit form is omitted here for clarity. To obtain a compact and hardware-aware circuit rep-resentation of the block encoding UA with a single ancilla qubit ( na = 1), we employ the operator learning frame-work of Over et al. [24]. In this approach, the block encoding is represented by a circuit of multiple layers of generic unitary gates, whose qubit supports follow a user-specified connectivity list and can thus be adapted to the target hardware. The generic gates are trained classically by minimizing the Frobenius norm of the resid-ual between A and the respective subblock (cf. Equa-tion (6)), using automatic differentiation, an SVD-based retraction onto the unitary manifold, and an analytically Ξ( λc)                                 
+
+> |0〉. . .
+> |0〉. . .
+> |0〉. . .
+> |0〉. . .
+> ...............
+> |0〉. . .
+> |0〉. . . d12. . . RYRYRY
+> |ξ(λc)〉
+> RYRYRYRYRY
+> RYRYRYRYRY
+> RYRYRYRYRY
+> RYRYRYRYRY
+> RYRYRY
+
+FIG. 1: Brick-layer ansatz Ξ( λc) of Ref. [6] with circuit depth d, consisting of RY and controlled-Z gates. Each rotation RY(λm) = exp( −ˆı λ m Y/2) with the imaginary unit ˆ ı and the Y-gate is parameterized by one component λm of the control λc.4determined optimal subnormalization factor α. Inter-ested readers are refer to Ref. [24] for further details. We assume that this learning method is successfully applied to derive accurate circuit representations of the discrete operators used in Sections IV and V. Given the ansatz for state preparation and the com-pact gate-level representations of the operators [24], both are integrated within a Hadamard-test-based VQA [13] to solve the minimization problem in Equation (3). The gradient of J required by the optimizer is computed with a combination of analytical and numerical approaches. For the quadratic terms of J, the ansatz Ξ( λc) acts di-rectly on the register, so that each rotation gate is gener-ated by an operator with the two eigenvalues ±1/2. As a result, the corresponding derivatives can be evaluated exactly with the parameter-shift rule [39]. In contrast, the derivatives for the linear terms (state overlaps) are approximated by second-order central finite differences. Since the block encodings use only a single ancilla qubit initialized in |0⟩, it eliminates the need for mid-circuit measurements [15, 23] and post-selection [35], thus mak-ing every circuit evaluation successful, cf. Section IV.  
+
+> IV. VARIATIONAL QUANTUM SOLUTION TO THE PANEL METHOD
+
+We consider the steady flow around a two-dimensional NACA 0012 airfoil subjected to a uniform free-stream ve-locity U∞ at an Angle of Attack (AoA) θ, see Figure 2. The flow is modeled as an inviscid potential flow, which assumes an incompressible fluid ( ∇ · ⃗ U = 0) and an irro-tational ( ∇× ⃗ U = 0) velocity field. Irrotationality implies that the velocity can be expressed as the gradient of a scalar potential ϕ, i.e., ⃗ U = ∇ϕ, and the mass conserva-tion for an incompressible fluid then requires ϕ to satisfy the Laplace equation ∆ ϕ = 0. Due to the linearity of this differential equation, arbitrary flow configurations can be constructed by superposing elementary solutions. The Hess and Smith panel method [25] exploits this property by decomposing the flow field into contributions from the uniform free stream, source distributions of strength qi
+
+(i = 1 , . . . , P ) on a sequence of P panels that represent the body surface, and a vortex distribution of strength γ
+
+to satisfy the Kutta condition [40]. The latter constraint requires equal tangential velocities on the two panels ad-jacent to the trailing edge, forcing the flow to leave the trailing edge smoothly. Note that the vortex strength γ
+
+is assumed to be constant over the entire airfoil, whereas the source strength qi varies across panels. The airfoil contour is discretized into P panels with a collocation point at the center of each panel, cf. Figure 2. To en-sure impermeable boundary conditions, the zero-normal-velocity condition ⃗ Ui ·⃗n i = 0 is enforced at each colloca-tion point, where ⃗ Ui denotes the total velocity ( U∞ +⃗u i), with ⃗u i the velocity induced by all sources and the vor-tex, and ⃗n i the outward unit normal. These P conditions are complemented by the discrete Kutta condition. The 
+
+FIG. 2: NACA 0012 airfoil subjected to a free-stream velocity U∞ at an AoA θ (top). Discretization of the contour into P panels with collocation points at the panel centers (bottom). resulting LSE A x = b comprises P + 1 equations for the 
+
+P + 1 unknowns, viz. 
+
+> P
+
+X
+
+> i=1
+
+aji qi + aj(P +1) γ = bj , j = 1 , . . . , P + 1 . (7) Here, x = (q1, . . . , q P , γ )T ∈ RP +1 contains the un-known strengths [m/s], the right-hand side b ∈ RP +1 
+
+accounts for the influence of the free-stream velocity 
+
+U∞ at the collocation points, and the coefficient ma-trix A ∈ R(P +1) ×(P +1) encodes the geometric configu-ration of the panels and their source and vortex inter-actions. Finally, the pressure p along the airfoil surface is recovered in a post-processing step from Bernoulli’s equation, which, for steady, incompressible, and irro-tational flows, holds throughout the flow field. This yields the non-dimensional pressure coefficient cp = ( p −
+
+p∞)/(0 .5 ρ U 2
+
+> ∞
+
+) = 1 − (|⃗U |/U ∞)2 displayed in Figure 5c.  
+
+> A. Test Case and Numerical Setup
+
+The considered discretization uses P = 31 panels, 16 on the upper (suction) side and 15 on the lower (pressure) side of the airfoil, such that the LSE has P + 1 = 32 = 2 5
+
+unknowns and can be encoded on ns = 5 qubits without padding. The AoA is set to θ = 5 ◦ to break the symmetry of the flow around the NACA 0012 profile, which results in a nonzero lift. The resulting dense, non-symmetric, and non-unitary matrix A is displayed in Figure 3. To solve this problem variationally, the framework in-troduced in Section II is employed. For the real-valued systems, the cost function of Equation (2) reads 
+
+J(x) = A x − b 22 = xTATA x − 2 bTA x + bTb . (8) 51 16 32 116 32 
+
+> ij
+> −101
+
+FIG. 3: Entries aji of the dense, non-symmetric operator A ∈ R(P +1) ×(P +1) of the panel method for the NACA 0012 airfoil at θ = 5 ◦ with P + 1 = 32. Only the quadratic term xTATA x and the linear term 
+
+bTA x are evaluated with the Hadamard test [10, 13]. Writing the right-hand side as b = λ0b |β⟩, with the nor-malized quantum state |β⟩ and its ℓ2-norm λ0b = ∥b∥2,the constant offset reduces to bTb = λ20b ⟨β|β⟩ = λ20b .Since this term does not depend on x, it does not affect the minimization and it can be added classically only when the absolute value of J is required. Note that the linear term, i.e., the state overlap ⟨β| A/α A |ξ⟩, can be re-cast as the expectation value of a unitary operator w.r.t. 
+
+|0⟩, which enables its estimation via a Hadamard test. For dense matrices such as A and ATA, the decomposi-tion in diagonals presented in Ref. [13] would introduce 2( P +1) −1 = 63 cost-function contributions. Instead, we employ the operator-learning method of Ref. [24], which is not restricted to band matrices. For example, this general approach provides an efficient and accurate gate-level representation of A with a maximum absolute error of the order of 10 −10 [24]. A total of nq = 6 qubits are employed with ns = 5 system qubits and a single ancilla qubit ( na = 1) for the block encoding. These are com-plemented by the ancilla qubit of the Hadamard test, cf. Figure 4. Since the input state |ξ⟩ is extended to 
+
+|0⟩ ⊗ | ξ⟩, the Hadamard test directly delivers the expec-tation value σz for the upper-left block of the block en-coding, cf. Equation (6). Hence, no post-selection on the block-encoding ancilla is required and the success proba-bility is unity. However, the sampling cost for estimating 
+
+σz to a given precision will scale with α2.To illustrate this, the block encodings of A and ATA,denoted by UA and UAA with the subnormalization fac-tors αA and αAA , are constructed according to Equa-tion (6). Furthermore, the gate B prepares the quan-tum state encoding the right-hand side of the LSE, i.e., |β⟩ = B |0⟩. Specifically, we obtain the expectation        
+
+> (a) σAA z
+> ......
+> |0〉HH
+> |0〉
+> UAA
+> |0〉
+> Ξ( λc)
+> |0〉
+> (b) σbz
+> ......
+> |0〉HH
+> |0〉
+> UA
+> |0〉
+> Ξ( λc)BT
+> |0〉
+
+FIG. 4: Hadamard test circuits to evaluate the expectation values (a) σAA z and (b) σbz , corresponding to the terms xTATA x and bTA x in Equation (8). The top qubit is the ancilla of the Hadamard test, the second qubit the block-encoding ancilla, and the remaining ns
+
+qubits form the system register. values 
+
+σbz = ⟨0| ⟨ 0|⊗ns (I ⊗ BT) UA (I ⊗ Ξ) |0⟩ | 0⟩⊗ns
+
+= ⟨0 β| UA |0 ξ⟩ = ⟨β| A/α A |ξ⟩ and ,σAA z = ⟨0 ξ| UAA |0 ξ⟩ = ⟨ξ| ATA/α AA |ξ⟩ ,
+
+(9) in which the undesired subblock contributions ( ∗) of the block encodings vanish without mid-circuit measure-ments [15, 23]. With x = λ0x |ξ⟩, the cost-function terms in Equation (8) follow from the expectation values as 
+
+xTATA x = λ20x αAA σAA z and bTA x = λ0b λ0x αA σbz .The corresponding quantum circuits used to evaluate 
+
+σAA z and σbz are shown in Figure 4. The circuits consist of Hadamard gates H acting on the upper ancilla (top wire), the real-valued ansatz Ξ (see Figure 1), the learned block encodings UAA and UA, and the state-preparation gate 
+
+BT.For the solutions of the minimization problem (Equa-tion (3)) and the LSE (Equation (7)) to coincide, the vari-ational approach must identify the global minimum of a non-convex optimization landscape, that is characterized by local minima and barren plateaus [41]. As a result, the computational effort required to obtain an accurate solution can scale unfavorably with the system size, po-tentially limiting any practical quantum advantage [42]. To mitigate this issue, we employ a hierarchical learning 6strategy in which different length scales are optimized se-quentially [43]. Similar to a multi-grid method [44], the optimization starts from the coarse representation on the most significant qubits and successively adds finer scales. In particular, we construct a hierarchical grouping of the 
+
+ns qubits by forming contiguous subsets of increasing size k ∈ { 1, . . . , n s}, with 1 denoting the most significant qubit. At hierarchy level k, we define the sliding windows 
+
+S(k) 
+
+> l
+
+= {l, l + 1 , . . . , l + k − 1} for l = 1 , . . . , n s − k + 1. This generates a sequence of overlapping contiguous win-dows such that level k = 1 contains the single qubits 
+
+S(1) 1 = {1}, S(1) 2 = {2}, . . . ; level k = 2 the two-qubit pairs S(2) 1 = {1, 2}, S(2) 2 = {2, 3}, . . . ; k = 3 the three-qubit triplets S(3) 1 = {1, 2, 3}, S(3) 2 = {2, 3, 4}, . . . , up to level k = ns with the single window S(ns)1 = {1, . . . , n s}
+
+covering the full register. In total, the hierarchy contains Pns
+
+> k=1
+
+(ns − k + 1) = ns(ns + 1) /2 windows, i.e., 15 op-timization stages for ns = 5 as outlined by the vertical dashed lines in Figure 5a. In each stage, only the param-eters of the ansatz gates acting on the qubits of the l-th window are optimized, while all remaining parameters are kept fixed. The ansatz Ξ has a depth of d = 5, resulting in Nc = 50 parameters. The parameters for k = 1 are initialized ran-domly from a continuous uniform distribution on [0 , 4π), while parameters that have not yet been optimized are set to zero, such that the corresponding RY gates of the ansatz in Figure 1 act as identities. In each subsequent stage, the previously optimized parameters serve as the initial guess. The parameters of each sliding window 
+
+S(k) 
+
+> l
+
+are trained sequentially with the quasi-Newton L-BFGS-B method of the SciPy library [45], using at most 
+
+maxiter = 4000 iterations per window. The central fi-nite differences approximating the gradient of the linear term in Equation (8) employ a step size of h = 10 −3. The optimization is considered converged when a tolerance of 
+
+tol = 10 −10 for both the reduction of J and the norm of its gradient is reached. To further improve conver-gence toward a stationary point, the final optimization over the full window S(ns)1 = {1, 2, 3, . . . , n s} is restarted with h = 2 · 10 −6 and tol = 10 −12 . The obtained final cost-function value of J = 8 .2 · 10 −12 corresponds to a re-duction of approximately 12 orders of magnitude relative to the initial value, cf. Figure 5a.  
+
+> B. Results
+
+Figure 5b compares the source strengths ( i = 1 , . . . , 31) and the vortex strength ( i = 32) in x [m/s] obtained with the VQA and with a classical direct solver based on LU decomposition. Both solutions are in excellent agreement, with a deviation of ε = 1 .4 · 10 −5 [m/s], cor-responding to a relative deviation of ϵ = 2 .3 · 10 −6. The same agreement is observed for the pressure coefficient 
+
+cp [-] along the airfoil contour in Figure 5c, where the two distributions differ by ε = 1 .9 · 10 −5 and ϵ = 5 .1 · 10 −6.                 
+
+> (a) 02,000 4,000 6,000 8,000 10 −11
+> 10 −5
+> 10 1
+> iterations
+> J [-]
+> (b) 116 32
+> −1012
+> 116 32
+> 0246·10 −6
+> |xCLA −xVQA |
+> ix [m/s]
+> xVQA
+> xCLA
+> (c) 00.20.40.60.81
+> −2
+> −101ˆx[m]
+> cp [-] VQA panel code
+
+FIG. 5: Results of the VQA for the panel method. (a) Convergence of the cost function J, vertical dashed lines mark the transitions between the hierarchical stages. (b) Strengths x [m/s] obtained with the VQA and the classical LU solver, where i = 1 , . . . , 31 are the source strengths qi and i = 32 is the vortex strength γ.The inset shows the deviation between both solutions. (c) Pressure coefficient cp [-] along the airfoil contour. For completeness, Figure 6 shows the velocity mag-nitude |⃗ U | [m/s] with streamlines and the pressure field 
+
+p [Pa] in the ˆ x–ˆ y plane, both reconstructed from the VQA solution. These result were obtained for a free-stream ve-locity U∞ = 1 [m/s], a density ρ = 1 [kg/m 3], and the reference pressure p∞ = 1 [Pa]. 7
+
+(a) −0.4 −0.2 0 0.2 0.4 0.6 0.8 1 1.2 1.4    
+
+> −0.6
+> −0.4
+> −0.200.20.40.6
+> ˆx[m]
+> ˆy [m]
+> |~U|[m/s]
+> 0.511.5
+
+(b) −0.4 −0.2 0 0.2 0.4 0.6 0.8 1 1.2 1.4  
+
+> −0.6
+> −0.4
+> −0.200.20.40.6
+> ˆx[m]
+> ˆy [m]
+> p[Pa]
+> 00.511.5
+
+FIG. 6: Potential flow around the NACA 0012 airfoil at θ = 5 ◦ obtained from the VQA solution. (a) Velocity magnitude |⃗ U | [m/s] with streamlines and (b) pressure field p [Pa] for U∞ = 1 [m/s], ρ = 1 [kg/m 3], and p∞ = 1 [Pa]. 
+
+V. VARIATIONAL QUANTUM ALGORITHM FOR THE BURGERS’ EQUATION 
+
+In this section, the proposed VQA is extended to treat convection, i.e., the nonlinear transport of momentum that is characteristic of fluid flows. To this end, we con-sider the one-dimensional viscous Burgers’ equation on the periodic domain Ω = [0 , 1], viz. 
+
+∂u ∂t + u ∂u ∂ ˆx = ν ∂2u∂ ˆx2 in Ω × (0 , T ] ,u(0 , t ) = u(1 , t ) , ∂u ∂ ˆx (0 , t ) = ∂u ∂ ˆx (1 , t ) for t ∈ [0 , T ] ,u(ˆ x, 0) = u0(ˆ x) in Ω .
+
+(10) Here, u [m/s] denotes the velocity, t [s] the time, ˆ x [m] the spatial coordinate, ν [m 2/s] the kinematic viscosity, 
+
+u0 [m/s] the initial velocity profile, and T [s] the final simulation time. Periodic boundary conditions are cho-sen for simplicity. However, the proposed VQA frame-work can incorporate arbitrary boundary conditions by appropriately modifying the discrete derivative matrices and the right-hand side. This introduces additional cost function contributions into the optimization problem, as described in detail by Over et al. [10]. Equation (10) is numerically solved in space and time. To this end, the space is discretized by Np equidistant points as ˆ xj : j = 0 , . . . , N p − 1 and Nt points in time as tn : n = 0 , . . . , N t − 1 with step sizes ∆ˆ x and ∆ t,respectively. The time derivative is approximated by a first-order accurate implicit Euler method and the con-vective velocity is linearized w.r.t. the previous temporal solution. Central finite differences for the convective term do not preserve diagonal dominance of the discrete opera-tor when the local P´ eclet number Pe ∆ˆ x = |u| ∆ˆ x/ν ex-ceeds two [46]. As a consequence, the solution develops spurious oscillations. For convection-dominated regimes, upwind-biased discretizations avoid this undesired effect by accounting for the local flow direction, at the price of introducing numerical diffusion. The behavior of cen-tral, first-order, and higher-order upwind-biased schemes across different P´ eclet regimes has been studied for the advection–diffusion equation in Ref. [13]. Here, a first-order upwind scheme is employed, in which the convec-tive derivative is approximated by either a backward or forward difference. The corresponding scheme is selected depending on the sign of the local velocity, using the clas-sical min/max operation. Together with the semi-implicit treatment of the nonlinear convective term, the discrete form of the Burgers’ equation reads 
+
+un+1  
+
+> j
+
+− unj
+
+∆t + max[ unj , 0] 
+
+| {z } 
+
+> m+
+> junj
+
+un+1  
+
+> j
+
+− un+1 
+
+> j−1
+
+∆ˆ x
+
++ min[ unj , 0] 
+
+| {z } 
+
+> m−
+> junj
+
+un+1  
+
+> j+1
+
+− un+1 
+
+> j
+
+∆ˆ x
+
+= ν un+1  
+
+> j+1
+
+− 2un+1  
+
+> j
+
++ un+1 
+
+> j−1
+
+∆ˆ x2 ,
+
+(11) The mask functions m± 
+
+> j
+
+∈ { 0, 1} replace the min/max 
+
+operations and are determined by the sign of the known velocity unj at tn, i.e., 
+
+m+ 
+
+> j
+
+=
+
+(
+
+1 if unj ≥ 0 ,
+
+0 otherwise , m− 
+
+> j
+
+= 1 − m+ 
+
+> j
+
+. (12) Hence, m+ marks the grid points j with positive flow di-rection and m− those with negative flow direction. Since the functions m± depend on un, they are time-dependent and have to be updated after each time step [13]. 8By rearranging Equation (11), the resulting LSE reads 
+
+I − ν ∆t
+
+∆ˆ x2 D2
+
+| {z }
+
+> L
+
++ ∆t
+
+∆ˆ x diag( m+) diag( un) DB
+
+| {z }
+
+> C+(un)
+
++ ∆t
+
+∆ˆ x diag( m−) diag( un) DF
+
+| {z }
+
+> C−(un)
+
+!
+
+un+1 = un ,
+
+(13) where I ∈ RNp×Np denotes the identity matrix, and D2,
+
+DB, and DF ∈ RNp×Np refer to the central second-order, backward first-order, and forward first-order difference stencils, respectively. While the diffusive operator L is constant in time, the convective operators C± depend on the previous solution through the velocity un and the mask functions m±. There, diag( ·) denotes a diagonal matrix whose entries are defined by the argument. For brevity, we write Equation (13) as ( L + C+ + C−) u = f
+
+in the following, with the unknown u = un+1 and the right-hand side f = un, suppress the dependence of C±
+
+on un, and use the superscript ± to refer to both variants simultaneously. Analogous to Section IV, the cost function is defined as the squared norm of the residual r = ( L + C+ + C−) u −
+
+f . Assuming real-valued quantities, the expansion of the cost function contains ten contributions, i.e., 
+
+J(u) := ∥(L + C+ + C−) u − f ∥22
+
+=uT (L + C+ + C−)T(L + C+ + C−) u
+
+− 2 f T (L + C+ + C−) u + f T f
+
+=uTLTLu + uTC+TC+u + uTC−TC−u
+
++2 uTLTC+u + 2 uTLTC−u + 2 uTC+TC−u
+
+−2f TLu − 2f TC+u − 2f TC−u + f Tf . 
+
+(14) The cross term 2 uTC+TC−u vanishes, as the element-wise product of the mask functions cancels, i.e., diag( m+) diag( m−) = 0. Of the remaining contributions, the constant offset f Tf is not evaluated on the QC, cf. Section IV. With the ansatz of Figure 1, the solution 
+
+u = λ0 |ξ(λc)⟩ is formed by the scaling factor λ0 and the normalized state |ξ(λc)⟩, parameterized by λc ∈ RNc .At each time step, the resulting optimization problem of Equation (14) reads min λ J u(λ).To realize the quantum gates of the non-unitary matri-ces L, DB, and DF, these could be decomposed into linear combinations of single nonzero diagonals, as proposed by Bengoechea et al. [13]. Instead, block encoding [35] and operator learning [24] are combined to implement these operators, which leads to more compact quantum cir-cuits, with the achievable compression depending on the underlying hardware [47]. In the following, the Hadamard-test circuits to evalu-ate the terms in the cost function of Equation (14) are described, where the constant factors ν, ∆ t, and ∆ˆ x in L
+
+and C± are omitted for clarity. For the quadratic term 
+
+uTLTL u , the block encoding ULL of LTL according to Equation (6) is inserted into the circuit of Figure 4a. The expectation value σLL z = ⟨ξ| LTL/α LL |ξ⟩ is measured such that uTLTL u = ( λn+1 0 )2 αLL σLL z . Here, the factors 
+
+λn+1 0 and αLL are associated with the state preparation and the block encoding, respectively. As in Section IV, the remaining subblocks of the block encoding van-ish in the measured expectation value, since the block-encoding ancilla is initialized in |0⟩. The mixed terms 
+
+uTLTC±u = uTLT diag( m±) diag( un) DB/F u are evalu-ated with the same circuit structure shown in Figure 7. The measured expectation values σLC ± 
+
+> z
+
+are rescaled to recover the cost function contributions uTLTC±u =(λn+1 0 )2λn 
+
+> 0
+
+λ± 
+
+> 0
+
+αLαDB/F σLC ± 
+
+> z
+
+. The normalization factors 
+
+λn+1 0 , λn 
+
+> 0
+
+, and λ± 
+
+> 0
+
+= ∥m±∥2 correspond to the state preparation of u, un, and m±, respectively, while the subnormalization factors αL and αDB/F come from the block encodings. To measure the expectation values σLC ± 
+
+> z
+
+=
+
+⟨ξ| LT diag( |μ±⟩) diag( |ξn⟩) DB/F |ξ⟩ /(αLαDB/F ) on the Hadamard-test ancilla, additional quantum registers must be prepared with previously computed states [7]. These are coupled through CNOT ladders to perform the pointwise (Hadamard) products [48]. This operation is indicated here by the diagonal operators. The register for |ξn⟩ is prepared using the same ansatz Ξ of Figure 1, as illustrated in Figure 7, which allows the parameters 
+
+λn 
+
+> c
+
+obtained at the preceding time step to be reused. The states |μ±⟩ encoding the mask functions m± are pre-pared by |μ±⟩ = M ± |0⟩, such that m± = λ± 
+
+> 0
+
+|μ±⟩. The ans¨ atze M ± are determined at each time step tn from the local flow direction. Each secondary register used for the pointwise multi-plication requires its own ancilla qubit initialized in |0⟩ to suppress unwanted contributions arising from the multi-plication of block-encoded operators. To illustrate this, consider the product of the block encodings ULT and UDB
+
+acting on a shared ancilla, 
+
+LT/α L ∗∗ ∗
+
+  DB/α DB ∗∗ ∗
+
+
+
+=
+
+LTDB/(αLαDB )+ˆ ∗ ∗∗ ∗
+
+
+
+.
+
+(15) The undesired contribution (ˆ ∗) in the upper-left block of Equation (15) originates from the off-diagonal blocks of the individual block encodings. To eliminate ˆ ∗ while incorporating the pointwise multiplication with |ξn⟩, the additional register is extended by one ancilla initialized as |0⟩ ⊗ | ξn⟩, see Figure 7. In the block structure of the block-encoding ancilla, the pointwise product then acts as |0⟩ ⟨ 0| ⊗ diag( |ξn⟩), which removes the coupling between the off-diagonal blocks, 
+
+LT/α L ∗∗ ∗
+
+  diag( |ξn⟩) 0 0 0
+
+  DB/α DB ∗∗ ∗
+
+
+
+=
+
+LT diag( |ξn⟩)DB/(αLαDB ) ∗∗ ∗
+
+
+
+.
+
+(16) The pointwise multiplication with |μ±⟩ is treated anal-ogously. The remaining blocks ( ∗) in Equation (16) do 9σLC ±
+
+> z
+
+... ...... ...... ...
+
+|0〉 H H
+
+|0〉
+
+UDB/F ULT
+
+|0〉
+
+Ξ( λn+1  
+
+> c
+
+)
+
+|0〉|0〉|0〉
+
+Ξ( λnc )
+
+|0〉|0〉|0〉
+
+M ±
+
+|0〉
+
+FIG. 7: Hadamard-test circuit for the expectation values σLC ± 
+
+> z
+
+, corresponding to the terms uTLTC±u in Equation (14). The two secondary registers, each extended by a block-encoding ancilla, are prepared by Ξ( λn 
+
+> c
+
+) and 
+
+M ±. The CNOT ladders realize the pointwise (Hadamard) products with |ξn⟩ and |μ±⟩. The circuit for C− follows by replacing M + and UDB with M − and UDF .not contribute to the expectation value measured in the Hadamard test, due to the |0⟩ initialization of the block-encoding ancilla, cf. Section IV. For the quadratic terms, the simplification diag( m±)2 = diag( m±) of the mask functions deliv-ers 
+
+uTC±TC±u =
+
+uTDTB/F diag( un) diag( m±) diag( un) DB/F u , (17) so that only one quantum register for the mask states 
+
+|μ±⟩ is required. Both terms are evaluated with the Hadamard-test circuit shown in Figure 8, substituting 
+
+M + by M − and UDB by UDF in the corresponding gates. As for the mixed terms, the secondary registers imple-menting the pointwise multiplications are extended by one ancilla per diagonal matrix. The circuit computes the expectation values 
+
+σC±C± 
+
+> z
+
+=
+
+⟨ξ| DTB/F diag( |ξn⟩) diag( |μ±⟩) diag( |ξn⟩) DB/F |ξ⟩ /α 2 
+
+> DB/F
+
+,
+
+(18) which are rescaled to recover the cost-function contribu-tions uTC±TC±u = ( λn+1 0 λn 
+
+> 0
+
+αDB/F )2 λ± 
+
+> 0
+
+σC±C± 
+
+> z
+
+. The scaling factors λn+1 0 , λn 
+
+> 0
+
+, and λ± 
+
+> 0
+
+are associated with the state preparation, while αDB and αDF are the subnor-malization factors of block encoding the backward DB
+
+and forward DF derivative matrices, respectively. The linear term f TLu is evaluated with the circuit already introduced in Figure 4b. The resulting expec-tation value σf L z = ⟨ξn| L/α L |ξ⟩ is applied to recover 
+
+f TLu = αLλn+1 0 λn 
+
+> 0
+
+σf L z . The terms f TC±u are eval-uated with the circuit shown in Figure 9, where again 
+
+m+ and UDB are replaced by m− and UDF . As in the previous cases, two additional registers are employed to perform the pointwise multiplications. In contrast to the evaluation of the quadratic terms, no additional an-cilla qubit is required for encoding the right-hand side, since the ansatz Ξ( λn 
+
+> c
+
+) prepares f = un = λn 
+
+> 0
+
+Ξ( λn 
+
+> c
+
+) |0⟩.Furthermore, only one block encoding for the opera-tors DB/F is needed. The expectation values σf C ± 
+
+> z
+
+=
+
+⟨ξn| diag( |μ±⟩) diag( |ξn⟩)DB/F /α DB/F |ξ⟩ are used to cal-culate f TC±u = αDB/F λn+1 0 (λn 
+
+> 0
+
+)2λ± 
+
+> 0
+
+σf C ± 
+
+> z
+
+.The final term in the cost function is f Tf with f =
+
+un = λn 
+
+> 0
+
+Ξ( λn 
+
+> c
+
+) |0⟩. This could in principle be evaluated with the circuit of Figure 10. However, the overlap of a state with itself is equivalent to f Tf = ( λn 
+
+> 0
+
+)2 ⟨ξn|ξn⟩ =(λn 
+
+> 0
+
+)2. Therefore, no quantum circuit evaluation is needed for this contribution to J. As this term is constant w.r.t. the optimization parameters, it does not affect the 10 σC±C±           
+
+> z
+> ........................
+> |0〉HH
+> |0〉
+> UDB/F UDTB/F
+> |0〉
+> Ξ( λn+1
+> c)
+> |0〉|0〉|0〉
+> Ξ( λnc)
+> |0〉|0〉|0〉
+> Ξ( λnc)
+> |0〉|0〉|0〉
+> M±
+> |0〉
+
+FIG. 8: Hadamard-test circuit for the expectation values σC±C± 
+
+> z
+
+, corresponding to the terms uTC±TC±u in Equation (14). The register structure and pointwise products are analogous to Figure 7. minimizer and it is only required to evaluate the absolute value of J. 
+
+> A. Update of Mask Functions
+
+It remains to specify how the mask functions m± are obtained. In classical implementations, these functions are updated at each time step by applying the min/max 
+
+operations to the velocity field [46]. However, within a VQA only the optimized parameters λn+1 are known, and these do not directly provide the individual ampli-tudes of the state. Therefore, updating m± first requires reconstructing un+1 from the ansatz Ξ( λn+1 c ) through quantum state tomography. This extraction of the veloc-ity information implies an exponential scaling with the number of qubits as O(2 ns ) and negates any potential quantum advantage. This classical bottleneck is high-lighted in red in Algorithm 1. In addition, line 2 shows that the updated mask functions m± must subsequently be prepared as quantum states |μ±⟩ before the circuits in Figures 7 to 9 can be assembled for the next time step. We propose an alternative in which the mask functions 
+
+m± are updated only at the zero-crossings of the velocity 
+
+un+1 . This approach can be interpreted as front tracking of the zero-crossings. It requires the Courant–Friedrichs– Lewy (CFL) condition CFL = ∥u∥∞ ∆t/ ∆ˆ x ≤ 1 to be satisfied, so that each zero-crossing, i.e., each sign change in u, propagates by at most one ∆ˆ x per time step. Note that this condition is imposed by the tracking strategy, not by numerical stability of the method. Therefore, it must also apply for implicit time schemes. Consequently, instead of extracting the full solution from the quan-tum register, it suffices to determine the sign of un+1 
+
+at the zero-crossings identified at the previous time step 
+
+tn and at their neighboring grid points. To this end, the state Ξ( λn+1 c ) |0⟩ is measured just at those points. The mask functions are then updated locally at these loca-tions by combining the selective measurement outcomes with the mask from the previous time step. The subse-quent state preparation of the updated mask functions is particularly efficient because m± consists of Nd nmzc /211 σf C ±
+
+> z
+
+... ...... ...... ...
+
+|0〉 H H
+
+|0〉
+
+UDB/F 
+
+|0〉
+
+Ξ( λn+1  
+
+> c
+
+) Ξ( λnc )T
+
+|0〉|0〉|0〉
+
+Ξ( λnc )
+
+|0〉|0〉|0〉
+
+M ±
+
+|0〉
+
+FIG. 9: Hadamard-test circuit for the expectation values σf C ± 
+
+> z
+
+, corresponding to the terms f TC±u in Equation (14). Since f = un is prepared by Ξ( λn 
+
+> c
+
+), the right-hand side is not block encoded. σf f z
+
+... ...
+
+|0〉 H H
+
+|0〉
+
+Ξ( λnc ) Ξ( λnc )T
+
+|0〉
+
+FIG. 10: Hadamard-test circuit for the expectation value σf f z , corresponding to the term f Tf in Equation (14). Since f Tf = ( λn 
+
+> 0
+
+)2 is known classically, this circuit is shown only for completeness. contiguous intervals, where nmzc is the maximum num-ber of zero-crossings per dimension and Nd the spatial dimensions. A uniform superposition of basis states ej
+
+forming one of the intervals, can be prepared exactly with O(ns) gates [49, 50]. Combining all the intervals requires O(log( Nd nmzc )) ancillas and leads to a total of 
+
+O(( Nd nmzc ) ns log( Nd nmzc )) gates, which is linear in ns.In terms of circuit evaluations, this strategy reduces the overhead exponentially compared to full state tomogra-phy at each time step, which is required by the classical 
+
+min/max operation used in the upwind-biased convective schemes of Ref. [13]. 
+
+Algorithm 1 Hybrid time-stepping scheme for the up-wind VQA. The classical bottleneck of reconstructing 
+
+un+1 to update m± with min/max is highlighted in red. 
+
+Require: (λ0, λ c)0 → u0 = λ00 Ξ( λ0c ) |0⟩ // State preparation 
+
+Require: m+, m− 
+
+> 1:
+
+for 0 ≤ n ≤ Nt − 1 do // Time loop  
+
+> 2:
+
+Prepare m± → | μ±⟩ = M ± |0⟩ // Class./Qua.  
+
+> 3:
+
+while not converged and k ¡ maxit do // Opti. Loop  
+
+> 4:
+
+VQA solution → (λ0, λ c)n+1 // Class./Qua.  
+
+> 5:
+
+end while  
+
+> 6:
+
+Evaluate ansatz un+1 ← Ξ( λn+1 c ) // Tomography  
+
+> 7:
+
+m+, m − ← min/max un+1 // Classic  
+
+> 8:
+
+(λ0, λ c)n ← (λ0, λ c)n+1 // Classic  
+
+> 9:
+
+end for 
+
+To selectively measure the quantum register, the basis states ej = |bin( j)⟩ introduced in Section III are used, each of which corresponding to a single spatial point ˆ xj .Since these are product states, the state preparation is efficiently performed by an ansatz Ej consisting only of 
+
+X gates. Overlapping ej with the state Ξ( λn+1 c ) |0⟩ in the Hadamard test of Figure 12 acts as a spatial selector that returns the expectation value σej 
+
+> z
+
+= ⟨0| ET 
+
+> j
+
+Ξ( λn+1 c ) |0⟩
+
+equal to the real-valued amplitude ξn+1  
+
+> j
+
+of |ξn+1 ⟩ at the point ˆ xj . This is used to obtain the signs of un+1  
+
+> jn
+
+and 
+
+un+1 (j−1) n at the zero-crossing location jn and the adja-cent point ( j − 1) n for the previous time step tn, whose 12 unun+1 
+
+un+1 
+
+. . . ˆxj−1 ˆxj ˆxj+1 
+
+. . . 
+
+(m+ − m−)n
+
+FIG. 11: One-dimensional sketch of the evolution of one zero-crossing ( □) from tn (solid line) to tn+1 (dashed lines, two possible outcomes). Under the CFL condition, it moves by at most one grid point. For clarity, the mask functions m± ∈ { 0, 1} are combined into the single function ( m+ − m−)n ∈ {− 1, 1} (gray solid line). position is known from the mask function m±, cf. Fig-ure 11. The corresponding sign comparison is performed in line 7 of Algorithm 2, where the modifications w.r.t. Algorithm 1 are highlighted in red. σej
+
+> z
+
+... ...
+
+|0〉 H H
+
+|0〉
+
+Ξ( λn+1  
+
+> c
+
+) ET
+
+> j
+
+|0〉
+
+FIG. 12: Hadamard-test circuit for the expectation value σej 
+
+> z
+
+= ⟨0| ET 
+
+> j
+
+Ξ( λn+1 c ) |0⟩, which equals the amplitude ξn+1  
+
+> j
+
+= un+1  
+
+> j
+
+/λ n+1 0 at ˆ xj . The preparation of the product state ej = |bin( j)⟩ consists of X gates only in Ej .Figure 11 illustrates the comparison procedure with the solution at tn (solid line), possible solutions at tn+1 
+
+(dashed lines), and the zero-crossings (squares). Here, 
+
+jn denotes the first grid point to the right of the zero-crossing at tn, such that un 
+
+> (j−1) n
+
+and unjn have opposite signs, as encoded in the mask functions m±. The front displacement is determined by measuring the sign of un+1 
+
+at the previous zero-crossing location jn and comparing it with the sign of un in m± at tn. The update rule is as follows. If the sign at position jn has changed, the zero-crossing has moved one grid point to the right. Oth-erwise, the sign of un+1 at the neighboring point ( j − 1) n
+
+is measured and a sign change indicates a front displace-ment by one grid point to the left. In each case, the mask functions and the zero-crossing position are updated ac-cordingly. If neither sign has changed, the zero-crossing remains at its original position. This procedure is re-peated for each zero-crossing present in the solution with at most two Hadamard tests per zero-crossing. Algo-rithm 3 summarizes the conditional logic for tracking a single zero-crossing from tn to tn+1 .
+
+Algorithm 2 Hybrid classical-quantum upwind with zero-cross (front) tracking, where modifications w.r.t. Al-gorithm 1 are highlighted in red. 
+
+Require: (λ0, λ c)0 → u0 = λ00 Ξ( λ0c ) |0⟩ // State preparation 
+
+Require: m+, m −, xj zero-cross // One zero-crossing  
+
+> 1:
+
+for 0 ≤ n ≤ Nt − 1 do // Time loop  
+
+> 2:
+
+Prepare m± → | μ±⟩ = M ± |0⟩ // Class./Qua.  
+
+> 3:
+
+while not converged and k ¡ maxit do // Opti. loop  
+
+> 4:
+
+VQA solution → (λ0, λ c)n+1 // Class./Qua.  
+
+> 5:
+
+end while  
+
+> 6:
+
+Measure un+1 (j−1) n , u n+1  
+
+> jn
+
+← ⟨ 0| ET 
+
+> j
+
+Ξ( λn+1 c ) |0⟩ // Cl./Q.  
+
+> 7:
+
+if sgn( un+1 (j−1) n , u n+1  
+
+> jn
+
+)̸ = ( m+/− 
+
+> j−1
+
+, m +/− 
+
+> j
+
+)n // Class.  
+
+> 8:
+
+Update m+/− 
+
+> j
+
+, m +/− 
+
+> j−1
+
+, x j // Classic  
+
+> 9:
+
+(λ0, λ c)n ← (λ0, λ c)n+1 // Classic  
+
+> 10:
+
+end for 
+
+Algorithm 3 Conditional update for tracking a single zero-crossing from tn to tn+1 .
+
+Require: un+1  
+
+> jn
+
+, un+1 (j−1) n , and m+ 
+
+> 1:
+
+if sign un+1 
+
+> jn
+
+̸ = sign m+ then  
+
+> 2:
+
+zero-crossing moved one ∆ x to the right  
+
+> 3:
+
+else if sign un+1  
+
+> jn
+
+= sign m+ then  
+
+> 4:
+
+if sign un+1 (j−1) n̸ = sign m+ then  
+
+> 5:
+
+zero-crossing moved one ∆ x to the left  
+
+> 6:
+
+else  
+
+> 7:
+
+zero-crossing in the same position  
+
+> 8:
+
+end if  
+
+> 9:
+
+end if 
+
+The proposed quantum upwind technique tracks the zero-crossings over time by comparing the signs of the new computed solution with the sign information of the previous time step. To this end, it requires the locations of all fronts to be known initially, which is the case at t0,where u0 is defined classically. However, the method fails to detect zero-crossings that newly emerge, e.g., when a source term perturbs the flow at arbitrary locations and times. In such cases, Algorithm 1 can be applied until the new fronts are detected, after which the more efficient Algorithm 2 is resumed. A further limitation concerns the number of measure-ment shots required to resolve the sign at a zero-crossing. For amplitude encoding, an increase of spatial resolu-tion implies the amplitude ξj = uj /λ 0 to decrease as 
+
+O(2 −ns/2), and resolving the sign then requires O(2 ns )shots. In the vicinity of a zero-crossing, the amplitudes are further reduced, since |uj | itself approaches zero. However, a misidentified sign at a point where |uj | ≈ 0has only a minor effect on the upwind scheme, since the corresponding convective flux is negligible. In par-13 ticular, the sign error in uj can be bounded with the P´ eclet condition Pe ∆ˆ x < 2 as err |u| < 2 ν/ ∆ˆ x. Mean-ing that an increase in resolution increases as well the threshold, i.e., err |u| ∼ O(1 /∆ˆ x). Therefore, it is suffi-cient to resolve the sign within the prescribed tolerance, which bounds the additional shot overhead near the zero-crossings. An alternative quantum approach for extracting the directional information from Ξ( λn+1 c ) is based on the decomposition of a unitary diagonal operator Dd =diag( d) ∈ Rns×ns with d ∈ { 1, −1} into an ansatz Md(˜λc)of uniformly controlled Rz (˜λm) gates and a global phase 
+
+Ph(˜λ0) [51]. The velocity direction can be encoded in the parameters of Md(˜λc) by maximizing the overlap with the solution state Ξ( λn+1 c )min 
+
+> ˜λc
+
+1 − ⟨ 0| Ξ( λn+1 c )T Md(˜λc) H⊗ns |0⟩ , (19) which can be evaluated with the Hadamard-test circuits of Figures 10 and 12. Note that, the H gates are included to consider all entries of Dd. Since the overlap is propor-tional to P 
+
+> j
+
+dj ξn+1  
+
+> j
+
+, it is maximized by dj = sgn( ξn+1  
+
+> j
+
+), so that the flow direction can be read off from the opti-mized parameters ˜λc. However, Md requires a number of parameters ˜λc that scales exponentially O(2 ns ) with the number of qubits. Hence, this approach is not pursued further.  
+
+> B. Test Case and Numerical Setup
+
+To demonstrate the front-tracking strategy in combi-nation with the upwind scheme, we solve variationally Equation (11) for a bidirectional flow with the initial con-dition 
+
+u0(ˆ x) = 0 .0285 exp 
+
+
+
+− (ˆ x − 0.275) 2
+
+0.045 
+
+
+
+− 0.006 exp 
+
+
+
+− (ˆ x − 0.525) 2
+
+0.045 
+
+
+
+,
+
+(20) which contains both positive and negative velocities. Note that u0 is not periodic, since u0(0) ≈ 0.0053 and 
+
+u0(1) ≈ − 0.00004. Therefore, the solution exhibits two zero-crossings, one at ˆ x ≈ 0.54 [m] and another at the pe-riodic boundary ˆ xNp−1. The spatial domain is discretized by Np = 16 grid points with ∆ˆ x = 0 .0625 [m] and en-coded in ns = 4 qubits. Nt = 10 time steps are com-puted with a size ∆ t = 2 .08563 [s]. With the kinematic viscosity ν = 2 · 10 −4 [m 2/s], the maximum CFL num-ber is CFL = 0 .95. The maximum local P´ eclet number is Pe ∆ˆ x = 8 .9, which exceeds the threshold of 2, above which central finite differences produce spurious oscilla-tions [46]. Hence, the use of an upwind-biased schemes is necessary in this regime. The ansatz Ξ of Figure 1 has a depth of d = 5, re-sulting in Nc = 35 parameters, and it is trained with the L-BFGS-B method of SciPy [45], as in Section IV. The gradients of the quadratic contributions to J in Equa-tion (14), evaluated with the circuits of Figures 4a, 7 and 8, are computed exactly using the parameter-shift rule [39]. The gradients of the linear contributions to J,evaluated with the circuits of Figures 4b and 9, are ap-proximated by second-order central finite differences with a step size of h = 10 −8. The optimization terminates when either the reduction of J or its gradient reaches a tolerance of tol = 10 −15 , or the maximum number of iterations exceeds maxiter = 4000. Although the solution is encoded in ns = 4 qubits, the total number of qubits for the quadratic terms 
+
+uTC±TC±u in the circuit of Figure 8 requires 21 qubits. These correspond to the ns = 4 system qubits of the main register, one ancilla for the Hadamard test, one block-encoding ancilla, and three secondary registers of 
+
+ns + 1 = 5 qubits each, two for the states |ξn⟩ and one for the mask function |μ±⟩. To reduce the cost of the state-vector simulation, the two registers for |ξn⟩ are merged into a single register that encodes the classically com-puted pointwise square ( unj )2. This simplification to a 16 qubits circuit serves only to reduce the simulation cost. In a quantum implementation, classical access to un is not available, and the multiplication is realized by the pointwise (Hadamard) product, cf. Section V. In contrast to Section IV, hierarchical learning is not employed in this case, as the lower hierarchy levels con-sistently converged to a local minimum, independent of the starting point and optimization settings. This is attributed to the highly non-convex landscape of J, to which the upwind discretization introduces additional competing contributions. Instead, a warm-start strategy proved more effective in our numerical experiments. For the first time step, all parameters λ are initialized ran-domly from a continuous uniform distribution on [0 , 4π). For subsequent time steps, the converged parameters at 
+
+tn serve as the initial guess for the optimization at tn+1 .This is justified since, under the CFL condition, the so-lution changes only slightly between consecutive time steps. The initial parameterization λ0 for t0 is obtained by maximizing the overlap between the parameterized state u0 = λ00Ξ( λ0c ) |0⟩ with the ansatz Ξ of Figure 1 and the classical state u0, which is accurately encoded using state preparation techniques reviewed in Section III.  
+
+> C. Results
+
+Figure 13a shows the convergence of the optimization for each time step tn, where the cost function J decreases to approximately 10 −14 in an average of 232 iterations per time step. Such low value indicates a high accu-racy, as shown in Figure 13b, where the VQA and the classical finite-difference upwind solutions are visually indistinguishable. This can be confirmed in the inset of Figure 13c by the temporal evolution of the absolute 
+
+ε ∼ 10 −7 and the relative ϵ ∼ 10 −6 error. Figure 13b also shows heavy oscillations in the solution when the 14 convective term of Equation (10) is approximated with a second-order central scheme. These large errors demon-strate the need for upwind-biased schemes in convection-dominated transport, here with Pe ∆ˆ x = 8 .9 > 2. Re-garding front detection over time, Figure 13c illustrates the propagation of the two zero-crossings in a space-time diagram with their detection (dashed lines). These results clearly demonstrate that the proposed method can accurately incorporate an upwind-biased scheme into the VQA framework without post-selection. Moreover, the front-tracking strategy requires a maxi-mum of two selective measurements per zero-crossing, thereby avoiding full state tomography to extract the so-lution from the trained ansatz parameters at every time step.  
+
+> VI. COMPLEXITY
+
+The complexity of the proposed VQAs is evaluated in terms of gate and time, where the former characterizes the circuit resources and the latter quantifies the com-putational effort during the optimization. This analysis focuses only on the VQA optimization stage, leaving the complexity of the operator learning as a separate prepro-cessing step, which is discussed in detail in Ref. [24]. The ansatz Ξ( λc) requires O(d n s) gates, i.e., it scales linearly with the number of qubits ns [6, 35]. The gates 
+
+B, M ±, and Ej are assumed to efficiently prepare the states |β⟩, |μ±⟩, and |bin( j)⟩ respectively, where B uses the ansatz Ξ( λc) (cf. Section IV). The selector state 
+
+|bin( j)⟩ is a product state, which is particularly efficient to prepare, requiring a maximum of ns Pauli-X gates at circuit depth O(1). As mentioned above, the complexity of the operator learning is not analyzed here, as it constitutes an ad-ditional preprocessing optimization whose cost depends on the characteristics of the target operator, required er-ror tolerance, and hardware constraints. In the resulting quantum representation of the discretized operator, each generic gate is modeled by a block of the unitary group 
+
+U (2 r ) with constant block size r, which consumes gate resources of order O(4 r−1) [24]. The total time complexity T per time step tn is de-composed into state preparation Tp, cost function eval-uation Tc, derivative approximation Td, and optimiza-tion To [13]. Measurement complexity is neglected, as a noise-free state-vector simulation is considered here. In practice, however, the measurement effort depends on the Hadamard-test accuracy required to resolve the ex-pectation values. State preparation scales with the to-tal circuit depth as Tp = O(d + dol ), where d denotes the ansatz depth and dol the depth of the learned cir-cuit. The number of cost-function terms is determined by the number of operator decompositions No in the least-squares formulations of Equations (8) and (14), i.e., 
+
+No = 1 for the panel method and No = 3 for the Burgers’ equation. The cost-function evaluation then                     
+
+> (a) 500 1,000 1,500 2,000 10 −2
+> 10 −5
+> 10 −8
+> 10 −11
+> 10 −14
+> iterations
+> J [−]
+> (b) 00.20.40.60.810.000 0.010 0.020 0.030 t0
+> tNt
+> ˆx[m]
+> u [m/s]
+> uVQA
+> uFD Upwind
+> uFD Central
+> (c) 0510 −7
+> 10 −6
+> 10 −5
+> t[s]
+> ε[m/s] [m/s]
+> 00.20.40.60.80246810 ˆx[m]
+> t [s]
+
+FIG. 13: Results for Burgers’ equation with ns = 4. (a) Convergence of the cost function J. Vertical dashed lines mark the start of the optimization for each time step tn. (b) Velocity evolution from t0 to tNt obtained with VQA and classical finite-differences, where vertical dash-dotted lines mark the zero-crossings at t0. (c) Space–time diagram of the flow direction, with light and dark regions indicating positive and negative velocities, respectively. Vertical dotted lines mark the zero-crossings detected by the front-tracking strategy. Inset: temporal evolution of the absolute ε and relative 
+
+ϵ errors w.r.t. the classical finite-difference solution solution based on LU decomposition. 15 scales as Tc = O(N 2o ). For gradient-based optimiza-tion, derivative approximations with the parameter-shift rule or finite differences require additional circuit evalu-ations proportional to the number of variational param-eters Nc = O(d n s), giving Td = O(Nc) Tc = O(d n s N 2o ). The optimization complexity To depends on the cho-sen method and the starting point. Combining all in-dividual contributions, the total time complexity per time step is T = O (d + dol ) N 2o (1 + d n s) To
+
+, where 
+
+Tc + Td = O N 2o (1 + d n s) denotes the total number of circuit evaluations per time step tn.For the upwind measurement, each zero-crossing re-quires at most two Hadamard test evaluations to deter-mine whether the front has moved, one at ˆ xj and another at the adjacent point ˆ xj−1. Crucially, this is not an itera-tive optimization but a single circuit evaluation, in which the state prepared by Ξ( λn+1 c ) with the converged param-eters is overlapped with the selector ej . The number of circuit evaluations scales as O(Nd nzc ), where nzc denotes the number of zero-crossings in one spatial dimension and 
+
+Nd the number of spatial dimensions. As mentioned, this replaces the reconstruction of all 2 ns amplitudes by full state tomography, representing an exponential reduction in the number of required circuit evaluations, although the number of shots per evaluation increases with the spatial resolution.  
+
+> VII. CONCLUSION
+
+This work presents VQAs for linear and nonlinear CFD problems based on a Hadamard-test formulation of the least-squares residual. Operator learning provides com-pact circuits for arbitrary dense, non-unitary operators with a single block-encoding ancilla. In combination with the Hadamard test, the undesired subblocks of the block encodings do not contribute to the measured expecta-tion values, so that neither post-selection nor mid-circuit measurements are required. The framework is validated on two representative CFD problems. First, the potential flow around a NACA 0012 airfoil is computed with the linear panel method. Sec-ond, the nonlinear Burgers’ equation is solved for a flow with time-varying local flow directions, using a first-order upwind scheme at a local P´ eclet number of 8 .9. In both cases, the VQA solutions show agreements of 10 −4 % with their classical counterparts, confirming the accuracy and robustness of the proposed methods. For the upwind-biased scheme, a quantum equivalent of the classical min/max operation is introduced. This front-tracking technique enables on VQAs to recover lo-cal flow direction without measuring the full quantum register at every time step. By following the zero-crossings of the solution and reusing the sign informa-tion of the previous time step, a maximum of two circuit evaluations per zero-crossing and spatial dimension are required. The approach assumes initially known zero-crossing positions and a CFL number below unity to restrict the zero-crossing search to the adjacent spatial points. As characteristic of amplitude encoding, the number of shots needed to resolve the normalized am-plitudes increases with the spatial resolution, which can be mitigated by resolving the sign with a prescribed tol-erance. Future work includes shot-efficient sign estimation, the extension to higher-dimensional problems and higher-order convective schemes, and an assessment under re-alistic hardware noise. In addition, the single-ancilla block encoding have no penalty in the success probabil-ity, which naturally supports matrix preconditioning to reduce its condition number and thereby accelerate the convergence and broadening the applicability of VQAs to complex CFD scenarios. 
+
+> ACKNOWLEDGMENTS
+
+This work and the research are supported by the Eu-ropean Union’s Horizon Europe research and innovation program (HORIZON-CL4-2021-DIGITAL-EMERGING-02-10) under grant agreement No. 101080085 QCFD .
+
+> AUTHOR CONTRIBUTIONS
+
+Sergio Bengoechea: Conceptualization, Formal analysis, Investigation, Methodology, Software, Valida-tion, Visualization, Writing - original draft, Writing -review & editing. Paul Over: Conceptualization, For-mal analysis, Investigation, Methodology, Software, Val-idation, Visualization, Writing - original draft, Writing - review & editing. Alexios Michailidis: Supervi-sion, Writing - original draft, Writing - review & editing. 
+
+Martin Kiffner: Funding acquisition, Project adminis-tration, Supervision, Resources, Writing - original draft, Writing - review & editing. Thomas Rung: Fund-ing acquisition, Project administration, Supervision, Re-sources, Writing - original draft, Writing - review & edit-ing. 
+
+> DATA AVAILABILITY
+
+The data are available via doi.org/10.25592/uhhfdm.22226.           
+
+> [1] M. G. Cecile, N.-L. v. H¨ ulst, T. Hashizume, P. Siegl, A. Setty, J. D. d. C. Jesus, P. Over, S. Ben-goechea, M. Umer, S. Tserkis, E. Mastorakis, T. Kraft, F. C´ ardenas-L´ opez, L. Scandurra, T. Rung, F. Motzoi,
+
+16 
+
+B. Yesil, B. Kraus, M. Kiffner, D. G. Angelakis, E. de Vil-liers, and D. Jaksch, Computation 14 , 307 (2026). [2] J. P. Slotnick, A. Khodadoust, J. Alonso, D. Darmofal, W. Gropp, E. Lurie, and D. J. Mavriplis, CFD vision 2030 study: a path to revolutionary computational aero-sciences , Tech. Rep. (NASA, 2014). [3] J. Preskill, Quantum 2, 79 (2018). [4] M. Cerezo, A. Arrasmith, R. Babbush, S. C. Benjamin, S. Endo, K. Fujii, J. R. McClean, K. Mitarai, X. Yuan, L. Cincio, and P. J. Coles, Nature Reviews Physics 3,2522 (2021). [5] D. Jaksch, P. Givi, A. J. Daley, and T. Rung, AIAA Journal 61 , 1885 (2023). [6] C. Bravo-Prieto, R. LaRose, M. Cerezo, Y. Subasi, L. Cincio, and P. J. Coles, Quantum 7, 1188 (2023). [7] M. Lubasch, J. Joo, P. Moinier, M. Kiffner, and D. Jaksch, Phys. Rev. A 101 , 010301 (2020). [8] R. Demirdjian, D. Gunlycke, C. A. Reynolds, J. D. Doyle, and S. Tafur, Quantum Information Processing 21 , 322 (2022). [9] Y. Y. Liu, Z. Chen, C. Shu, S. C. Chew, B. C. Khoo, X. Zhao, and Y. D. Cui, Physics of Fluids 34 , 117121 (2022). [10] P. Over, S. Bengoechea, T. Rung, F. Clerici, L. Scan-durra, E. de Villiers, and D. Jaksch, Computers & Fluids 
+
+288 , 106508 (2025). [11] T. Gubaev, P. Pfeffer, C. Dreßler, and J. Schumacher, Phys. Rev. Appl. 26 , 014051 (2026). [12] A. J. Pool, M. Schelling, and B. Horstmann, Simulation of a battery cell on quantum computers: Reactions & transport (2026), arXiv:2609.28369 [physics.chem-ph]. [13] S. Bengoechea, P. Over, D. Jaksch, and T. Rung, AIAA Journal 64 , 585 (2026). [14] A. J. Pool, A. D. Somoza, C. Mc Keever, M. Lubasch, and B. Horstmann, Phys. Rev. Res. 6, 033257 (2024). [15] P. Siegl, G. S. Reese, T. Hashizume, N.-L. van H¨ ulst, and D. Jaksch, Phys. Rev. Res. 8, 013052 (2026). [16] O. Kyriienko, A. E. Paine, and V. E. Elfving, Phys. Rev. A 103 , 052416 (2021). [17] Y. Sato, R. Kondo, S. Koide, H. Takamatsu, and N. Imoto, Phys. Rev. A 104 , 052409 (2021). [18] F. Y. Leong, W.-B. Ewe, and D. E. Koh, Scientific Re-ports 12 , 10817 (2022). [19] F. Y. Leong, D. E. Koh, W.-B. Ewe, and J. F. Kong, International Journal of Numerical Methods for Heat & Fluid Flow 33 , 3669 (2023). [20] F. Y. Leong, D. E. Koh, J. F. Kong, S. T. Goh, J. Y. Khoo, W.-B. Ewe, H. Li, J. Thompson, and D. Poletti, AVS Quantum Science 6, 033802 (2024). [21] D. Lu, Z. Wang, J. Liu, Y. Li, W.-B. Ewe, and Z. Liu, Quantum Science and Technology 11 , 015051 (2026). [22] J. Ingelmann, S. S. Bharadwaj, P. Pfeffer, K. R. Sreeni-vasan, and J. Schumacher, Computers & Fluids 281 ,106369 (2024). [23] P. Siegl, N.-L. van H¨ ulst, M. M. Buxad´ e, T. Hashizume, and D. Jaksch, Efficient treatment of non-linearity in quantum computational fluid dynamics using hybrid ten-sor networks (2026), arXiv:2608.24150 [quant-ph]. [24] P. Over, S. Bengoechea, L. Borello Busilacchi, M. Kiffner, T. Rung, and A. A. Michailidis, Quantum Science and Technology 11 , 045097 (2026). [25] J. Hess and A. Smith, Progress in Aerospace Sciences 8,1 (1967). [26] C. Grossmann, H.-G. Roos, and M. Stynes, Numeri-cal Treatment of Partial Differential Equations (Springer Berlin Heidelberg, 2007). [27] M. A. Nielsen and I. L. Chuang, Quantum Computation and Quantum Information (Cambridge University Press, 2010). [28] T. Shirakawa, H. Ueda, and S. Yunoki, Phys. Rev. Res. 
+
+6, 043008 (2024). [29] E. Esmaeilifar, D. Ahn, and R. S. Myong, Physics of Fluids 36 , 106110 (2024). [30] D. An, J.-P. Liu, and L. Lin, Phys. Rev. Lett. 131 , 150603 (2023). [31] S.-J. Ran, Phys. Rev. A 101 , 032310 (2020). [32] P.-F. Zhou, R. Hong, and S.-J. Ran, Phys. Rev. A 104 ,042601 (2021). [33] T. Szoldra, R. Mukherjee, and P. Schmelcher, Quantum Science and Technology 11 , 025056 (2026). [34] D. Camps, L. Lin, R. Van Beeumen, and C. Yang, SIAM Journal on Matrix Analysis and Applications 45 , 801 (2024). [35] S. Bengoechea, P. Over, and T. Rung, International Jour-nal for Numerical Methods in Engineering 127 , e70326 (2026). [36] P. Over, S. Bengoechea, P. Brearley, S. Laizet, and T. Rung, Phys. Rev. A 112 , L010401 (2025). [37] S.-H. Lin, R. Dilip, A. G. Green, A. Smith, and F. Poll-mann, PRX Quantum 2, 010342 (2021). [38] P. Brearley and S. Laizet, Phys. Rev. A 110 , 012430 (2024). [39] M. Schuld, V. Bergholm, C. Gogolin, J. Izaac, and N. Kil-loran, Phys. Rev. A 99 , 032331 (2019). [40] G. K. Batchelor, An Introduction to Fluid Dynamics 
+
+(Cambridge University Press, Cambridge, 2000). [41] M. Cerezo, A. Sone, T. Volkoff, L. Cincio, and P. J. Coles, Nature Communications 12 , 1791 (2021). [42] M. Ragone, B. N. Bakalov, F. Sauvage, A. F. Kemper, C. Ortiz Marrero, M. Larocca, and M. Cerezo, Nature Communications 15 , 7172 (2024). [43] H. Gharibyan, V. P. Su, and H. Tepanyan, in 2024 In-ternational Conference on Machine Learning and Appli-cations (ICMLA) (2024) pp. 1810–1814. [44] W. H. Press, S. A. Teukolsky, W. T. Vetterling, and B. P. Flannery, Numerical Recipes 3rd Edition: The Art of Sci-entific Computing , 3rd ed. (Cambridge University Press, Cambridge, 2007). [45] P. Virtanen, R. Gommers, T. E. Oliphant, M. Haber-land, T. Reddy, D. Cournapeau, E. Burovski, P. Pe-terson, W. Weckesser, J. Bright, S. J. van der Walt, M. Brett, J. Wilson, K. J. Millman, N. Mayorov, A. R. J. Nelson, E. Jones, R. Kern, E. Larson, C. J. Carey, ˙I. Po-lat, Y. Feng, E. W. Moore, J. VanderPlas, D. Laxalde, J. Perktold, R. Cimrman, I. Henriksen, E. A. Quintero, C. R. Harris, A. M. Archibald, A. H. Ribeiro, F. Pe-dregosa, P. van Mulbregt, and SciPy 1.0 Contributors, Nature Methods 17 , 261 (2020). [46] J. H. Ferziger and M. Peri´ c, Computational Methods for Fluid Dynamics , 4th ed. (Springer, Berlin, 2020). [47] Z.-Y. Wei, D. Malz, and J. I. Cirac, Phys. Rev. Res. 5,L022037 (2023). [48] Z. Holmes, N. J. Coble, A. T. Sornborger, and Y. Suba¸ sı, Phys. Rev. Res. 5, 013105 (2023). [49] A. Shukla and P. Vedula, Quantum Information Process-ing 23 , 38 (2024). 17 
+
+[50] A. Shukla and P. Vedula, An efficient quantum algorithm for preparing uniform superpositions over arbitrary inte-ger intervals (2026), arXiv:2611.13658 [quant-ph]. [51] V. Shende, S. Bullock, and I. Markov, IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 25 , 1000 (2006).
